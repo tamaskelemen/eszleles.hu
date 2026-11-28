@@ -39,7 +39,7 @@ $rows = function (array $users) use ($roleForm) {
     <ul class="text-muted">
         <li><strong>Moderátor</strong>: látja a még rejtett részeket (pl. Hírek), azonosíthat és felvehet égi eseményeket.</li>
         <li><strong>Adminisztrátor</strong>: mindent megtehet, a szerepköröket is ő osztja ki.</li>
-        <li>A főadminisztrátor szerepköre nem módosítható, és a sajátodat sem változtathatod meg.</li>
+        <li>Az atyaúristen szerepköre nem módosítható, és a sajátodat sem változtathatod meg.</li>
     </ul>
 
     <h2 class="h4 mt-4">Moderátorok és adminisztrátorok</h2>

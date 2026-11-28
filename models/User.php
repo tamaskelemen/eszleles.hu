@@ -316,7 +316,7 @@ class User extends \yii\db\ActiveRecord implements \yii\web\IdentityInterface
     public function getRoleLabel()
     {
         if ($this->isSuperAdmin()) {
-            return 'Főadminisztrátor';
+            return 'Atyaúristen';
         }
 
         return self::getRoles()[$this->role] ?? $this->role;
