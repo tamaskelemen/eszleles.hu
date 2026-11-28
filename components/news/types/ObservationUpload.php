@@ -54,7 +54,7 @@ class ObservationUpload extends NewsType
 
         $observations = Observe::find()
             ->andWhere(['id' => array_unique($ids)])
-            ->with('thumbnail')
+            ->with('thumbnail', 'medium')
             ->indexBy('id')
             ->all();
 
@@ -86,6 +86,10 @@ class ObservationUpload extends NewsType
     public static function record(Observe $observation, $at = null)
     {
         try {
+            if ($at === null) {
+                NewMember::recordIfFirst($observation->observer_id);
+            }
+
             self::recordGrouped([
                 'type' => self::KEY,
                 'user_id' => $observation->observer_id,

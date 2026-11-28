@@ -104,6 +104,13 @@ class AbstractObserveForm extends Model
 
                 $this->createThumbnail($id, $version->id, $path, $fileName);
 
+                // without it the image is just shown smaller, it must not stop the upload
+                try {
+                    Image::createMedium($image);
+                } catch (\Exception $e) {
+                    Yii::error($e, __METHOD__);
+                }
+
                 $transaction->commit();
             } catch (\Exception $e) {
                 $transaction->rollBack();
@@ -112,6 +119,7 @@ class AbstractObserveForm extends Model
                 if ($fileName !== null) {
                     @unlink("uploads/" . $fileName);
                     @unlink("uploads/thumbnails/" . $fileName);
+                    @unlink("uploads/medium/" . pathinfo($fileName, PATHINFO_FILENAME) . ".jpg");
                 }
 
                 throw $e;

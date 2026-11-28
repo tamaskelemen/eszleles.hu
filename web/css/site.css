@@ -4459,9 +4459,21 @@ html[data-night] .location-map .leaflet-tile-pane {
 
 .news-item__image img {
     display: block;
-    max-width: 100%;
+    width: 100%;
     height: auto;
+    max-height: 36rem;
+    object-fit: contain;
     border-radius: var(--radius);
+    background-color: var(--sky-deep);
+}
+
+.news-item--card .news-item__type {
+    margin-left: 0;
+}
+
+.news-item .news-item__description {
+    margin-top: .5rem;
+    overflow-wrap: anywhere;
 }
 
 .news-item__footer {
@@ -4521,6 +4533,17 @@ html[data-night] .location-map .leaflet-tile-pane {
     border-left: 2px solid var(--line-strong);
     color: var(--muted);
     overflow-wrap: anywhere;
+}
+
+.news-item--badge .news-item__picture {
+    overflow: visible;
+}
+
+.news-item__badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .375rem;
+    margin: .5rem 0 .25rem;
 }
 
 /* guests see the first items only, the last ones fade out */

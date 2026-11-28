@@ -15,6 +15,7 @@ php yii migrate                       # apply DB migrations (migrations/)
 php yii migrate/create <name>         # new migration
 php yii seed                          # import seed/megfigyelesek.csv as deepsky observations
 php yii sitemap                       # generate sitemap
+php yii images/medium                 # make the missing medium-size images (idempotent)
 php yii news/rebuild [YYYY-MM-DD]     # rebuild the Hírek upload/comment items from the data (idempotent)
 php yii starters                      # one-off: emails every user the launch announcement — do not run casually
 
@@ -47,7 +48,7 @@ Note the console config (`config/console.php`) uses `db.php` only, not `db_local
 
 **Query classes.** ActiveRecords return custom query classes (`ObservesQuery`, `UsersQuery`, …) with chainable scopes like `ofId()`, `ofUser()`.
 
-**Images.** `AbstractObserveForm::uploadImage()` writes the original to `web/uploads/{id}.{ext}` and a thumbnail to `web/uploads/thumbnails/` (both gitignored), creating two `Image` rows distinguished by `size` (`SIZE_ORIGINAL` / `SIZE_THUMBNAIL`); `Observe::getImage()`/`getThumbnail()` filter on that. Image annotations/tags (`ImageTag`, `TagController`) use Annotorious (`web/annotorius`, `web/js/annotate*.js`, `image-tag*.js`).
+**Images.** `AbstractObserveForm::uploadImage()` writes the original to `web/uploads/{id}.{ext}`, a thumbnail to `web/uploads/thumbnails/` and a medium JPEG (fits 1280×1280, has `width`/`height`) to `web/uploads/medium/` (all gitignored), creating `Image` rows distinguished by `size` (`SIZE_ORIGINAL` / `SIZE_THUMBNAIL` / `SIZE_MEDIUM`); `Observe::getImage()`/`getThumbnail()`/`getMedium()` filter on that. Image annotations/tags (`ImageTag`, `TagController`) use Annotorious (`web/annotorius`, `web/js/annotate*.js`, `image-tag*.js`).
 
 **Access control.** Controllers use `AccessControl`: create/update require login; delete requires `User::isAdmin()` (the `is_admin` column). `AdminController` is the admin panel.
 

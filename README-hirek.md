@@ -6,16 +6,16 @@ object). Newest first, **never ranked or randomized** (it is not Facebook). Endl
 
 ## Status
 
-**Phases 0 and 1 done (2026-11-28).** Planned 2026-11-27/28. Update this file as
+**Phases 0–2 done (2026-11-28).** Planned 2026-11-27/28. Update this file as
 phases are done: mark the phase, list the files it added, note any decision that changed.
 
 | Phase | Content | Visible to | Status |
 |---|---|---|---|
 | 0 | Skeleton: `news_items` table, type registry, `NewsSource`, `/hirek` page, `news` flag, navbar item | admin | **done** |
 | 1 | Observation uploads (grouped) + backfill of past uploads; start recording comment items | admin | **done** |
-| 2 | New members, earned badges | admin | todo |
+| 2 | New members, earned badges | admin | **done** |
 | 3 | Moon phases (Meeus algorithm), hand-made sky events with warning + "now" items | admin | todo |
-| 4 | Posts: admin announcements/blog, profile posts tab, comments on posts, move the home-page Hírek articles into posts | admin → **release** (flip the flag) | todo |
+| 4 | Posts: admin announcements/blog, profile posts tab, comments on posts, move the home-page Hírek articles into posts; inline comment box in the feed for posts **and single (not grouped) uploads** | admin → **release** (flip the flag) | todo |
 | 5 | Likes (posts, badges, later plans — **never observations**) | everyone | todo |
 | 6 | Following; comments of followed people in the feed; "Csak akiket követek" filter | everyone | todo |
 | 7 | Curated observing programs with best-time reminders; user observing plans once that feature is rewritten | everyone | todo |
@@ -38,6 +38,10 @@ Release can happen after phase 3 or 4, when the feed has enough variety. Later p
 - **Comments are not in the shared feed.** Exception: comments of people **the viewer follows**, on observations
   **and** on blog posts, are shown to that viewer (personal items). Never to guests. Comments on the viewer's own
   content are left out (they already get a notification). Bursts are grouped: "X hozzászólt Y észleléséhez (5)".
+- **Commenting from the feed** (phase 4, one shared inline box): under a post and under a **single** observation
+  upload item — comment count, latest 1–2 comments, a one-line input, sent via AJAX and saved as a normal comment
+  through `CommentForm` (so notifications, badges and the follower items still work), "Mind a n hozzászólás" link to
+  the observation. Not on grouped uploads (their thumbnails link to each observation), not for guests.
 - **Observations cannot be liked** — no like race. Likes are for posts, badges and (later) observing plans; a like
   shows everywhere the object is shown (feed, profile, programs page).
 - **Every item type has its own look.** Small events are compact one-liners **with an icon or small image** (avatar,
@@ -105,6 +109,40 @@ Verified locally: rebuild (26 uploads of one evening → 1 item), rerun gives th
 upload items without errors and no comment items, a comment item renders correctly in isolation, two new uploads
 grouped into one new item.
 
+## What phase 2 built
+
+- `components/news/types/NewMember.php` (`new_member`, Közösség): one per user, **made at the first upload or
+  comment, not at signup** (there is no email confirmation, so fake/idle accounts are never welcomed). Called from
+  `ObservationUpload::record()` / `ObservationComment::record()` (live only) right before the upload/comment item,
+  so it sits under it. `recordIfFirst()` checks observations + comments ≤ 1 and that no welcome exists. View: avatar +
+  "X most landolt nálunk. Üdv a fedélzeten! 🚀".
+- `components/news/types/BadgeEarned.php` (`badge_earned`, Közösség): grouped per user, payload `badges` =
+  `"<category> <threshold>"` strings (`recordGrouped()` now accepts string keys). Recorded in
+  `BadgeSync::notify()`, i.e. only for new badges on the web — `php yii badges/sync` and other commands never make
+  items. A badge is in the feed once only (`jsonb_exists` check), even if lost and earned again. `prepare()` loads the
+  user's current badges; lost badges and removed categories are dropped. View: the badge mark + "X új jelvényt
+  kapott: <title>" (link to the profile's #jelvenyek / #eszleloprogramok), or "X n új jelvényt kapott" + the marks.
+- `php yii news/rebuild` now rebuilds all four types (`commands/NewsController::TYPES`): welcomes from the first
+  upload/comment per user, then uploads, comments, badges by `earned_at` (badges without it are skipped).
+
+**Big card for a single upload with an image** (added in phase 2 at the user's request):
+- New image size `Image::SIZE_MEDIUM`: a JPEG fitting in 1280×1280 (not cropped, not enlarged, quality 82,
+  transparency → black), `web/uploads/medium/<original name>.jpg`, with `width`/`height` stored (migration
+  `m261128_120000_add_dimensions_to_images`, only the medium rows have them) so the card reserves its height (matters
+  for the Back restore). Made by `Image::createMedium()` in `AbstractObserveForm::uploadImage()` for every new image
+  version; a failure is only logged (the upload goes on). `Observe::getMedium()`.
+- `php yii images/medium` (`commands/ImagesController.php`) makes the missing ones for existing images; idempotent.
+  Locally a 14 MB JPG became 64 KB.
+- `views/news/types/_observation_upload.php`: one upload **with a medium image** → `//news/_card` (author +
+  "feltöltött egy észlelést", time, object name as title, type, description truncated to 240, the big image linking
+  to the observation, `max-height: 36rem`, `object-fit: contain`). Without a medium image (no image, or the command not
+  run yet) → the compact line with the thumbnail. Grouped uploads stay compact. `_card` got an optional `$action`.
+  This card is where the phase 4 comment box goes.
+- **Production order:** `php yii migrate`, `php yii images/medium`, `php yii news/rebuild`.
+
+Verified locally: rebuild, every visible item renders (order on a first day: upload, badge, welcome), guest page
+without errors, a repeated badge/welcome adds nothing, a new badge recorded twice is in one item once.
+
 Note: Yii's `timestamp()` is `timestamp(0)`, so `published_at` has whole seconds; the cursor relies on that plus `id`.
 
 ## Design
@@ -170,7 +208,7 @@ Controller: a `NewsController` (route `/hirek`, URL rule in `config/url_rules.ph
 - **Badges**: `BadgeSync` deletes and re-inserts `user_badges` rows, so never reference their ids. Key the item on
   `(user_id, category, threshold)` in `payload`/`subject`, create it only for a newly earned level, never during a full
   rebuild (`php yii badges/sync`).
-- **New members**: only after email confirmation or the first observation (fake signups must not get a public welcome).
+- **New members**: at the first upload or comment (there is no email confirmation), see phase 2.
 - **Moon phases**: `components/Astro` is too imprecise (~0.5° for the Moon → full-moon time off by minutes to an hour).
   Implement Meeus' phase algorithm (Astronomical Algorithms, ch. 49), insert a year ahead with a console command, show
   times in Europe/Budapest.

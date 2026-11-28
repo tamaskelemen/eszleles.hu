@@ -14,6 +14,8 @@ use Yii;
  * @property int|null $image_version_id
  * @property string $created_at
  * @property string $size
+ * @property int|null $width known for the medium size only
+ * @property int|null $height known for the medium size only
  *
  * @property ImageVersion $imageVersion
  */
@@ -24,8 +26,15 @@ class Image extends \yii\db\ActiveRecord
     const THUMBNAIL_WIDTH = 300;
     const THUMBNAIL_HEIGHT = 200;
 
+    /** The medium size fits in this box, it is not cropped nor enlarged */
+    const MEDIUM_WIDTH = 1280;
+    const MEDIUM_HEIGHT = 1280;
+    const MEDIUM_QUALITY = 82;
+
     const SIZE_ORIGINAL = "original";
     const SIZE_THUMBNAIL = "thumbnail";
+    /** A JPEG for showing it big without loading the original, e.g. in the news feed */
+    const SIZE_MEDIUM = "medium";
 
     /**
      * {@inheritdoc}
@@ -43,7 +52,7 @@ class Image extends \yii\db\ActiveRecord
         return [
             [['path', 'observe_id'], 'required'],
             [['observe_id'], 'default', 'value' => null],
-            [['observe_id', 'image_version_id'], 'integer'],
+            [['observe_id', 'image_version_id', 'width', 'height'], 'integer'],
             [['created_at'], 'safe'],
             [['path', 'size'], 'string', 'max' => 255],
         ];
@@ -73,6 +82,82 @@ class Image extends \yii\db\ActiveRecord
         $memory_limit = (int)(ini_get('memory_limit'));
 
         return min($max_upload, $max_post, $memory_limit);
+    }
+
+    /**
+     * Makes the medium size of an original image: web/uploads/medium/<name of the original>.jpg and its row.
+     *
+     * @param Image $original
+     * @return Image the medium one
+     * @throws \Exception if the image can not be read or saved
+     */
+    public static function createMedium(Image $original)
+    {
+        $source = Yii::getAlias('@webroot') . $original->path;
+        $path = '/uploads/medium/' . pathinfo($original->path, PATHINFO_FILENAME) . '.jpg';
+        $destination = Yii::getAlias('@webroot') . $path;
+
+        \yii\helpers\FileHelper::createDirectory(dirname($destination));
+        list($width, $height) = self::resizeToFit($source, $destination, self::MEDIUM_WIDTH, self::MEDIUM_HEIGHT, self::MEDIUM_QUALITY);
+
+        $medium = new Image();
+        $medium->observe_id = $original->observe_id;
+        $medium->image_version_id = $original->image_version_id;
+        $medium->path = $path;
+        $medium->size = self::SIZE_MEDIUM;
+        $medium->width = $width;
+        $medium->height = $height;
+
+        if (!$medium->save()) {
+            @unlink($destination);
+            throw new \Exception('A közepes méretű kép mentése nem sikerült.');
+        }
+
+        return $medium;
+    }
+
+    /**
+     * Shrinks an image to fit in a box (a smaller one is not enlarged) and saves it as a JPEG. Transparent parts
+     * become black, like the sky.
+     *
+     * @param string $source file
+     * @param string $destination file
+     * @param int $maxWidth
+     * @param int $maxHeight
+     * @param int $quality of the JPEG, 0-100
+     * @return int[] width and height of the result
+     * @throws \Exception if the image can not be read or saved
+     */
+    public static function resizeToFit($source, $destination, $maxWidth, $maxHeight, $quality)
+    {
+        $size = @getimagesize($source);
+        $readers = ['image/jpeg' => 'imagecreatefromjpeg', 'image/png' => 'imagecreatefrompng', 'image/gif' => 'imagecreatefromgif'];
+        if ($size === false || !isset($readers[$size['mime']])) {
+            throw new \Exception('A kép nem olvasható: ' . $source);
+        }
+
+        list($width, $height) = $size;
+        $scale = min(1, $maxWidth / $width, $maxHeight / $height);
+        $newWidth = max(1, (int)round($width * $scale));
+        $newHeight = max(1, (int)round($height * $scale));
+
+        $sourceImage = $readers[$size['mime']]($source);
+        if ($sourceImage === false) {
+            throw new \Exception('A kép nem olvasható: ' . $source);
+        }
+
+        $image = imagecreatetruecolor($newWidth, $newHeight);
+        imagefill($image, 0, 0, imagecolorallocate($image, 0, 0, 0));
+        imagecopyresampled($image, $sourceImage, 0, 0, 0, 0, $newWidth, $newHeight, $width, $height);
+        // the big one is not needed any more, it can take most of the memory
+        unset($sourceImage);
+
+        imageinterlace($image, true);
+        if (!imagejpeg($image, $destination, $quality)) {
+            throw new \Exception('A kép nem menthető: ' . $destination);
+        }
+
+        return [$newWidth, $newHeight];
     }
 
     public static function resize_crop_image($max_width, $max_height, $source_file, $dst_dir, $quality = 100){

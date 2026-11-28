@@ -1,6 +1,7 @@
 <?php
 namespace app\components;
 
+use app\components\news\types\BadgeEarned;
 use app\models\Notification;
 use app\models\UserBadge;
 use Yii;
@@ -122,12 +123,16 @@ class BadgeSync
         return $titles;
     }
 
+    /**
+     * Notifies the user about a new badge and puts it in the news feed.
+     */
     private static function notify($userId, $category, $threshold)
     {
         $badge = UserBadge::find()->ofUser($userId)->andWhere(['category' => $category, 'threshold' => $threshold])->one();
 
         if ($badge !== null) {
             Notification::createForBadge($badge);
+            BadgeEarned::record($badge);
         }
     }
 }

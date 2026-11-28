@@ -2,6 +2,7 @@
 
 use app\models\Observe;
 use yii\helpers\Html;
+use yii\helpers\StringHelper;
 
 /* @var $this yii\web\View */
 /* @var $item app\models\NewsItem its subject is the list of observations, latest first, see ObservationUpload */
@@ -17,6 +18,32 @@ $userLink = Html::a(Html::encode($user->name), ['/user/profile', 'id' => $user->
 if (count($observations) === 1) {
     $observation = $observations[0];
     $typeName = Observe::getTypeName($observation->type);
+    $typeLabel = '<span class="news-item__type">' . $this->render('//_common-items/_typeIcon', ['type' => $observation->type])
+        . Html::encode($typeName) . '</span>';
+
+    // a big card if it has an image to show
+    if ($observation->medium !== null) {
+        $medium = $observation->medium;
+        $description = trim((string)$observation->description);
+
+        echo $this->render('//news/_card', [
+            'item' => $item,
+            'action' => 'feltöltött egy észlelést',
+            'title' => $observation->object_name,
+            'url' => $observation->getViewUrl(),
+            'text' => '<p>' . $typeLabel . '</p>'
+                . ($description !== '' ? '<p class="news-item__description">' . Html::encode(StringHelper::truncate($description, 240)) . '</p>' : ''),
+            'image' => Html::a(Html::img($medium->path, [
+                'alt' => $observation->object_name,
+                'width' => $medium->width,
+                'height' => $medium->height,
+                'loading' => 'lazy',
+            ]), $observation->getViewUrl()),
+            'modifier' => 'news-item--upload',
+        ]);
+
+        return;
+    }
 
     echo $this->render('//news/_compact', [
         'item' => $item,
@@ -26,8 +53,7 @@ if (count($observations) === 1) {
         'url' => $observation->getViewUrl(),
         'text' => $userLink . ' feltöltött egy észlelést: '
             . Html::a(Html::encode($observation->object_name), $observation->getViewUrl())
-            . ' <span class="news-item__type">' . $this->render('//_common-items/_typeIcon', ['type' => $observation->type])
-            . Html::encode($typeName) . '</span>',
+            . ' ' . $typeLabel,
     ]);
 
     return;

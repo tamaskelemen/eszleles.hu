@@ -362,6 +362,16 @@ class Observe extends \yii\db\ActiveRecord
     }
 
     /**
+     * The medium size of the latest image version, see Image::SIZE_MEDIUM. It can be missing for an old image until
+     * `php yii images/medium` makes it.
+     * @return \yii\db\ActiveQuery
+     */
+    public function getMedium()
+    {
+        return $this->hasOne(Image::class, ['observe_id' => 'id'])->where(['size'=> Image::SIZE_MEDIUM])->orderBy(['id' => SORT_DESC]);
+    }
+
+    /**
      * All image versions, latest first.
      * @return \yii\db\ActiveQuery
      */

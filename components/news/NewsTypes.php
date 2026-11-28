@@ -17,6 +17,8 @@ class NewsTypes
     const TYPES = [
         types\ObservationUpload::class,
         types\ObservationComment::class,
+        types\NewMember::class,
+        types\BadgeEarned::class,
     ];
 
     /** @var NewsType[]|null indexed by key */

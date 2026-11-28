@@ -9,6 +9,7 @@ use yii\helpers\Html;
 
 /* @var $this yii\web\View */
 /* @var $item app\models\NewsItem */
+/* @var $action string|null HTML after the name of the author, e.g. "feltöltött egy észlelést" */
 /* @var $title string plain text */
 /* @var $url array|string|null where the title leads */
 /* @var $text string HTML of the text, already encoded */
@@ -25,6 +26,7 @@ $author = $item->user;
             <?= Html::a(Html::img($author->getAvatarUrl(), ['class' => 'avatar', 'alt' => '']), ['/user/profile', 'id' => $author->id], ['tabindex' => -1, 'aria-hidden' => 'true']) ?>
             <div>
                 <?= Html::a(Html::encode($author->name), ['/user/profile', 'id' => $author->id], ['class' => 'news-item__author']) ?>
+                <?= $action ?? '' ?>
                 <p class="news-item__meta"><?= Yii::$app->formatter->asTimeAgo($item->published_at) ?></p>
             </div>
         <?php } else { ?>

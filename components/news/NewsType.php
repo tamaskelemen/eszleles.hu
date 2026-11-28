@@ -70,7 +70,7 @@ abstract class NewsType
      * payload is merged into the one of an open group, the subject replaces its subject
      * @param string[] $match the attributes an open group must have the same, e.g. ['type', 'user_id']
      * @param string $listKey the ids of the group are in this list of the payload
-     * @param int $id of the thing
+     * @param int|string $id of the thing, a string if it has no id of its own (e.g. a badge)
      * @param string|null $at when it happened ('Y-m-d H:i:s', the time zone of the database), null for now; a
      * rebuild passes the original times in order
      * @return NewsItem
@@ -79,6 +79,7 @@ abstract class NewsType
     protected static function recordGrouped(array $attributes, array $match, $listKey, $id, $at = null)
     {
         $at = $at ?? date('Y-m-d H:i:s');
+        $id = is_numeric($id) ? (int)$id : (string)$id;
 
         $query = NewsItem::find()
             ->andWhere(array_intersect_key($attributes, array_flip($match)))
@@ -93,10 +94,10 @@ abstract class NewsType
         if ($item === null) {
             $item = new NewsItem($attributes);
             $item->created_at = $at;
-            $item->payload = [$listKey => [(int)$id]] + $payload;
+            $item->payload = [$listKey => [$id]] + $payload;
         } else {
             $ids = $item->getPayloadValue($listKey, []);
-            $ids[] = (int)$id;
+            $ids[] = $id;
             $item->payload = array_merge($item->payload ?: [], $payload, [$listKey => array_values(array_unique($ids))]);
             $item->subject_type = $attributes['subject_type'] ?? $item->subject_type;
             $item->subject_id = $attributes['subject_id'] ?? $item->subject_id;
