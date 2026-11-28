@@ -15,6 +15,8 @@ use Yii;
  * @property int|null $parent_id the first level comment this one replies to, null if this is a first level one
  * @property string|null $created_at
  * @property string|null $comment
+ * @property string|null $deleted_at see SoftDelete
+ * @property int|null $deleted_by
  *
  * @property Observe|null $observation
  * @property Post|null $post
@@ -24,6 +26,8 @@ use Yii;
  */
 class Comment extends \yii\db\ActiveRecord
 {
+    use SoftDelete;
+
     /**
      * @var array[] the kinds of things that can be commented on (CommentTarget), indexed by the column that points to
      * them; exactly one of the columns is set
@@ -80,23 +84,30 @@ class Comment extends \yii\db\ActiveRecord
     /**
      * {@inheritdoc}
      */
-    public function beforeDelete()
+    protected function afterSoftDelete($at, $by)
     {
-        // the replies are deleted by the foreign key
+        // the replies go with it
         foreach ($this->getReplies()->select('user_id')->column() as $userId) {
             BadgeSync::markChanged($userId);
         }
-
-        return parent::beforeDelete();
+        self::updateAll(['deleted_at' => $at, 'deleted_by' => $by], ['parent_id' => $this->id, 'deleted_at' => null]);
+        BadgeSync::markChanged($this->user_id);
     }
 
     /**
-     * {@inheritdoc}
+     * Marks the comments of a target deleted with it (an observation or a post), with the same time.
+     *
+     * @param string $column see TARGETS
+     * @param int $id
+     * @param string $at
+     * @param int|null $by
      */
-    public function afterDelete()
+    public static function deleteOfTarget($column, $id, $at, $by)
     {
-        parent::afterDelete();
-        BadgeSync::markChanged($this->user_id);
+        foreach (self::find()->select('user_id')->distinct()->where([$column => $id])->column() as $userId) {
+            BadgeSync::markChanged($userId);
+        }
+        self::updateAll(['deleted_at' => $at, 'deleted_by' => $by], [$column => $id, 'deleted_at' => null]);
     }
 
     /**

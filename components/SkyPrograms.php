@@ -297,7 +297,7 @@ class SkyPrograms
             ->select(['s.constellation', 'date' => 'MIN(o.uploaded_at)'])
             ->from(['s' => 'sky_objects'])
             ->innerJoin(['l' => 'observation_sky_objects'], 'l.sky_object_id = s.id')
-            ->innerJoin(['o' => 'observations'], 'o.id = l.observation_id')
+            ->innerJoin(['o' => 'observations'], 'o.id = l.observation_id AND o.deleted_at IS NULL')
             ->where(['o.observer_id' => $userId, 'l.status' => ObservationSkyObject::VISIBLE_STATUSES])
             ->groupBy('s.constellation')
             ->all();
@@ -312,7 +312,7 @@ class SkyPrograms
         return (new Query())
             ->from(['i' => 'sky_list_items'])
             ->innerJoin(['l' => 'observation_sky_objects'], 'l.sky_object_id = i.sky_object_id')
-            ->innerJoin(['o' => 'observations'], 'o.id = l.observation_id')
+            ->innerJoin(['o' => 'observations'], 'o.id = l.observation_id AND o.deleted_at IS NULL')
             ->where(['o.observer_id' => $userId, 'l.status' => ObservationSkyObject::VISIBLE_STATUSES]);
     }
 

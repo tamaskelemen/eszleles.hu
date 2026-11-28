@@ -38,7 +38,7 @@ class UnobservedFilter extends Filter
             $observed = (new Query())
                 ->select('l.sky_object_id')
                 ->from(['l' => 'observation_sky_objects'])
-                ->innerJoin(['ob' => 'observations'], 'ob.id = l.observation_id')
+                ->innerJoin(['ob' => 'observations'], 'ob.id = l.observation_id AND ob.deleted_at IS NULL')
                 ->where(['ob.observer_id' => $context->userId, 'l.status' => ObservationSkyObject::VISIBLE_STATUSES]);
 
             $query->andWhere(['not in', 'o.id', $observed]);

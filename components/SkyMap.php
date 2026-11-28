@@ -394,7 +394,7 @@ class SkyMap
         return (new Query())
             ->from(['l' => 'observation_sky_objects'])
             ->innerJoin(['s' => 'sky_objects'], 's.id = l.sky_object_id')
-            ->innerJoin(['o' => 'observations'], 'o.id = l.observation_id')
+            ->innerJoin(['o' => 'observations'], 'o.id = l.observation_id AND o.deleted_at IS NULL')
             ->where(['l.status' => ObservationSkyObject::VISIBLE_STATUSES])
             ->andFilterWhere(['o.observer_id' => $userId]);
     }

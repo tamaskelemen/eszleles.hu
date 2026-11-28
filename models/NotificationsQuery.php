@@ -10,6 +10,32 @@ namespace app\models;
 class NotificationsQuery extends \yii\db\ActiveQuery
 {
     /**
+     * Leaves out the notifications about a comment or a post marked deleted (SoftDelete), whatever else the query
+     * asks for.
+     *
+     * {@inheritdoc}
+     */
+    public function prepare($builder)
+    {
+        $where = $this->where;
+        list(, $alias) = $this->getTableNameAndAlias();
+        $this->andWhere(['or', [$alias . '.comment_id' => null], ['exists', (new \yii\db\Query())
+            ->from(['nc' => 'comments'])
+            ->where("nc.id = $alias.comment_id")
+            ->andWhere(['nc.deleted_at' => null])]]);
+        $this->andWhere(['or', [$alias . '.post_id' => null], ['exists', (new \yii\db\Query())
+            ->from(['np' => 'posts'])
+            ->where("np.id = $alias.post_id")
+            ->andWhere(['np.deleted_at' => null])]]);
+
+        try {
+            return parent::prepare($builder);
+        } finally {
+            $this->where = $where;
+        }
+    }
+
+    /**
      * {@inheritdoc}
      * @return Notification[]|array
      */

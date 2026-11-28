@@ -298,8 +298,10 @@ signup time (idle ones too) — pass a date to `news/rebuild` to leave old ones 
 **Comment deletion** (admins only): a "Törlés" button on every comment and reply under observations and posts
 (`views/_common-items/_comment.php`, `$canDelete` overrides the admin check), confirm dialog (a first-level comment
 warns that its replies go too), `POST /hozzaszolas/<id>/torles` → `ObserveController::actionDeleteComment` (admin rule
-like observation delete). Replies and notifications go by the foreign keys, badges via `Comment::beforeDelete()` /
-`afterDelete()`, the news items drop it lazily; redirects to `<target>#hozzaszolasok`. Not in the feed's comment box.
+like observation delete). **Soft delete only** (the user's rule: comments, posts and observations are never removed
+from the database, see "Soft delete" in CLAUDE.md): the comment and its replies are marked, their notifications and
+news items leave them out, badges are counted again; redirects to `<target>#hozzaszolasok`. Not in the feed's comment
+box.
 
 Verified locally with a throwaway script (rolled back): welcome only at the confirmation, once, also for a verified
 signup; boxes on posts and single uploads only, none for guests; comments saved escaped with line breaks, first level

@@ -79,7 +79,7 @@ class FeedComments
             $counts = (new Query())
                 ->select(['count' => 'count(*)', $column])
                 ->from(Comment::tableName())
-                ->where([$column => $ids])
+                ->where([$column => $ids, 'deleted_at' => null])
                 ->groupBy($column)
                 ->indexBy($column)
                 ->column();
@@ -88,7 +88,7 @@ class FeedComments
                 ->from(['c' => (new Query())
                     ->select(['*', 'n' => "row_number() OVER (PARTITION BY $column ORDER BY created_at DESC, id DESC)"])
                     ->from(Comment::tableName())
-                    ->where([$column => $ids])])
+                    ->where([$column => $ids, 'deleted_at' => null])])
                 ->andWhere(['<=', 'n', self::LATEST])
                 ->orderBy(['created_at' => SORT_ASC, 'id' => SORT_ASC])
                 ->with('user')

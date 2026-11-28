@@ -41,15 +41,6 @@ class PostNews
     }
 
     /**
-     * @param Post $post deleted
-     */
-    public static function forget(Post $post)
-    {
-        // the items of its comments too
-        NewsItem::deleteAll(['subject_type' => self::SUBJECT, 'subject_id' => $post->id]);
-    }
-
-    /**
      * Fills the subject of the items with their Post (with its author and the number of its comments).
      *
      * @param NewsItem[] $items

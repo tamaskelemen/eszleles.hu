@@ -2,7 +2,6 @@
 
 namespace app\controllers;
 
-use app\components\BadgeSync;
 use app\components\Flash;
 use app\components\feed\RelatedObservationsSource;
 use app\components\related\RelatedObservations;
@@ -146,8 +145,8 @@ class ObserveController extends Controller
     }
 
     /**
-     * Deletes a comment (admins only), its replies go with it (foreign key), and so do its notifications; the news
-     * items drop it by themselves.
+     * Deletes a comment (admins only): it is marked deleted with its replies (SoftDelete); its notifications and news
+     * items leave it out by themselves.
      *
      * @param int $id
      * @return Response
@@ -178,21 +177,8 @@ class ObserveController extends Controller
     {
         $model = $this->findModel($id);
 
-        $transaction = Yii::$app->db->beginTransaction();
-        try {
-            // deleteAll() does not do it
-            foreach (Comment::find()->select('user_id')->distinct()->where(['observation_id' => $model->id])->column() as $userId) {
-                BadgeSync::markChanged($userId);
-            }
-
-            // comments.observation_id has an ON DELETE NO ACTION foreign key
-            Comment::deleteAll(['observation_id' => $model->id]);
-            $model->delete();
-            $transaction->commit();
-        } catch (\Throwable $e) {
-            $transaction->rollBack();
-            throw $e;
-        }
+        // marked deleted with its comments, see SoftDelete
+        $model->delete();
 
         Flash::addSuccess('Az észlelés törölve.');
 

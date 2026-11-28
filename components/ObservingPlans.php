@@ -101,13 +101,13 @@ class ObservingPlans
             ->select(array_merge($columns, ['is_manual' => new Expression('false')]))
             ->from(['i' => 'observing_plan_items'])
             ->innerJoin(['l' => 'observation_sky_objects'], 'l.sky_object_id = i.sky_object_id')
-            ->innerJoin(['o' => 'observations'], 'o.id = l.observation_id')
+            ->innerJoin(['o' => 'observations'], 'o.id = l.observation_id AND o.deleted_at IS NULL')
             ->where(['i.plan_id' => $planIds, 'o.observer_id' => $userId, 'l.status' => ObservationSkyObject::VISIBLE_STATUSES]);
         $attached = (new Query())
             ->select(array_merge($columns, ['is_manual' => new Expression('true')]))
             ->from(['i' => 'observing_plan_items'])
             ->innerJoin(['a' => 'observing_plan_item_observations'], 'a.item_id = i.id')
-            ->innerJoin(['o' => 'observations'], 'o.id = a.observation_id')
+            ->innerJoin(['o' => 'observations'], 'o.id = a.observation_id AND o.deleted_at IS NULL')
             ->where(['i.plan_id' => $planIds, 'o.observer_id' => $userId]);
 
         return $identified->union($attached, true);

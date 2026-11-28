@@ -47,6 +47,15 @@ Note the console config (`config/console.php`) uses `db.php` only, not `db_local
 
 `Observe::getViewUrl()` routes by `"/{type}/view"`, so the controller ID must equal the type constant's value.
 
+**Soft delete — never hard delete observations, comments or posts** (the owner's rule). They have `deleted_at` /
+`deleted_by`; `models/SoftDelete` (trait of `Observe`, `Comment`, `Post`) turns `delete()` and `deleteAll()` into
+marking, and `afterSoftDelete()` marks what goes with the row with the same time (a post's or an observation's comments,
+a comment's replies); images, identifications and news items are kept. `models/SoftDeleteQuery` (trait of their query
+classes) adds `<alias>.deleted_at IS NULL` to every ActiveRecord query, relations and subqueries included
+(`withDeleted()` to see them). **Plain `Query` joins on these tables and `joinWith()` need the condition by hand**
+(e.g. `'o.id = l.observation_id AND o.deleted_at IS NULL'`). `NotificationsQuery` hides notifications of deleted
+comments/posts. The foreign keys that would cascade a DELETE to posts/comments are RESTRICT.
+
 **Query classes.** ActiveRecords return custom query classes (`ObservesQuery`, `UsersQuery`, …) with chainable scopes like `ofId()`, `ofUser()`.
 
 **Images.** `AbstractObserveForm::uploadImage()` writes the original to `web/uploads/{id}.{ext}`, a thumbnail to `web/uploads/thumbnails/` and a medium JPEG (fits 1280×1280, has `width`/`height`) to `web/uploads/medium/` (all gitignored), creating `Image` rows distinguished by `size` (`SIZE_ORIGINAL` / `SIZE_THUMBNAIL` / `SIZE_MEDIUM`); `Observe::getImage()`/`getThumbnail()`/`getMedium()` filter on that. Image annotations/tags (`ImageTag`, `TagController`) use Annotorious (`web/annotorius`, `web/js/annotate*.js`, `image-tag*.js`).

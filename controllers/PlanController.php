@@ -221,7 +221,7 @@ class PlanController extends Controller
                 ->from(['a' => 'observing_plan_item_observations'])
                 ->innerJoin(['i' => 'observing_plan_items'], 'i.id = a.item_id')
                 ->innerJoin(['n' => 'observing_plan_items'], 'n.sky_object_id = i.sky_object_id')
-                ->innerJoin(['o' => 'observations'], 'o.id = a.observation_id')
+                ->innerJoin(['o' => 'observations'], 'o.id = a.observation_id AND o.deleted_at IS NULL')
                 ->where(['i.plan_id' => $source->id, 'n.plan_id' => $plan->id, 'o.observer_id' => $userId]);
             $db->createCommand('INSERT INTO observing_plan_item_observations (item_id, observation_id) ' . $attached->createCommand($db)->rawSql)->execute();
 
@@ -275,7 +275,9 @@ class PlanController extends Controller
         $request = Yii::$app->request;
         $item = $this->findVisibleItem((int)$request->post('item_id'));
         $link = ObservingPlanItemObservation::find()
-            ->innerJoinWith('observation o', false)
+            ->innerJoinWith(['observation o' => function ($query) {
+                $query->andOnCondition(['o.deleted_at' => null]);
+            }], false)
             ->where(['item_id' => $item->id, 'observation_id' => (int)$request->post('observation_id'), 'o.observer_id' => Yii::$app->user->id])
             ->one();
 

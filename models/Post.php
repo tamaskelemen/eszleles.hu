@@ -31,12 +31,16 @@ use yii\web\UploadedFile;
  * @property string|null $anchor the id of the article on the old home page
  * @property string $created_at
  * @property string $updated_at
+ * @property string|null $deleted_at see SoftDelete
+ * @property int|null $deleted_by
  *
  * @property User $user
  * @property Comment[] $comments
  */
 class Post extends \yii\db\ActiveRecord implements CommentTarget
 {
+    use SoftDelete;
+
     const KIND_BLOG = 'blog';
     const KIND_ANNOUNCEMENT = 'announcement';
 
@@ -278,27 +282,10 @@ class Post extends \yii\db\ActiveRecord implements CommentTarget
     /**
      * {@inheritdoc}
      */
-    public function beforeDelete()
+    protected function afterSoftDelete($at, $by)
     {
-        // the comments are deleted by the foreign key, their badges are counted again
-        foreach ($this->getComments()->select('user_id')->distinct()->column() as $userId) {
-            \app\components\BadgeSync::markChanged($userId);
-        }
-
-        return parent::beforeDelete();
-    }
-
-    /**
-     * {@inheritdoc}
-     */
-    public function afterDelete()
-    {
-        parent::afterDelete();
-
-        PostNews::forget($this);
-        if ($this->image_path !== null) {
-            self::deleteImageFile($this->image_path);
-        }
+        // the comments go with it; the image is kept for a restore, the news items leave the post out by themselves
+        Comment::deleteOfTarget('post_id', $this->id, $at, $by);
     }
 
     /**
@@ -444,7 +431,7 @@ class Post extends \yii\db\ActiveRecord implements CommentTarget
         $counts = (new \yii\db\Query())
             ->select(['count' => 'count(*)', 'post_id'])
             ->from('comments')
-            ->where(['post_id' => $ids])
+            ->where(['post_id' => $ids, 'deleted_at' => null])
             ->groupBy('post_id')
             ->indexBy('post_id')
             ->column();

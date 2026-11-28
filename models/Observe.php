@@ -43,9 +43,13 @@ use yii\helpers\Url;
  *
  * @property User $observer
  * @property ObservationSkyObject[] $skyObjectLinks
+ * @property string|null $deleted_at see SoftDelete
+ * @property int|null $deleted_by
  */
 class Observe extends \yii\db\ActiveRecord implements CommentTarget
 {
+    use SoftDelete;
+
     const TYPE_DEEP_SKY = "deepsky";
     const TYPE_MOON = "moon";
     const TYPE_PLANET = "planet";
@@ -210,11 +214,20 @@ class Observe extends \yii\db\ActiveRecord implements CommentTarget
     /**
      * {@inheritdoc}
      */
+    protected function afterSoftDelete($at, $by)
+    {
+        // the comments go with it; the images and the identifications are kept for a restore, the queries that join
+        // the identifications leave the deleted observations out
+        Comment::deleteOfTarget('observation_id', $this->id, $at, $by);
+    }
+
+    /**
+     * {@inheritdoc}
+     */
     public function afterDelete()
     {
         parent::afterDelete();
 
-        // the identifications are deleted by the foreign key
         SkyMap::clearCache();
         BadgeSync::markChanged($this->observer_id);
     }

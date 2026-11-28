@@ -9,6 +9,8 @@ namespace app\models;
  */
 class PostsQuery extends \yii\db\ActiveQuery
 {
+    use SoftDeleteQuery;
+
     /**
      * {@inheritdoc}
      * @return Post[]|array

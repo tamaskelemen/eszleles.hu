@@ -9,6 +9,8 @@ namespace app\models;
  */
 class CommentsQuery extends \yii\db\ActiveQuery
 {
+    use SoftDeleteQuery;
+
     /*public function active()
     {
         return $this->andWhere('[[status]]=1');
