@@ -118,6 +118,8 @@ class SiteController extends Controller
         $latestObs = Observe::find()->orderBy(['uploaded_at' => SORT_DESC])->limit(8)->with('observer', 'comments', 'thumbnail')->all();
         $commentData = (new CommentSearch())->setLimit(4)->search();
         $commentData->pagination = false;
+        // the comments of news items (welcomes, congratulations) are chatter for the Hírek
+        $commentData->query->andWhere(['news_item_id' => null]);
         if (Yii::$app->user->isGuest) {
             // not the ones under internal announcements
             $commentData->query->andWhere(['or', ['post_id' => null], ['post_id' => Post::find()->select('id')->isPublic()]]);

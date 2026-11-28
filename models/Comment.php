@@ -12,6 +12,7 @@ use Yii;
  * @property int|null $user_id
  * @property int|null $observation_id set if it is under an observation, see TARGETS
  * @property int|null $post_id set if it is under a post, see TARGETS
+ * @property int|null $news_item_id set if it is under a news item (a new member, badges), see TARGETS
  * @property int|null $parent_id the first level comment this one replies to, null if this is a first level one
  * @property string|null $created_at
  * @property string|null $comment
@@ -20,6 +21,7 @@ use Yii;
  *
  * @property Observe|null $observation
  * @property Post|null $post
+ * @property NewsItem|null $newsItem
  * @property Comment|null $parent
  * @property Comment[] $replies
  * @property User $user
@@ -35,6 +37,7 @@ class Comment extends \yii\db\ActiveRecord
     const TARGETS = [
         'observation_id' => ['class' => Observe::class, 'relation' => 'observation'],
         'post_id' => ['class' => Post::class, 'relation' => 'post'],
+        'news_item_id' => ['class' => NewsItem::class, 'relation' => 'newsItem'],
     ];
 
     /**
@@ -51,11 +54,20 @@ class Comment extends \yii\db\ActiveRecord
     public function rules()
     {
         return [
-            [['user_id', 'observation_id', 'post_id', 'parent_id'], 'default', 'value' => null],
-            [['user_id', 'observation_id', 'post_id', 'parent_id'], 'integer'],
+            [['user_id', 'observation_id', 'post_id', 'news_item_id', 'parent_id'], 'default', 'value' => null],
+            [['user_id', 'observation_id', 'post_id', 'news_item_id', 'parent_id'], 'integer'],
             [['comment'], 'string'],
             [['observation_id'], 'exist', 'skipOnError' => true, 'targetClass' => Observe::class, 'targetAttribute' => ['observation_id' => 'id']],
             [['post_id'], 'exist', 'skipOnError' => true, 'targetClass' => Post::class, 'targetAttribute' => ['post_id' => 'id']],
+            // only the kinds of items that have comments of their own, see NewsType::acceptsComments()
+            [['news_item_id'], function () {
+                $item = NewsItem::find()->published()->andWhere(['news_items.id' => $this->news_item_id])->one();
+                if ($item === null || !$item->acceptsComments()) {
+                    $this->addError('news_item_id', 'Ehhez a hírhez nem lehet hozzászólni.');
+                }
+            }, 'when' => function () {
+                return $this->isNewRecord;
+            }],
             [['observation_id'], function () {
                 if (count(array_filter(array_keys(self::TARGETS), function ($column) {
                     return $this->$column !== null;
@@ -64,7 +76,7 @@ class Comment extends \yii\db\ActiveRecord
                 }
             }, 'skipOnEmpty' => false],
             // replies can not be replied, only first level comments of the same target
-            [['parent_id'], 'exist', 'skipOnError' => true, 'targetClass' => self::class, 'targetAttribute' => ['parent_id' => 'id', 'observation_id' => 'observation_id', 'post_id' => 'post_id'], 'filter' => ['parent_id' => null]],
+            [['parent_id'], 'exist', 'skipOnError' => true, 'targetClass' => self::class, 'targetAttribute' => ['parent_id' => 'id', 'observation_id' => 'observation_id', 'post_id' => 'post_id', 'news_item_id' => 'news_item_id'], 'filter' => ['parent_id' => null]],
             [['user_id'], 'exist', 'skipOnError' => true, 'targetClass' => User::class, 'targetAttribute' => ['user_id' => 'id']],
         ];
     }
@@ -134,6 +146,7 @@ class Comment extends \yii\db\ActiveRecord
             'user_id' => 'User ID',
             'observation_id' => 'Observation ID',
             'post_id' => 'Post ID',
+            'news_item_id' => 'News item ID',
             'parent_id' => 'Parent ID',
             'created_at' => 'Created At',
             'comment' => 'Comment',
@@ -156,6 +169,14 @@ class Comment extends \yii\db\ActiveRecord
     public function getPost()
     {
         return $this->hasOne(Post::class, ['id' => 'post_id']);
+    }
+
+    /**
+     * @return \yii\db\ActiveQuery|NewsItemsQuery
+     */
+    public function getNewsItem()
+    {
+        return $this->hasOne(NewsItem::class, ['id' => 'news_item_id']);
     }
 
     /**

@@ -20,7 +20,7 @@ class CommentSearch extends Comment
     public function rules()
     {
         return [
-            [['id', 'user_id', 'observation_id', 'post_id', 'limit'], 'integer'],
+            [['id', 'user_id', 'observation_id', 'post_id', 'news_item_id', 'limit'], 'integer'],
             [['created_at', 'comment'], 'safe'],
         ];
     }
@@ -53,7 +53,7 @@ class CommentSearch extends Comment
      */
     public function search($params = [])
     {
-        $query = Comment::find()->with(['user', 'observation.thumbnail', 'post.user']);
+        $query = Comment::find()->with(['user', 'observation.thumbnail', 'post.user', 'newsItem.user']);
 
         // add conditions that should always apply here
 
@@ -80,6 +80,7 @@ class CommentSearch extends Comment
             'user_id' => $this->user_id,
             'observation_id' => $this->observation_id,
             'post_id' => $this->post_id,
+            'news_item_id' => $this->news_item_id,
             'created_at' => $this->created_at,
         ]);
 

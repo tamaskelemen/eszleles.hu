@@ -307,6 +307,32 @@ Verified locally with a throwaway script (rolled back): welcome only at the conf
 signup; boxes on posts and single uploads only, none for guests; comments saved escaped with line breaks, first level
 even if a `parent_id` is sent; latest two + "Mind a n"; 404/422 errors. **Not checked in a browser.**
 
+## Comments on news items (2026-11-29)
+
+The user's request: members can comment under the items that have nothing commentable of their own, e.g. "X earned a
+badge", "X just arrived" (congratulations, welcomes).
+
+- `comments.news_item_id` (migration `m261129_100000_add_news_item_id_to_comments`, RESTRICT, the target check is
+  `num_nonnulls(observation_id, post_id, news_item_id) = 1`), `Comment::TARGETS['news_item_id']`, `NewsItem` implements
+  `CommentTarget`: the page is `/hirek/<id>`, the owner (notified) is the item's member, the title and the notification
+  text come from the type (`NewsType::getCommentTitle()` / `getCommentNotificationText()`).
+- **Which items**: `NewsType::acceptsComments()`, true for `NewMember` and `BadgeEarned` only (posts and single uploads
+  are commented on their subject; sky events and moon phases have no comments for now — one method to switch on, but
+  `SkyEventNews` deletes and remakes its items, so it would need the same care as the rebuild). `Comment` refuses a
+  comment on any other item, a hidden or a future one.
+- The comment box of the feed (`FeedComments`) under them, loaded in their `prepare()`; on the item's own page
+  (`NewsController::actionView`) the box is replaced by every comment with the replies (`_common-items/_comments`), the
+  notifications about them are marked seen there. Members only, like the item page.
+- No news items are made of these comments (`CommentForm::add()`), and the home page's "Friss hozzászólások" leaves
+  them out (chatter for the Hírek, and the page is members only).
+- `php yii news/rebuild` keeps the items that have comments (deleted ones too, they are never removed); the welcome and
+  the badges are then not recorded twice (the existing checks of `NewMember::record()` / `BadgeEarned::record()`).
+
+Verified locally with a throwaway script (rolled back): comment + reply under a badge and a welcome, notification to
+the member with the right text and title, no comment item, a moon phase refused (no box), box in the feed, threads
+and the reply form on the item page, no box for guests, rebuild keeps the commented items without duplicates. **Not
+checked in a browser.**
+
 ## Design
 
 ### Table `news_items`

@@ -2,6 +2,7 @@
 
 namespace app\components\news\types;
 
+use app\components\news\FeedComments;
 use app\components\news\NewsType;
 use app\components\news\NewsTypes;
 use app\models\NewsItem;
@@ -9,7 +10,7 @@ use Yii;
 
 /**
  * A new member arrived: made when the email address is confirmed, so accounts with a fake address are not welcomed.
- * One per user.
+ * One per user. Members can comment on it (a welcome), the new member is notified.
  */
 class NewMember extends NewsType
 {
@@ -37,6 +38,42 @@ class NewMember extends NewsType
     public function getGroup()
     {
         return NewsTypes::GROUP_COMMUNITY;
+    }
+
+    /**
+     * @inheritdoc
+     */
+    public function acceptsComments()
+    {
+        return true;
+    }
+
+    /**
+     * @inheritdoc
+     */
+    public function getCommentTitle(NewsItem $item)
+    {
+        return 'Üdv a fedélzeten!';
+    }
+
+    /**
+     * @inheritdoc
+     */
+    public function getCommentNotificationText(NewsItem $item)
+    {
+        return 'hozzászólt az érkezésedről szóló hírhez:';
+    }
+
+    /**
+     * Loads the comment boxes.
+     *
+     * @inheritdoc
+     */
+    public function prepare(array $items)
+    {
+        FeedComments::load(array_map(function (NewsItem $item) {
+            return [$item, $item];
+        }, $items));
     }
 
     /**

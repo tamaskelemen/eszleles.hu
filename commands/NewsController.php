@@ -26,7 +26,8 @@ class NewsController extends Controller
 
     /**
      * Builds the welcome, upload, comment and badge items again from the data, grouped the same way as on the site.
-     * It can be run any time; the other kinds of items are not touched.
+     * It can be run any time; the other kinds of items are not touched. Items with comments of their own (a welcome,
+     * badges) are kept, comments are never deleted; the welcome and the badges are not recorded twice.
      *
      * @param string|null $since only what happened from this day on (YYYY-MM-DD), e.g. to leave out old imports
      */
@@ -35,7 +36,9 @@ class NewsController extends Controller
         $transaction = Yii::$app->db->beginTransaction();
 
         try {
-            NewsItem::deleteAll(['type' => self::TYPES]);
+            NewsItem::deleteAll(['and', ['type' => self::TYPES], ['not exists', (new Query())
+                ->from('comments')
+                ->where('comments.news_item_id = news_items.id')]]);
 
             // the welcome when the email address is confirmed
             $confirmed = (new Query())

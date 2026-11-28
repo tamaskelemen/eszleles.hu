@@ -5,7 +5,9 @@ namespace app\controllers;
 use app\components\Features;
 use app\components\feed\NewsSource;
 use app\components\news\FeedComments;
+use app\models\CommentSearch;
 use app\models\forms\CommentForm;
+use app\models\Notification;
 use app\widgets\InfiniteList;
 use Yii;
 use yii\filters\AccessControl;
@@ -104,7 +106,8 @@ class NewsController extends Controller
     }
 
     /**
-     * One item on its own page, where the time of the item leads. Guests are sent to the feed.
+     * One item on its own page, where the time of the item leads. Guests are sent to the feed. An item with comments
+     * of its own (NewsType::acceptsComments()) shows all of them here with the replies, instead of the comment box.
      *
      * @param int $id
      * @return string|Response
@@ -125,7 +128,17 @@ class NewsController extends Controller
             throw new NotFoundHttpException('Ez a hír nem található, talán törölték.');
         }
 
-        return $this->render('view', ['source' => $source, 'item' => $item]);
+        $comments = null;
+        if ($item->acceptsComments()) {
+            $item->comments = null;
+            Notification::markSeen($user->id, $item->id, 'news_item_id');
+            $comments = [
+                'commentForm' => new CommentForm(['news_item_id' => $item->id]),
+                'commentData' => (new CommentSearch(['news_item_id' => $item->id]))->searchThreads(),
+            ];
+        }
+
+        return $this->render('view', ['source' => $source, 'item' => $item, 'comments' => $comments]);
     }
 
     /**

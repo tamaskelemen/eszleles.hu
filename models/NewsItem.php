@@ -4,12 +4,16 @@ namespace app\models;
 
 use app\components\news\NewsType;
 use app\components\news\NewsTypes;
+use yii\helpers\Url;
 
 /**
  * This is the model class for table "news_items".
  *
  * One item of the news feed ("Hírek"), see README-hirek.md. How it looks and what it is about is decided by its type,
  * see NewsTypes.
+ *
+ * Some kinds of items have comments of their own (a new member, badges), see NewsType::acceptsComments(); the others
+ * are commented on their subject (a post, an observation) or not at all.
  *
  * @property int $id
  * @property string $type key of a NewsType
@@ -25,7 +29,7 @@ use app\components\news\NewsTypes;
  *
  * @property User|null $user
  */
-class NewsItem extends \yii\db\ActiveRecord
+class NewsItem extends \yii\db\ActiveRecord implements CommentTarget
 {
     /**
      * @var mixed what the item is about, loaded by NewsType::prepare() (e.g. an Observe), null if it is not loaded
@@ -113,5 +117,67 @@ class NewsItem extends \yii\db\ActiveRecord
     public function getUser()
     {
         return $this->hasOne(User::class, ['id' => 'user_id']);
+    }
+
+    /**
+     * @return \yii\db\ActiveQuery|CommentsQuery
+     */
+    public function getItemComments()
+    {
+        return $this->hasMany(Comment::class, ['news_item_id' => 'id']);
+    }
+
+    /**
+     * @return bool whether members can comment on the item itself, see NewsType::acceptsComments()
+     */
+    public function acceptsComments()
+    {
+        $type = $this->getNewsType();
+
+        return $type !== null && $type->acceptsComments() && !$this->hidden && !$this->is_personal;
+    }
+
+    /**
+     * {@inheritdoc}
+     */
+    public function getCommentUrl()
+    {
+        return Url::to(['/news/view', 'id' => $this->id]);
+    }
+
+    /**
+     * {@inheritdoc}
+     */
+    public function getCommentOwnerId()
+    {
+        return $this->user_id;
+    }
+
+    /**
+     * {@inheritdoc}
+     */
+    public function getCommentTitle()
+    {
+        $type = $this->getNewsType();
+
+        return $type !== null ? $type->getCommentTitle($this) : 'Hír';
+    }
+
+    /**
+     * {@inheritdoc}
+     */
+    public function getCommentPicture()
+    {
+        return $this->user !== null ? $this->user->getAvatarUrl() : '/pictures/noimage.png';
+    }
+
+    /**
+     * {@inheritdoc}
+     */
+    public function getCommentNotificationText()
+    {
+        $type = $this->getNewsType();
+
+        return $type !== null ? $type->getCommentNotificationText($this) : 'hozzászólt egy hírhez:';
     }
 }

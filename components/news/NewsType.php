@@ -53,6 +53,36 @@ abstract class NewsType
     }
 
     /**
+     * Whether members can comment on the item itself (Comment::TARGETS `news_item_id`), with the comment box of the
+     * feed under it and every comment on its page (/hirek/<id>). Not for the items that are commented on their
+     * subject (a post, a single upload); `prepare()` loads the boxes with FeedComments::load().
+     *
+     * @return bool
+     */
+    public function acceptsComments()
+    {
+        return false;
+    }
+
+    /**
+     * @param NewsItem $item
+     * @return string plain text name of the item in the notifications about its comments, see CommentTarget
+     */
+    public function getCommentTitle(NewsItem $item)
+    {
+        return $this->getLabel();
+    }
+
+    /**
+     * @param NewsItem $item
+     * @return string what the member of the item is notified about, see CommentTarget::getCommentNotificationText()
+     */
+    public function getCommentNotificationText(NewsItem $item)
+    {
+        return 'hozzászólt a rólad szóló hírhez:';
+    }
+
+    /**
      * @param View $view
      * @param NewsItem $item
      * @return string HTML of the item

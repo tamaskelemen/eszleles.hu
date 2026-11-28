@@ -11,7 +11,8 @@ use Yii;
 use yii\db\Query;
 
 /**
- * The comment box of the feed, under a post and under a single observation upload: the number of comments, the
+ * The comment box of the feed, under a post, a single observation upload and the items that have comments of their
+ * own (NewsType::acceptsComments(): a new member, badges): the number of comments, the
  * latest few and a one-line input (views/news/_comments.php). Members only. The comment is sent to
  * NewsController::actionComment() and saved through CommentForm like any other, so notifications, badges and the
  * news items still work.
@@ -127,9 +128,9 @@ class FeedComments
             return null;
         }
 
-        /** @var Observe|Post|null $target */
+        /** @var Observe|Post|NewsItem|null $target */
         $target = Comment::TARGETS[$column]['class']::findOne($id);
-        if ($target === null) {
+        if ($target === null || ($target instanceof NewsItem && !$target->acceptsComments())) {
             return null;
         }
 

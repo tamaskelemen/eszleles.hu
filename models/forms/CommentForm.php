@@ -21,6 +21,7 @@ class CommentForm extends Model
     public $comment;
     public $observation_id;
     public $post_id;
+    public $news_item_id;
     public $parent_id;
 
     public function rules()
@@ -28,7 +29,7 @@ class CommentForm extends Model
         return [
             [['comment'], 'required', 'message' => 'A mező kitöltése kötelező!'],
             ['comment', 'string'],
-            [['observation_id', 'post_id', 'parent_id'], 'integer'],
+            [['observation_id', 'post_id', 'news_item_id', 'parent_id'], 'integer'],
             [['observation_id'], function () {
                 if ($this->getTargetColumn() === null) {
                     $this->addError('comment', 'Nem derül ki, mihez szólsz hozzá.');
@@ -84,9 +85,10 @@ class CommentForm extends Model
                 'post_id' => $comment->post_id,
                 'comment_id' => $comment->id,
             ]);
+            // the comments of news items are not news themselves
             if ($comment->observation_id !== null) {
                 ObservationComment::record($comment);
-            } else {
+            } elseif ($comment->post_id !== null) {
                 PostComment::record($comment);
             }
 
