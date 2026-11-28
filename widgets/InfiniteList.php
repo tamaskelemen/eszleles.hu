@@ -37,6 +37,9 @@ class InfiniteList extends Widget
     /** @var bool whether there is a button to load all the rest */
     public $loadAll = false;
 
+    /** @var bool whether the next batch is loaded by the "Továbbiak betöltése" button only, not by scrolling */
+    public $manual = false;
+
     /**
      * @var bool whether going Back to the page restores the loaded batches and the scroll position (from
      * sessionStorage, so it is per browser tab)
@@ -110,6 +113,7 @@ class InfiniteList extends Widget
                 'loads-left' => $loadsLeft === null ? '' : $loadsLeft,
                 'preload' => (int)$this->preload,
                 'remember' => $this->remember ? 1 : '',
+                'manual' => $this->manual ? 1 : '',
             ],
         ]);
     }

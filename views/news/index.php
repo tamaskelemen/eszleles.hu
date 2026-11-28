@@ -16,7 +16,7 @@ $this->title = 'Hírek';
     <h1 class="sr-only"><?= Html::encode($this->title) ?></h1>
 
     <p class="skymap-lead">
-        Mi történik a közösségben és az égen: új észlelések, új tagok, bejelentések és a közelgő égi események.
+        Mi történik a közösségben és az égen: új észlelések, új tagok, közlemények és a közelgő égi események.
     </p>
 
     <?php if (!Features::isEnabled(Features::NEWS)) { ?>
@@ -40,7 +40,7 @@ $this->title = 'Hírek';
         <div class="badges__card program-cta news-teaser__cta">
             <p>
                 <b>Jelentkezz be, hogy lásd a közösség összes hírét!</b>
-                Tagként végiggörgetheted az összes észlelést, bejelentést és égi eseményt.
+                Tagként végiggörgetheted az összes észlelést, közleményt és égi eseményt.
             </p>
             <?= Html::a('Belépés', ['/site/login'], ['class' => 'btn btn-primary']) ?>
             <?= Html::a('Regisztráció', ['/site/signup'], ['class' => 'btn btn-outline-secondary']) ?>

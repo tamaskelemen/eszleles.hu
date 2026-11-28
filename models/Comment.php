@@ -10,18 +10,29 @@ use Yii;
  *
  * @property int $id
  * @property int|null $user_id
- * @property int|null $observation_id
+ * @property int|null $observation_id set if it is under an observation, see TARGETS
+ * @property int|null $post_id set if it is under a post, see TARGETS
  * @property int|null $parent_id the first level comment this one replies to, null if this is a first level one
  * @property string|null $created_at
  * @property string|null $comment
  *
- * @property Observe $observation
+ * @property Observe|null $observation
+ * @property Post|null $post
  * @property Comment|null $parent
  * @property Comment[] $replies
  * @property User $user
  */
 class Comment extends \yii\db\ActiveRecord
 {
+    /**
+     * @var array[] the kinds of things that can be commented on (CommentTarget), indexed by the column that points to
+     * them; exactly one of the columns is set
+     */
+    const TARGETS = [
+        'observation_id' => ['class' => Observe::class, 'relation' => 'observation'],
+        'post_id' => ['class' => Post::class, 'relation' => 'post'],
+    ];
+
     /**
      * {@inheritdoc}
      */
@@ -36,12 +47,20 @@ class Comment extends \yii\db\ActiveRecord
     public function rules()
     {
         return [
-            [['user_id', 'observation_id', 'parent_id'], 'default', 'value' => null],
-            [['user_id', 'observation_id', 'parent_id'], 'integer'],
+            [['user_id', 'observation_id', 'post_id', 'parent_id'], 'default', 'value' => null],
+            [['user_id', 'observation_id', 'post_id', 'parent_id'], 'integer'],
             [['comment'], 'string'],
             [['observation_id'], 'exist', 'skipOnError' => true, 'targetClass' => Observe::class, 'targetAttribute' => ['observation_id' => 'id']],
-            // replies can not be replied, only first level comments of the same observation
-            [['parent_id'], 'exist', 'skipOnError' => true, 'targetClass' => self::class, 'targetAttribute' => ['parent_id' => 'id', 'observation_id' => 'observation_id'], 'filter' => ['parent_id' => null]],
+            [['post_id'], 'exist', 'skipOnError' => true, 'targetClass' => Post::class, 'targetAttribute' => ['post_id' => 'id']],
+            [['observation_id'], function () {
+                if (count(array_filter(array_keys(self::TARGETS), function ($column) {
+                    return $this->$column !== null;
+                })) !== 1) {
+                    $this->addError('observation_id', 'Nem derül ki, mihez szól hozzá.');
+                }
+            }, 'skipOnEmpty' => false],
+            // replies can not be replied, only first level comments of the same target
+            [['parent_id'], 'exist', 'skipOnError' => true, 'targetClass' => self::class, 'targetAttribute' => ['parent_id' => 'id', 'observation_id' => 'observation_id', 'post_id' => 'post_id'], 'filter' => ['parent_id' => null]],
             [['user_id'], 'exist', 'skipOnError' => true, 'targetClass' => User::class, 'targetAttribute' => ['user_id' => 'id']],
         ];
     }
@@ -89,6 +108,7 @@ class Comment extends \yii\db\ActiveRecord
             'id' => 'ID',
             'user_id' => 'User ID',
             'observation_id' => 'Observation ID',
+            'post_id' => 'Post ID',
             'parent_id' => 'Parent ID',
             'created_at' => 'Created At',
             'comment' => 'Comment',
@@ -103,6 +123,54 @@ class Comment extends \yii\db\ActiveRecord
     public function getObservation()
     {
         return $this->hasOne(Observe::class, ['id' => 'observation_id']);
+    }
+
+    /**
+     * @return \yii\db\ActiveQuery|PostsQuery
+     */
+    public function getPost()
+    {
+        return $this->hasOne(Post::class, ['id' => 'post_id']);
+    }
+
+    /**
+     * @return string[] the relations of the targets, e.g. for with()
+     */
+    public static function targetRelations()
+    {
+        return array_column(self::TARGETS, 'relation');
+    }
+
+    /**
+     * @return string the column of the target that is set, e.g. 'post_id'
+     */
+    public function getTargetColumn()
+    {
+        foreach (array_keys(self::TARGETS) as $column) {
+            if ($this->$column !== null) {
+                return $column;
+            }
+        }
+
+        return 'observation_id';
+    }
+
+    /**
+     * @return CommentTarget|null what it is under, null if that is gone
+     */
+    public function getTarget()
+    {
+        return $this->{self::TARGETS[$this->getTargetColumn()]['relation']};
+    }
+
+    /**
+     * @return string the URL of the comment on the page of its target
+     */
+    public function getUrl()
+    {
+        $target = $this->getTarget();
+
+        return ($target !== null ? $target->getCommentUrl() : '/') . '#hozzaszolas-' . $this->id;
     }
 
     /**
@@ -144,8 +212,9 @@ class Comment extends \yii\db\ActiveRecord
     {
         $types = [];
 
-        if ($this->observation->observer_id !== null) {
-            $types[$this->observation->observer_id] = Notification::TYPE_COMMENT;
+        $ownerId = $this->getTarget()->getCommentOwnerId();
+        if ($ownerId !== null) {
+            $types[$ownerId] = Notification::TYPE_COMMENT;
         }
 
         if ($this->parent !== null) {

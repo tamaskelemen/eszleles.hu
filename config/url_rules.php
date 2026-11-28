@@ -15,6 +15,7 @@ return [
     'felhasznalok' => '/user/index',
     'profil/<id:\d+>' => '/user/profile',
     'profil/<id:\d+>/eszlelesek' => '/user/observations',
+    'profil/<id:\d+>/blog' => '/user/posts',
     'profil/modositas' => '/user/update',
     'profil/jelszo-valtoztatas' => '/user/change-password',
     'profil/profilkep' => '/user/avatar',
@@ -24,6 +25,14 @@ return [
 
     'hirek' => '/news/index',
     'hirek/tovabbiak' => '/news/items',
+
+    'kozlemenyek' => '/post/announcements',
+    'kozlemenyek/tovabbiak' => '/post/announcement-items',
+    'bejegyzes/uj' => '/post/create',
+    'bejegyzes/<id:\d+>/modositas' => '/post/update',
+    'bejegyzes/<id:\d+>/torles' => '/post/delete',
+    'bejegyzes/<id:\d+>-<slug:[a-z0-9-]+>' => '/post/view',
+    'bejegyzes/<id:\d+>' => '/post/view',
 
     'ertesitesek' => '/notification/index',
     'ertesitesek/mind-olvasott' => '/notification/mark-all-seen',
@@ -37,6 +46,9 @@ return [
     'admin/egi-esemenyek/uj' => '/admin/sky-event-create',
     'admin/egi-esemenyek/<id:\d+>' => '/admin/sky-event-update',
     'admin/egi-esemenyek/<id:\d+>/torles' => '/admin/sky-event-delete',
+    'admin/kozlemenyek' => '/admin/announcements',
+    'admin/kozlemenyek/uj' => '/admin/announcement-create',
+    'admin/kozlemenyek/<id:\d+>' => '/admin/announcement-update',
 
     'ajanlo' => 'recommend/next',
     'ajanlo/eszleles' => 'recommend/observe',

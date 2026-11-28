@@ -22,7 +22,7 @@ $replyFormId = 'valasz-' . $model->id;
     <?php if ($canReply) {
         echo $this->render('_replyForm', [
             'formId' => $replyFormId,
-            'replyForm' => new CommentForm(['observation_id' => $model->observation_id, 'parent_id' => $model->id]),
+            'replyForm' => new CommentForm([$model->getTargetColumn() => $model->{$model->getTargetColumn()}, 'parent_id' => $model->id]),
         ]);
     } ?>
 </div>

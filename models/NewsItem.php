@@ -20,6 +20,7 @@ use app\components\news\NewsTypes;
  * @property array|null $payload data of the type
  * @property bool $is_personal only for the followers of the user
  * @property bool $hidden hidden by the admin
+ * @property bool $members_only not for guests (internal announcements)
  * @property string $created_at
  *
  * @property User|null $user
@@ -59,7 +60,7 @@ class NewsItem extends \yii\db\ActiveRecord
             [['type'], 'in', 'range' => array_keys(NewsTypes::getAll())],
             [['user_id', 'subject_id'], 'integer'],
             [['subject_type'], 'string', 'max' => 32],
-            [['is_personal', 'hidden'], 'boolean'],
+            [['is_personal', 'hidden', 'members_only'], 'boolean'],
             [['published_at', 'payload'], 'safe'],
         ];
     }

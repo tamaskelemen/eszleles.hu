@@ -32,6 +32,7 @@ class Activity extends \yii\db\ActiveRecord
     const TYPE_OBSERVATION_CREATE = 'observation_create';
     const TYPE_OBSERVATION_UPDATE = 'observation_update';
     const TYPE_COMMENT = 'comment';
+    const TYPE_POST_CREATE = 'post_create';
     const TYPE_IDENTIFICATION = 'identification';
     const TYPE_AVATAR_UPLOAD = 'avatar_upload';
     const TYPE_AVATAR_CHANGE = 'avatar_change';
@@ -95,6 +96,7 @@ class Activity extends \yii\db\ActiveRecord
             self::TYPE_OBSERVATION_CREATE => 'Észlelés feltöltése',
             self::TYPE_OBSERVATION_UPDATE => 'Észlelés módosítása',
             self::TYPE_COMMENT => 'Hozzászólás',
+            self::TYPE_POST_CREATE => 'Blog vagy közlemény írása',
             self::TYPE_IDENTIFICATION => 'Azonosítás szerkesztése',
             self::TYPE_AVATAR_UPLOAD => 'Profilkép feltöltése',
             self::TYPE_AVATAR_CHANGE => 'Profilkép cseréje',

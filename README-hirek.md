@@ -6,7 +6,7 @@ object). Newest first, **never ranked or randomized** (it is not Facebook). Endl
 
 ## Status
 
-**Phases 0–3 done (2026-11-28).** Planned 2026-11-27/28. Update this file as
+**Phases 0–3 done, phase 4 posts built (2026-11-28; the inline comment box of the feed is still todo).** Planned 2026-11-27/28. Update this file as
 phases are done: mark the phase, list the files it added, note any decision that changed.
 
 | Phase | Content | Visible to | Status |
@@ -15,7 +15,7 @@ phases are done: mark the phase, list the files it added, note any decision that
 | 1 | Observation uploads (grouped) + backfill of past uploads; start recording comment items | admin | **done** |
 | 2 | New members, earned badges | admin | **done** |
 | 3 | Moon phases (Meeus algorithm), hand-made sky events with warning + "now" items | admin | **done** |
-| 4 | Posts: admin announcements/blog, profile posts tab, comments on posts, move the home-page Hírek articles into posts; inline comment box in the feed for posts **and single (not grouped) uploads** | admin → **release** (flip the flag) | todo |
+| 4 | Posts: admin announcements/blog, profile posts tab, comments on posts, move the home-page Hírek articles into posts; inline comment box in the feed for posts **and single (not grouped) uploads** | admin → **release** (flip the flag) | posts **done** (live without the flag), inline comment box todo |
 | 5 | Likes (posts, badges, later plans — **never observations**) | everyone | todo |
 | 6 | Following; comments of followed people in the feed; "Csak akiket követek" filter | everyone | todo |
 | 7 | Curated observing programs with best-time reminders; user observing plans once that feature is rewritten | everyone | todo |
@@ -186,6 +186,80 @@ guests. **Not checked: the admin pages in a browser.**
 
 Note: Yii's `timestamp()` is `timestamp(0)`, so `published_at` has whole seconds; the cursor relies on that plus `id`.
 
+## Phase 4 plan: posts (decided 2026-11-28)
+
+The user's decisions (do not re-ask):
+
+- **Two kinds of posts in one `posts` table**: admin **announcements** ("Közlemény") and personal **blogs** ("Blog").
+  **Every logged-in member can write a blog from the start** (this replaces the earlier "admin only at launch";
+  `Post::canCreate()` still holds the rule). Anyone, guests too, can read posts and their comments; every logged-in
+  member can comment. The admin can delete any post.
+- **Announcements are public or internal** (members only, "Belső"). Internal ones are never shown to guests (home
+  page, `/kozlemenyek`, profile, Hírek, direct link → login). Written and edited in the admin area only
+  (`/admin/kozlemenyek`).
+- **Posting an announcement notifies every member** (in-app notification, no e-mail), linking to the post. Editing
+  never notifies again; the migrated old articles notified nobody.
+- **Home page**: the latest public announcements, **looking like before**: title, date (relative, "x óta", like
+  everywhere), text, image, **no author**. Elsewhere (post page, `/kozlemenyek`, Hírek, profile) the author's name
+  and avatar are shown.
+- **`/kozlemenyek`**: all announcements one after the other, in full, like a feed (guests: public ones only).
+- **Editor**: not Markdown — a simple editor with **bold, italic, lists** (and links). Stored as sanitized HTML
+  (HTMLPurifier whitelist). Later: URLs typed or pasted into **any** text field (comments, posts, …) become clickable
+  links automatically, like on Facebook.
+- **URLs**: `/bejegyzes/<id>-<slug>` (a post, shareable, with a share button and og: tags), `/bejegyzes/uj`,
+  `/bejegyzes/<id>/modositas`, `/bejegyzes/<id>/torles`. Old home-page anchors (`/#egterkep`, …) are redirected to the
+  posts. Posts are in the sitemap.
+- **Comments**: the same logic as under an observation (replies, notifications, badges count them, "Friss
+  hozzászólások" on the home page includes them). **More kinds of things will get comments later** (plans, …), so
+  the target of a comment is generic in the code (`Comment::getTarget()` → `CommentTarget`), one nullable FK
+  column per target kind in `comments`, exactly one of them set.
+- **Profile tabs** under the badges: 1. **Észlelőprogramok** (only the program badges move into the tab; the
+  activity badges stay above), 2. **Blog (n)**. Tabs follow the URL hash (`#eszleloprogramok`, `#blog`). The blog
+  tab shows the first 3 posts (beginning only + "Tovább olvasom"), then a "Továbbiak betöltése" button (no automatic
+  loading). The admin's announcements also appear on the admin's profile. Own profile: "Új blog" button. ("Bejegyzés"
+  as a word is kept for the later regular posts.)
+- **Release**: posts go live right away, not behind the `news` flag (the home page must read them from the DB at
+  deploy). Their Hírek items are made now and show up when Hírek is released.
+- Not decided / later: requiring an observation before blogging (spam), comment deletion by the admin, the inline
+  comment box in the feed (rest of phase 4).
+
+## What phase 4 built (posts)
+
+- Migrations `m261128_160000_create_posts_table` (`posts`; `comments.post_id` + check `num_nonnulls(observation_id,
+  post_id) = 1`; `notifications.post_id` + the check extended; `news_items.members_only`) and
+  `m261128_170000_move_home_news_into_posts` (the 4 home-page articles → public announcements of the first admin, at
+  their old dates, with `anchor`; nobody notified). **Production: `php yii migrate`** (needs an admin user).
+- `models/Post.php` (+ `PostsQuery`): `KIND_BLOG` / `KIND_ANNOUNCEMENT`, `is_public`, `purify()` (HTMLPurifier,
+  `ALLOWED_HTML`, Linkify, external links nofollow + new tab), `makeSlug()`, `canCreate()` (any member) /
+  `canUpdate()` (blog: author or admin; announcement: admin) / `canDelete()`, `isVisibleTo()`, `saveAll()` (image to
+  `web/uploads/posts`, news item, announcement notifications on create only), `getExcerpt()` (50 words, formatting
+  kept), `loadCommentCounts()`.
+- Comments are generic: `models/CommentTarget.php` (implemented by `Observe` and `Post`), `Comment::TARGETS`,
+  `getTarget()`, `getUrl()`; `CommentForm` has `post_id`, the comment views pick the hidden field by
+  `getTargetColumn()`. The comment endpoint is still `observe/comment`, it redirects to the target.
+  `Notification::markSeen($user, $id, 'post_id')`, `createForAnnouncement()` (one INSERT … SELECT, not deleted users),
+  type `announcement`, the comment notification text comes from the target ("hozzászólt a blogodhoz:").
+- `controllers/PostController.php`: `/bejegyzes/<id>-<slug>` (wrong/missing slug → 301; internal → login),
+  `/bejegyzes/uj`, `/bejegyzes/<id>/modositas` (announcements → admin form), `/bejegyzes/<id>/torles`,
+  `/kozlemenyek` (+ `/tovabbiak`, `PostsSource`, in full). Views in `views/post/`.
+- Admin: "Közlemények" in the admin menu, `/admin/kozlemenyek` (`uj`, `<id>`), `views/admin/announcement*.php`,
+  the form is the shared `views/post/_form.php` with the "Nyilvános" checkbox.
+- Editor: `web/js/rich-editor.js` (contenteditable over `textarea[data-rich-editor]`: bold, italic, lists, link,
+  pasting keeps only the text), CSS "posts" section at the end of `site.css`.
+- Home page: the latest 4 public announcements (`views/site/_announcement.php`, no author), "Összes közlemény",
+  the old anchors are redirected by JS; "Friss hozzászólások" hides comments of internal announcements from guests.
+- Profile: activity badges above, then tabs Észlelőprogramok / Blog (n) following the hash (also `#badges-program`);
+  blog tab = `InfiniteList` with the new `manual` option (button only), 3 + 3; "Új blog" on the own profile.
+- Hírek: types `Announcement`, `BlogPost` (shared `PostType`, card `views/news/_post.php`) synced by
+  `components/news/PostNews.php`; `PostComment` (personal, like `ObservationComment`, in `php yii news/rebuild`).
+  `NewsItemsQuery::visibleTo(null)` drops `members_only` items.
+- Sitemap: public posts.
+
+Verified locally with a throwaway script (46 checks, rolled back): sanitizing/linkify, slug, notifications (once,
+not the author, not on edit, marked seen on the post page), comment/reply notifications on posts, invalid targets
+rejected, guest/member/admin views of posts, internal announcements, profile tabs and paging, admin pages, Hírek,
+delete. **Not checked in a browser**: the editor, the tabs, the look of the cards.
+
 ## Design
 
 ### Table `news_items`
@@ -217,7 +291,7 @@ One class per type, registered in one constant (like `Recommender::FILTERS` and 
 `components/news/NewsTypes` (registry) + `components/news/types/<Type>.php`, each with:
 
 - its `type` key and Hungarian label,
-- its **group** (for filters): Közösség, Égi események, Bejelentések, Blog, Észlelési tervek,
+- its **group** (for filters): Közösség, Égi események, Közlemények, Blog, Észlelési tervek,
 - whether it is personal,
 - how it is created (a static helper called from the place where the thing happens),
 - its view: `views/news/types/_<type>.php`, usually wrapping one of two shared layouts
@@ -281,7 +355,7 @@ Comment items are recorded from phase 1 (as `is_personal`), so history exists wh
 - `models/Activity.php` — hook points (`Activity::log` calls) for uploads, comments.
 - `components/BadgeSync.php`, `components/Badges.php` — badges and their icons.
 - `components/Astro.php` — existing (low-precision) astronomy.
-- `views/site/index.php` — the current hand-written "Hírek" section (3 articles) to migrate into posts in phase 4.
+- `views/site/index.php` — the current hand-written "Hírek" section (4 articles: Égtérkép, Megújulás, VEGA észlelések feltöltve, Elindult az észlelésfeltöltő!) to migrate into posts in phase 4.
 - `views/layouts/main.php` — navbar.
 
 ## Open questions

@@ -60,6 +60,9 @@ $route = Yii::$app->controller->route;
                 <li class="nav-item <?= strpos($route, 'admin/sky-event') === 0 ? 'active' : '' ?>">
                     <a class="nav-link" href="<?= Url::toRoute('/admin/sky-events')?>">Égi események</a>
                 </li>
+                <li class="nav-item <?= strpos($route, 'admin/announcement') === 0 ? 'active' : '' ?>">
+                    <a class="nav-link" href="<?= Url::toRoute('/admin/announcements')?>">Közlemények</a>
+                </li>
 
                 <li class="nav-item <?= strpos($route, 'bug-report/') === 0 ? 'active' : '' ?>">
                     <a class="nav-link" href="<?= Url::toRoute('/bug-report/index')?>">Hibajelentések</a>

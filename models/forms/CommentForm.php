@@ -3,6 +3,7 @@ namespace app\models\forms;
 
 use app\components\Flash;
 use app\components\news\types\ObservationComment;
+use app\components\news\types\PostComment;
 use app\models\Activity;
 use app\models\Comment;
 use app\models\Notification;
@@ -10,19 +11,29 @@ use Yii;
 use yii\base\Model;
 use yii\db\Exception;
 
+/**
+ * A new comment or reply under something that can be commented on (Comment::TARGETS); exactly one of the target
+ * columns is set.
+ */
 class CommentForm extends Model
 {
     public $id;
     public $comment;
     public $observation_id;
+    public $post_id;
     public $parent_id;
 
     public function rules()
     {
         return [
-            [['comment', 'observation_id'], 'required', 'message' => 'A mező kitöltése kötelező!'],
+            [['comment'], 'required', 'message' => 'A mező kitöltése kötelező!'],
             ['comment', 'string'],
-            [['observation_id', 'parent_id'], 'integer'],
+            [['observation_id', 'post_id', 'parent_id'], 'integer'],
+            [['observation_id'], function () {
+                if ($this->getTargetColumn() === null) {
+                    $this->addError('comment', 'Nem derül ki, mihez szólsz hozzá.');
+                }
+            }, 'skipOnEmpty' => false],
         ];
     }
 
@@ -33,6 +44,20 @@ class CommentForm extends Model
         ];
     }
 
+    /**
+     * @return string|null the column of the target that is set, e.g. 'post_id'
+     */
+    public function getTargetColumn()
+    {
+        foreach (array_keys(Comment::TARGETS) as $column) {
+            if ($this->$column !== null && $this->$column !== '') {
+                return $column;
+            }
+        }
+
+        return null;
+    }
+
     public function add()
     {
         if (!$this->validate()) {
@@ -41,7 +66,8 @@ class CommentForm extends Model
 
         $comment = new Comment();
         $comment->comment = $this->comment;
-        $comment->observation_id = $this->observation_id;
+        $column = $this->getTargetColumn();
+        $comment->$column = $this->$column;
         $comment->parent_id = $this->parent_id;
         $comment->user_id = Yii::$app->user->getIdentity()->id;
 
@@ -55,7 +81,11 @@ class CommentForm extends Model
             $transaction->commit();
             $this->id = $comment->id;
             Activity::log($comment->user_id, Activity::TYPE_COMMENT, $comment->observation_id);
-            ObservationComment::record($comment);
+            if ($comment->observation_id !== null) {
+                ObservationComment::record($comment);
+            } else {
+                PostComment::record($comment);
+            }
 
             return true;
         } catch (\Exception $exception) {
@@ -65,5 +95,11 @@ class CommentForm extends Model
         }
     }
 
-
+    /**
+     * @return Comment|null the saved comment
+     */
+    public function getSaved()
+    {
+        return $this->id !== null ? Comment::findOne($this->id) : null;
+    }
 }

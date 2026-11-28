@@ -9,18 +9,20 @@ use yii\helpers\Url;
 /**
  * This is the model class for table "notifications".
  *
- * Tells a user about a comment or an earned badge.
+ * Tells a user about a comment, an earned badge or a new announcement.
  *
  * @property int $id
  * @property int $user_id the user to be notified
- * @property int|null $comment_id null if it is about a badge
- * @property int|null $badge_id null if it is about a comment
+ * @property int|null $comment_id set if it is about a comment
+ * @property int|null $badge_id set if it is about a badge
+ * @property int|null $post_id set if it is about an announcement
  * @property string $type why the user is notified
  * @property string $created_at
  * @property string|null $seen_at null if the notification is unread
  *
  * @property Comment|null $comment
  * @property UserBadge|null $badge
+ * @property Post|null $post
  * @property User $user
  */
 class Notification extends \yii\db\ActiveRecord
@@ -29,6 +31,7 @@ class Notification extends \yii\db\ActiveRecord
     const TYPE_REPLY = 'reply';
     const TYPE_THREAD_REPLY = 'thread_reply';
     const TYPE_BADGE = 'badge';
+    const TYPE_ANNOUNCEMENT = 'announcement';
 
     const PAGE_SIZE = 15;
 
@@ -48,12 +51,15 @@ class Notification extends \yii\db\ActiveRecord
         return [
             [['user_id', 'type'], 'required'],
             [['comment_id'], 'required', 'when' => function (self $model) {
-                return $model->type !== self::TYPE_BADGE;
+                return !in_array($model->type, [self::TYPE_BADGE, self::TYPE_ANNOUNCEMENT], true);
+            }],
+            [['post_id'], 'required', 'when' => function (self $model) {
+                return $model->type === self::TYPE_ANNOUNCEMENT;
             }],
             [['badge_id'], 'required', 'when' => function (self $model) {
                 return $model->type === self::TYPE_BADGE;
             }],
-            [['user_id', 'comment_id', 'badge_id'], 'integer'],
+            [['user_id', 'comment_id', 'badge_id', 'post_id'], 'integer'],
             [['type'], 'in', 'range' => array_keys(self::getAllTypes())],
             [['created_at', 'seen_at'], 'safe'],
             [['comment_id'], 'unique', 'targetAttribute' => ['user_id', 'comment_id']],
@@ -71,6 +77,7 @@ class Notification extends \yii\db\ActiveRecord
             'user_id' => 'Értesített felhasználó',
             'comment_id' => 'Hozzászólás',
             'badge_id' => 'Jelvény',
+            'post_id' => 'Közlemény',
             'type' => 'Típus',
             'created_at' => 'Létrehozva',
             'seen_at' => 'Olvasva',
@@ -88,6 +95,7 @@ class Notification extends \yii\db\ActiveRecord
             self::TYPE_REPLY => 'válaszolt a hozzászólásodra:',
             self::TYPE_THREAD_REPLY => 'válaszolt egy beszélgetésben, amelyhez hozzászóltál:',
             self::TYPE_BADGE => 'Új jelvényt szereztél:',
+            self::TYPE_ANNOUNCEMENT => 'új közleményt tett közzé:',
         ];
     }
 
@@ -109,6 +117,22 @@ class Notification extends \yii\db\ActiveRecord
                 throw new Exception("Az értesítés mentése nem sikerült.");
             }
         }
+    }
+
+    /**
+     * Notifies every member but the author about a new announcement, in one query.
+     *
+     * @param Post $post
+     * @throws Exception
+     */
+    public static function createForAnnouncement(Post $post)
+    {
+        self::getDb()->createCommand(
+            'INSERT INTO notifications (user_id, post_id, type)
+            SELECT id, :post, :type FROM users WHERE id <> :author AND (status IS NULL OR status <> :deleted)
+            ON CONFLICT DO NOTHING',
+            [':post' => $post->id, ':type' => self::TYPE_ANNOUNCEMENT, ':author' => $post->user_id, ':deleted' => User::STATUS_DELETED]
+        )->execute();
     }
 
     /**
@@ -141,8 +165,10 @@ class Notification extends \yii\db\ActiveRecord
      *
      * @param int|null $userId null for guests
      * @param int|null $observationId if set, only notifications about the comments of this observation are marked
+     * @param string $column the column of the target in `comments` (Comment::TARGETS) $observationId is of; for a post
+     * the notification about the announcement itself is marked too
      */
-    public static function markSeen($userId, $observationId = null)
+    public static function markSeen($userId, $observationId = null, $column = 'observation_id')
     {
         if ($userId === null) {
             return;
@@ -151,7 +177,8 @@ class Notification extends \yii\db\ActiveRecord
         $condition = ['and', ['user_id' => $userId, 'seen_at' => null]];
 
         if ($observationId !== null) {
-            $condition[] = ['comment_id' => Comment::find()->select('id')->where(['observation_id' => $observationId])];
+            $aboutComments = ['comment_id' => Comment::find()->select('id')->where([$column => $observationId])];
+            $condition[] = $column === 'post_id' ? ['or', $aboutComments, ['post_id' => $observationId]] : $aboutComments;
         }
 
         self::updateAll(['seen_at' => new Expression('NOW()')], $condition);
@@ -172,6 +199,10 @@ class Notification extends \yii\db\ActiveRecord
      */
     public function getTypeName()
     {
+        if ($this->type === self::TYPE_COMMENT && $this->comment !== null && $this->comment->getTarget() !== null) {
+            return $this->comment->getTarget()->getCommentNotificationText();
+        }
+
         return self::getAllTypes()[$this->type];
     }
 
@@ -184,7 +215,19 @@ class Notification extends \yii\db\ActiveRecord
             return Url::toRoute(['/user/profile', 'id' => $this->user_id, '#' => 'badges-' . $this->badge->getCategoryData()['group']]);
         }
 
-        return $this->comment->observation->getViewUrl() . '#hozzaszolas-' . $this->comment_id;
+        if ($this->type === self::TYPE_ANNOUNCEMENT) {
+            return $this->post->getUrl();
+        }
+
+        return $this->comment->getUrl();
+    }
+
+    /**
+     * @return \yii\db\ActiveQuery|PostsQuery
+     */
+    public function getPost()
+    {
+        return $this->hasOne(Post::class, ['id' => 'post_id']);
     }
 
     /**

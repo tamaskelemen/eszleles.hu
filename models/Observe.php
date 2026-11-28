@@ -44,7 +44,7 @@ use yii\helpers\Url;
  * @property User $observer
  * @property ObservationSkyObject[] $skyObjectLinks
  */
-class Observe extends \yii\db\ActiveRecord
+class Observe extends \yii\db\ActiveRecord implements CommentTarget
 {
     const TYPE_DEEP_SKY = "deepsky";
     const TYPE_MOON = "moon";
@@ -419,6 +419,46 @@ class Observe extends \yii\db\ActiveRecord
     public function getViewUrl()
     {
         return Url::to(["/" . $this->type . "/view", "id" => $this->id]);
+    }
+
+    /**
+     * {@inheritdoc}
+     */
+    public function getCommentUrl()
+    {
+        return $this->getViewUrl();
+    }
+
+    /**
+     * {@inheritdoc}
+     */
+    public function getCommentOwnerId()
+    {
+        return $this->observer_id;
+    }
+
+    /**
+     * {@inheritdoc}
+     */
+    public function getCommentTitle()
+    {
+        return (string)$this->object_name;
+    }
+
+    /**
+     * {@inheritdoc}
+     */
+    public function getCommentPicture()
+    {
+        return $this->getThumbnailPath();
+    }
+
+    /**
+     * {@inheritdoc}
+     */
+    public function getCommentNotificationText()
+    {
+        return 'hozzászólt az észlelésedhez:';
     }
 
     public function generateUrl()

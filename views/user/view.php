@@ -1,6 +1,7 @@
 <?php
 
 use app\components\Badges;
+use app\models\Post;
 use app\widgets\InfiniteList;
 use yii\helpers\Html;
 use yii\helpers\Url;
@@ -18,6 +19,8 @@ use yii\widgets\DetailView;
 /* @var $plans app\models\ObservingPlan[] observing plans of the user, only the public ones for the others */
 /* @var $planTotals int[] number of objects indexed by plan id */
 /* @var $planDone int[] number of objects the user of the profile has observed indexed by plan id */
+/* @var $postCount int number of posts the visitor may see */
+/* @var $postList array config of the InfiniteList of the posts */
 
 $this->title = $user->name;
 $this->params['breadcrumbs'][] = ['label' => 'Users', 'url' => ['index']];
@@ -45,6 +48,29 @@ foreach ($badges as $category) {
         $topBadges[] = [$category, end($earned)];
     }
 }
+
+// the tabs follow the hash (#blog, #eszleloprogramok, or something inside a tab, e.g. #badges-program)
+$this->registerJs(<<<'JS'
+(function profileTabs($) {
+    function showFromHash() {
+        var id = decodeURIComponent(location.hash.slice(1));
+        var element = id ? document.getElementById(id) : null;
+        var pane = element ? $(element).closest('.profile-tabs .tab-pane') : $();
+        if (!pane.length) {
+            return;
+        }
+        $('.profile-tabs [data-toggle="tab"][href="#' + pane.attr('id') + '"]').tab('show');
+        (element === pane[0] ? document.getElementById('profil-tabok') : element).scrollIntoView();
+    }
+
+    showFromHash();
+    $(window).on('hashchange', showFromHash);
+    $('.profile-tabs [data-toggle="tab"]').on('shown.bs.tab', function rememberTab(event) {
+        history.replaceState(null, '', event.target.hash);
+    });
+})(jQuery);
+JS
+);
 
 // the programs can be shown on the map even if nothing is observed yet
 $hasMap = $skyMapStats !== null || in_array(Badges::GROUP_PROGRAM, array_column($badges, 'group'), true);
@@ -113,7 +139,34 @@ $hasMap = $skyMapStats !== null || in_array(Badges::GROUP_PROGRAM, array_column(
         <?php } ?>
     </header>
 
-    <?= $this->render('_badges', ['categories' => $badges, 'isOwn' => $isOwn]) ?>
+    <?= $this->render('_badges', ['categories' => $badges, 'isOwn' => $isOwn, 'only' => Badges::GROUP_ACTIVITY]) ?>
+
+    <div class="profile-tabs" id="profil-tabok">
+        <ul class="nav nav-tabs" role="tablist">
+            <li class="nav-item" role="presentation">
+                <a class="nav-link active" id="eszleloprogramok-tab" data-toggle="tab" href="#eszleloprogramok" role="tab" aria-controls="eszleloprogramok" aria-selected="true">Észlelőprogramok</a>
+            </li>
+            <li class="nav-item" role="presentation">
+                <a class="nav-link" id="blog-tab" data-toggle="tab" href="#blog" role="tab" aria-controls="blog" aria-selected="false">Blog (<?= $postCount ?>)</a>
+            </li>
+        </ul>
+
+        <div class="tab-content">
+            <div class="tab-pane fade show active" id="eszleloprogramok" role="tabpanel" aria-labelledby="eszleloprogramok-tab">
+                <?php if (in_array(Badges::GROUP_PROGRAM, array_column($badges, 'group'), true)) { ?>
+                    <?= $this->render('_badges', ['categories' => $badges, 'isOwn' => $isOwn, 'only' => Badges::GROUP_PROGRAM, 'inTab' => true]) ?>
+                <?php } else { ?>
+                    <p class="profile-tabs__empty">Még nincs észlelőprogramos jelvénye. <?= Html::a('Az észlelőprogramok', ['/program/index']) ?></p>
+                <?php } ?>
+            </div>
+            <div class="tab-pane fade" id="blog" role="tabpanel" aria-labelledby="blog-tab">
+                <?php if ($isOwn && Post::canCreate(Yii::$app->user->getIdentity())) { ?>
+                    <p><?= Html::a('<i class="fa fa-plus" aria-hidden="true"></i> Új blog', ['/post/create'], ['class' => 'btn btn-primary']) ?></p>
+                <?php } ?>
+                <?= InfiniteList::widget($postList) ?>
+            </div>
+        </div>
+    </div>
 
     <?php if ($showsPlans && ($plans || $isOwn)) { ?>
         <details class="profile-plans" id="tervek">

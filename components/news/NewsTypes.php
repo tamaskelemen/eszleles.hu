@@ -22,6 +22,9 @@ class NewsTypes
         types\MoonPhase::class,
         types\SkyEventWarning::class,
         types\SkyEventNow::class,
+        types\Announcement::class,
+        types\BlogPost::class,
+        types\PostComment::class,
     ];
 
     /** @var NewsType[]|null indexed by key */
@@ -35,7 +38,7 @@ class NewsTypes
         return [
             self::GROUP_COMMUNITY => 'Közösség',
             self::GROUP_SKY => 'Égi események',
-            self::GROUP_ANNOUNCEMENT => 'Bejelentések',
+            self::GROUP_ANNOUNCEMENT => 'Közlemények',
             self::GROUP_BLOG => 'Blog',
             self::GROUP_PLAN => 'Észlelési tervek',
         ];

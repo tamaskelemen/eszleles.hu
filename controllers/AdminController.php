@@ -12,6 +12,7 @@ use app\models\ActivitySearch;
 use app\models\IdentificationSearch;
 use app\models\ObservationSkyObject;
 use app\models\Observe;
+use app\models\Post;
 use app\models\SkyEvent;
 use app\models\User;
 use Yii;
@@ -261,6 +262,71 @@ class AdminController extends Controller
         }
 
         return $this->render('sky-event-form', ['model' => $event]);
+    }
+
+    /**
+     * The announcements, latest first. Deleting is /post/delete.
+     * @return string
+     */
+    public function actionAnnouncements()
+    {
+        $dataProvider = new ActiveDataProvider([
+            'query' => Post::find()->announcements()->with('user')->latestFirst(),
+            'pagination' => ['pageSize' => 50],
+            'sort' => false,
+        ]);
+        Post::loadCommentCounts($dataProvider->getModels());
+
+        return $this->render('announcements', ['dataProvider' => $dataProvider]);
+    }
+
+    /**
+     * @return string|\yii\web\Response
+     * @throws \Exception
+     */
+    public function actionAnnouncementCreate()
+    {
+        return $this->editAnnouncement(new Post([
+            'kind' => Post::KIND_ANNOUNCEMENT,
+            'user_id' => Yii::$app->user->id,
+            'is_public' => true,
+        ]));
+    }
+
+    /**
+     * @param int $id
+     * @return string|\yii\web\Response
+     * @throws NotFoundHttpException
+     * @throws \Exception
+     */
+    public function actionAnnouncementUpdate(int $id)
+    {
+        $post = Post::find()->ofId($id)->announcements()->one();
+        if ($post === null) {
+            throw new NotFoundHttpException('A keresett oldal nem található');
+        }
+
+        return $this->editAnnouncement($post);
+    }
+
+    /**
+     * @param Post $post
+     * @return string|\yii\web\Response
+     * @throws \Exception
+     */
+    private function editAnnouncement(Post $post)
+    {
+        $isNew = $post->isNewRecord;
+
+        if ($post->load(Yii::$app->request->post()) && $post->saveAll()) {
+            Flash::addSuccess($isNew
+                ? 'A közlemény megjelent, minden tag értesítést kapott róla.'
+                : 'A közleményt elmentettük (erről nem megy új értesítés).');
+
+            return $this->redirect($post->getUrl());
+        }
+
+        return $this->render('announcement-form', ['post' => $post]);
     }
 
     /**

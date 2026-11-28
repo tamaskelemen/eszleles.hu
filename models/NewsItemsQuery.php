@@ -62,13 +62,18 @@ class NewsItemsQuery extends \yii\db\ActiveQuery
 
     /**
      * The items a visitor may see: everything but the personal items, those are for the followers of the user
-     * only. Until following is built (phase 6 of README-hirek.md) nobody gets them.
+     * only. Until following is built (phase 6 of README-hirek.md) nobody gets them. Guests don't get the members only
+     * items (internal announcements).
      *
      * @param int|null $userId the visitor, null for a guest
      * @return NewsItemsQuery
      */
     public function visibleTo($userId)
     {
+        if ($userId === null) {
+            $this->andWhere(['news_items.members_only' => false]);
+        }
+
         return $this->andWhere(['news_items.is_personal' => false]);
     }
 }

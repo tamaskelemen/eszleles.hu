@@ -11,7 +11,8 @@ $form = ActiveForm::begin(['id' => $formId, 'action' => ['observe/comment'], 'op
 
     <?= $form->field($replyForm, 'comment')->textarea(['id' => "$formId-comment"])->label('Válasz') ?>
 
-    <?= Html::activeHiddenInput($replyForm, 'observation_id', ['id' => "$formId-observation_id"]) ?>
+    <?php $column = $replyForm->getTargetColumn(); ?>
+    <?= Html::activeHiddenInput($replyForm, $column, ['id' => "$formId-$column"]) ?>
     <?= Html::activeHiddenInput($replyForm, 'parent_id', ['id' => "$formId-parent_id"]) ?>
 
     <?= Html::submitButton('Válasz küldése', ['class' => 'btn btn-primary']) ?>

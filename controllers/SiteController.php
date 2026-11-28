@@ -9,6 +9,7 @@ use app\components\SocialAuthAction;
 use app\components\SocialLogin;
 use app\models\Activity;
 use app\models\CommentSearch;
+use app\models\Post;
 use app\models\forms\LostPasswordForm;
 use app\models\forms\SignupForm;
 use app\models\forms\SocialSignupForm;
@@ -27,6 +28,9 @@ use app\models\ContactForm;
 
 class SiteController extends Controller
 {
+    /** @var int announcements on the home page */
+    const HOME_ANNOUNCEMENTS = 4;
+
     /**
      * {@inheritdoc}
      */
@@ -112,10 +116,17 @@ class SiteController extends Controller
         $latestObs = Observe::find()->orderBy(['uploaded_at' => SORT_DESC])->limit(8)->with('observer', 'comments', 'thumbnail')->all();
         $commentData = (new CommentSearch())->setLimit(4)->search();
         $commentData->pagination = false;
+        if (Yii::$app->user->isGuest) {
+            // not the ones under internal announcements
+            $commentData->query->andWhere(['or', ['post_id' => null], ['post_id' => Post::find()->select('id')->isPublic()]]);
+        }
 
         return $this->render('index', [
             'latestObs' => $latestObs,
             'commentData' => $commentData,
+            'announcements' => Post::find()->announcements()->isPublic()->latestFirst()->limit(self::HOME_ANNOUNCEMENTS)->all(),
+            // the articles used to be on the home page, their old links (/#egterkep) lead to the posts
+            'anchors' => Post::find()->select(['id', 'slug', 'anchor'])->andWhere(['not', ['anchor' => null]])->all(),
             'recommender' => new Recommender(RecommendController::createContext()),
             ]
         );

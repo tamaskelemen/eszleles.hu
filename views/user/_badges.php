@@ -7,11 +7,18 @@ use yii\helpers\Url;
 /* @var $this yii\web\View */
 /* @var $categories array see Badges, without progress if it is not the own profile of the visitor */
 /* @var $isOwn bool */
+/* @var $only string|null only this group (Badges::GROUP_*), null for all */
+/* @var $inTab bool whether it is in a tab of the profile: no heading, the tab has the id */
 
 $groups = [
     Badges::GROUP_PROGRAM => 'Észlelőprogramok',
     Badges::GROUP_ACTIVITY => 'Jelvények',
 ];
+$only = $only ?? null;
+$inTab = $inTab ?? false;
+if ($only !== null) {
+    $groups = array_intersect_key($groups, [$only => true]);
+}
 
 $sectionIds = [
     Badges::GROUP_PROGRAM => 'eszleloprogramok',
@@ -27,8 +34,12 @@ $sectionIds = [
         continue;
     }
     ?>
+    <?php if ($inTab) { ?>
+    <section class="badges" id="badges-<?= $group ?>" aria-label="<?= $title ?>">
+    <?php } else { ?>
     <section class="badges" id="<?= $sectionIds[$group] ?>" aria-labelledby="badges-<?= $group ?>">
         <h2 id="badges-<?= $group ?>"><a class="anchor-link" href="#<?= $sectionIds[$group] ?>"><?= $title ?></a></h2>
+    <?php } ?>
 
         <?php if ($isOwn) { ?>
             <p class="skymap-credit">

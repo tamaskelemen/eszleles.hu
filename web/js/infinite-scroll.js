@@ -189,7 +189,7 @@
             return;
         }
 
-        if ('IntersectionObserver' in window) {
+        if ('IntersectionObserver' in window && !root.dataset.manual) {
             observer = new IntersectionObserver(function onIntersect(entries) {
                 if (entries.some(function isVisible(entry) { return entry.isIntersecting; })) {
                     load(false);

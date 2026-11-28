@@ -137,7 +137,8 @@ class ObserveController extends Controller
         if ($commentForm->load(Yii::$app->request->post()) && $commentForm->add()) {
 
             Flash::addSuccess("A hozzászólás sikeresen mentve.");
-            return $this->redirect(['/' . $commentForm->observation_id, '#' => 'hozzaszolas-' . $commentForm->id]);
+            // under an observation or a post, see Comment::TARGETS
+            return $this->redirect($commentForm->getSaved()->getUrl());
         }
 
         return $this->goBack();

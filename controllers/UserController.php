@@ -3,6 +3,8 @@
 namespace app\controllers;
 
 use app\components\Features;
+use app\components\feed\InvalidCursorException;
+use app\components\feed\PostsSource;
 use app\components\feed\UserObservationsSource;
 use app\components\ObservingPlans;
 use app\components\Badges;
@@ -22,6 +24,7 @@ use app\models\UserSearch;
 use app\widgets\InfiniteList;
 use yii\db\Expression;
 use yii\filters\AccessControl;
+use yii\web\BadRequestHttpException;
 use yii\web\Controller;
 use yii\web\Response;
 use yii\web\NotFoundHttpException;
@@ -35,6 +38,9 @@ class UserController extends Controller
     /** The observations on the profile: this many at first, then batches of OBSERVATIONS_BATCH */
     const OBSERVATIONS_FIRST = 20;
     const OBSERVATIONS_BATCH = 10;
+    /** @var int posts on the profile before the "Továbbiak betöltése" button, and in each batch it loads */
+    const POSTS_FIRST = 3;
+    const POSTS_BATCH = 3;
 
     /**
      * {@inheritdoc}
@@ -128,6 +134,8 @@ class UserController extends Controller
         $plans = $showsPlans ? $plans->all() : [];
         $planIds = array_column($plans, 'id');
 
+        $postSource = new PostsSource($user->id, Yii::$app->user->id, false);
+
         return $this->render('view', [
             'user' => $user,
             'isOwn' => $isOwn,
@@ -146,7 +154,43 @@ class UserController extends Controller
                 'loadAll' => true,
             ],
             'skyMapStats' => SkyMap::getUserStats($user->id),
+            'postCount' => (int)$postSource->getQuery()->count(),
+            'postList' => [
+                'source' => $postSource,
+                'url' => ['/user/posts', 'id' => $user->id],
+                'first' => self::POSTS_FIRST,
+                'manual' => true,
+                'listOptions' => ['class' => 'posts'],
+                'itemOptions' => ['class' => 'posts__item'],
+                'emptyText' => $isOwn ? 'Még nem írtál blogot.' : 'Még nincs blogja.',
+            ],
         ]);
+    }
+
+    /**
+     * The next batch of the posts on the profile, see InfiniteList.
+     * @param int $id
+     * @param string|null $utana cursor of the batch
+     * @param bool $osszes whether all the rest is asked for
+     * @return array
+     * @throws NotFoundHttpException
+     * @throws BadRequestHttpException
+     */
+    public function actionPosts($id, $utana = null, $osszes = false)
+    {
+        Yii::$app->response->format = Response::FORMAT_JSON;
+        $user = $this->findModel($id);
+
+        try {
+            return InfiniteList::respond(
+                new PostsSource($user->id, Yii::$app->user->id, false),
+                $utana,
+                $osszes ? null : self::POSTS_BATCH,
+                ['class' => 'posts__item']
+            );
+        } catch (InvalidCursorException $e) {
+            throw new BadRequestHttpException('Hibás lapozás.');
+        }
     }
 
     /**

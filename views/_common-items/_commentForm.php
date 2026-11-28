@@ -10,7 +10,7 @@ use yii\widgets\ActiveForm;
 
     <?= $form->field($commentForm, 'comment')->textarea() ?>
 
-    <?= $form->field($commentForm, 'observation_id')->hiddenInput()->label(false) ?>
+    <?= Html::activeHiddenInput($commentForm, $commentForm->getTargetColumn()) ?>
 
     <div class="form-group">
         <?= Html::submitButton('Mentés', ['class' => 'btn btn-primary']) ?>

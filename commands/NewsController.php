@@ -5,6 +5,7 @@ use app\components\news\types\BadgeEarned;
 use app\components\news\types\MoonPhase;
 use app\components\news\types\NewMember;
 use app\components\news\types\ObservationComment;
+use app\components\news\types\PostComment;
 use app\components\news\types\ObservationUpload;
 use app\models\Comment;
 use app\models\NewsItem;
@@ -21,7 +22,7 @@ use yii\db\Query;
 class NewsController extends Controller
 {
     /** The types built from the data, the others (e.g. posts) are not touched */
-    const TYPES = [NewMember::KEY, ObservationUpload::KEY, ObservationComment::KEY, BadgeEarned::KEY];
+    const TYPES = [NewMember::KEY, ObservationUpload::KEY, ObservationComment::KEY, PostComment::KEY, BadgeEarned::KEY];
 
     /**
      * Builds the welcome, upload, comment and badge items again from the data, grouped the same way as on the site.
@@ -69,7 +70,11 @@ class NewsController extends Controller
                 ->andFilterWhere(['>=', 'created_at', $since])
                 ->orderBy(['created_at' => SORT_ASC, 'id' => SORT_ASC]);
             foreach ($comments->each(500) as $comment) {
-                ObservationComment::record($comment, $comment->created_at);
+                if ($comment->observation_id !== null) {
+                    ObservationComment::record($comment, $comment->created_at);
+                } else {
+                    PostComment::record($comment, $comment->created_at);
+                }
             }
 
             $badges = UserBadge::find()

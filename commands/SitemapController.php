@@ -3,6 +3,7 @@ namespace app\commands;
 
 use app\components\Helper;
 use app\models\Observe;
+use app\models\Post;
 use \XMLWriter;
 use yii\console\Controller;
 class SitemapController extends Controller
@@ -47,6 +48,21 @@ class SitemapController extends Controller
             $category = lcfirst(Helper::replaceUnaccent(Observe::getTypeName($observation->type)));
             $url = \Yii::$app->params['homeUrl'] . "/" . $category. "/" . $observation->id;
             $xml->text($url);
+            $xml->endElement();
+
+            $xml->endElement();
+        }
+
+        // the public posts (blogs and announcements)
+        foreach (Post::find()->isPublic()->select(['id', 'slug', 'updated_at'])->each(500) as $post) {
+            $xml->startElement('url');
+
+            $xml->startElement('loc');
+            $xml->text(\Yii::$app->params['homeUrl'] . '/bejegyzes/' . $post->id . '-' . $post->slug);
+            $xml->endElement();
+
+            $xml->startElement('lastmod');
+            $xml->text(date('Y-m-d', strtotime($post->updated_at)));
             $xml->endElement();
 
             $xml->endElement();
