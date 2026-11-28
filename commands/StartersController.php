@@ -14,7 +14,7 @@ class StartersController extends Controller
         $users = User::find()->all();
 
         foreach ($users as $user) {
-            if ($user->email == "-") {
+            if ($user->isDeactivated() || $user->email == "-") {
                 continue;
             }
 

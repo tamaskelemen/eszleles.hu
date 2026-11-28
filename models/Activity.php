@@ -29,6 +29,7 @@ class Activity extends \yii\db\ActiveRecord
     const TYPE_LOGIN_GOOGLE = 'login_google';
     const TYPE_CONNECT_GOOGLE = 'connect_google';
     const TYPE_LOGOUT = 'logout';
+    const TYPE_ACCOUNT_DEACTIVATE = 'account_deactivate';
     const TYPE_EMAIL_CONFIRM = 'email_confirm';
     const TYPE_ROLE_CHANGE = 'role_change';
     const TYPE_OBSERVATION_CREATE = 'observation_create';
@@ -95,6 +96,7 @@ class Activity extends \yii\db\ActiveRecord
             self::TYPE_LOGIN_GOOGLE => 'Belépés Google-fiókkal',
             self::TYPE_CONNECT_GOOGLE => 'Google-fiók összekapcsolása',
             self::TYPE_LOGOUT => 'Kilépés',
+            self::TYPE_ACCOUNT_DEACTIVATE => 'Fiók deaktiválása',
             self::TYPE_EMAIL_CONFIRM => 'Email cím megerősítése',
             self::TYPE_ROLE_CHANGE => 'Szerepkör módosítása',
             self::TYPE_OBSERVATION_CREATE => 'Észlelés feltöltése',

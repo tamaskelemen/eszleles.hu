@@ -38,6 +38,7 @@ use yii\base\NotSupportedException;
  * @property double|null $location_longitude positive to the east
  * @property string|null $email_confirmed_at null until the address is confirmed, see EmailConfirmation
  * @property string|null $email_confirm_token random string _ the time it is made
+ * @property string|null $deactivated_at set if the user deactivated the account, see deactivate()
  */
 class User extends \yii\db\ActiveRecord implements \yii\web\IdentityInterface
 {
@@ -59,6 +60,18 @@ class User extends \yii\db\ActiveRecord implements \yii\web\IdentityInterface
 
     /** profile links, in display order; each has an icon in web/pictures/icons/<attribute>.svg */
     const LINK_ATTRIBUTES = ['website', 'facebook', 'instagram', 'twitter', 'threads', 'tiktok', 'astrobin', 'github'];
+
+    /** the name shown everywhere for a deactivated account */
+    const DEACTIVATED_NAME = '(törölt felhasználó)';
+
+    const DEACTIVATED_MESSAGE = 'Ez a fiók deaktiválva van.';
+
+    /** the personal data hidden (read as null) once the account is deactivated, see __get(); the name is replaced */
+    const PERSONAL_ATTRIBUTES = [
+        'email', 'introduction', 'avatar_path', 'avatar_source', 'avatar_source_url',
+        'location_name', 'location_latitude', 'location_longitude',
+        'website', 'facebook', 'instagram', 'twitter', 'threads', 'tiktok', 'astrobin', 'github',
+    ];
 
     /**
      * @var bool whether confirming the address welcomes the user in the news feed, see afterSave(); false e.g. for a
@@ -167,7 +180,8 @@ class User extends \yii\db\ActiveRecord implements \yii\web\IdentityInterface
      */
     public static function findIdentity($id)
     {
-        return static::findOne(['id' => $id]);
+        // a deactivated account is logged out everywhere
+        return static::find()->andWhere(['id' => $id, 'deactivated_at' => null])->one();
     }
 
     /**
@@ -386,6 +400,61 @@ class User extends \yii\db\ActiveRecord implements \yii\web\IdentityInterface
     public function getId()
     {
         return $this->id;
+    }
+
+    /**
+     * Once the account is deactivated, the name reads as DEACTIVATED_NAME and the PERSONAL_ATTRIBUTES as null
+     * everywhere (views, feeds, emails...). The data itself stays in the database untouched: saving reads the stored
+     * values, not these.
+     *
+     * {@inheritdoc}
+     */
+    public function __get($name)
+    {
+        if ($this->getAttribute('deactivated_at') !== null) {
+            if ($name === 'name') {
+                return self::DEACTIVATED_NAME;
+            }
+            if (in_array($name, self::PERSONAL_ATTRIBUTES, true)) {
+                return null;
+            }
+        }
+
+        return parent::__get($name);
+    }
+
+    /**
+     * @return bool
+     */
+    public function isDeactivated()
+    {
+        return $this->getAttribute('deactivated_at') !== null;
+    }
+
+    /**
+     * @return bool the original admin can not leave
+     */
+    public function canDeactivate()
+    {
+        return !$this->isDeactivated() && !$this->isSuperAdmin();
+    }
+
+    /**
+     * Deactivates the account: the user can not log in any more and the personal data is hidden (see __get()), but
+     * nothing is deleted, the observations, comments and posts stay under the DEACTIVATED_NAME.
+     *
+     * @return bool
+     */
+    public function deactivate()
+    {
+        if (!$this->canDeactivate()) {
+            return false;
+        }
+
+        $this->updateAttributes(['deactivated_at' => date('Y-m-d H:i:s')]);
+        Activity::log($this->id, Activity::TYPE_ACCOUNT_DEACTIVATE);
+
+        return true;
     }
 
     /**

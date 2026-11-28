@@ -25,6 +25,7 @@ return [
     'profil/profilkep/torles' => '/user/delete-avatar',
     'profil/helyszin' => '/user/location',
     'profil/helyszin/torles' => '/user/delete-location',
+    'POST profil/deaktivalas' => '/user/deactivate',
 
     'hirek' => '/news/index',
     'hirek/tovabbiak' => '/news/items',

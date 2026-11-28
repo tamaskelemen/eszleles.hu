@@ -63,6 +63,8 @@ class LoginForm extends Model
 
             if (!$user || !$user->validatePassword($this->password)) {
                 $this->addError($attribute, 'Hibás email cím vagy jelszó.');
+            } elseif ($user->isDeactivated()) {
+                $this->addError($attribute, User::DEACTIVATED_MESSAGE);
             } elseif (!$user->isEmailConfirmed()) {
                 $this->isUnconfirmed = true;
                 $this->addError($attribute, 'Még nem erősítetted meg az email címed. Kattints a linkre, amit a regisztráció után küldtünk.');

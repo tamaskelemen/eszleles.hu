@@ -17,6 +17,25 @@ $this->params['breadcrumbs'][] = 'Módosítás';
         <?= $this->render('_form', [
             'model' => $model,
         ]) ?>
+
+        <?php if ($model->canDeactivate()) { ?>
+            <section class="account-deactivate">
+                <h2>Fiók deaktiválása</h2>
+                <p>
+                    Ha deaktiválod a fiókodat, többé nem tudsz belépni. Az észleléseid, hozzászólásaid és blogjaid
+                    megmaradnak, de mindenhol „<?= Html::encode(\app\models\User::DEACTIVATED_NAME) ?>” néven
+                    jelennek meg, alapértelmezett profilképpel. A személyes adataid (név, email cím, bemutatkozás,
+                    linkek, profilkép, helyszín) senki számára nem lesznek elérhetők.
+                </p>
+                <?= Html::a('Fiók deaktiválása', ['deactivate'], [
+                    'class' => 'btn btn-outline-danger',
+                    'data' => [
+                        'method' => 'post',
+                        'confirm' => 'Biztosan deaktiválod a fiókodat? Ezután nem tudsz belépni.',
+                    ],
+                ]) ?>
+            </section>
+        <?php } ?>
     </div>
 
 </div>

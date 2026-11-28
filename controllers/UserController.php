@@ -50,10 +50,10 @@ class UserController extends Controller
         return [
             'access' => [
                 'class' => AccessControl::class,
-                'only' => ['index', 'update', 'delete', 'change-password', 'avatar', 'delete-avatar', 'location', 'delete-location'],
+                'only' => ['index', 'update', 'delete', 'change-password', 'avatar', 'delete-avatar', 'location', 'delete-location', 'deactivate'],
                 'rules' => [
                     [
-                        'actions' => ['index', 'update', 'change-password', 'avatar', 'delete-avatar', 'location', 'delete-location'],
+                        'actions' => ['index', 'update', 'change-password', 'avatar', 'delete-avatar', 'location', 'delete-location', 'deactivate'],
                         'allow' => true,
                         'roles' => ['@'],
                     ],
@@ -75,6 +75,7 @@ class UserController extends Controller
                     'delete' => ['POST'],
                     'delete-avatar' => ['POST'],
                     'delete-location' => ['POST'],
+                    'deactivate' => ['POST'],
                 ],
             ],
         ];
@@ -252,6 +253,27 @@ class UserController extends Controller
         return $this->render('update', [
             'model' => $model,
         ]);
+    }
+
+    /**
+     * The logged in user deactivates the own account, see User::deactivate(), and is logged out.
+     *
+     * @return Response
+     */
+    public function actionDeactivate()
+    {
+        /** @var User $user */
+        $user = Yii::$app->user->getIdentity();
+
+        if (!$user->deactivate()) {
+            Flash::addWarning('Ezt a fiókot nem lehet deaktiválni.');
+            return $this->redirect(['update', 'id' => $user->id]);
+        }
+
+        Yii::$app->user->logout();
+        Flash::addSuccess('A fiókodat deaktiváltuk. Az észleléseid, hozzászólásaid és blogjaid megmaradnak, de már nem a neveddel jelennek meg.');
+
+        return $this->goHome();
     }
 
     public function actionChangePassword()

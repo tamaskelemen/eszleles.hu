@@ -31,6 +31,12 @@ $config = [
         'user' => [
             'identityClass' => 'app\models\User',
             'enableAutoLogin' => true,
+            // a deactivated account can not log in by any route (password, Google, reset or confirmation link)
+            'on beforeLogin' => function (\yii\web\UserEvent $event) {
+                if ($event->identity instanceof \app\models\User && $event->identity->isDeactivated()) {
+                    $event->isValid = false;
+                }
+            },
         ],
         'authClientCollection' => [
             'class' => 'yii\authclient\Collection',

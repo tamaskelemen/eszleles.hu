@@ -120,6 +120,11 @@ class IdentificationSearch extends Model
             ->andFilterWhere(['ilike', 'observations.object_name', $this->object_name])
             ->andFilterWhere(['ilike', 'users.name', $this->observerName]);
 
+        // the real name of a deactivated account is not searchable
+        if ((string)$this->observerName !== '') {
+            $query->andWhere(['users.deactivated_at' => null]);
+        }
+
         if (trim((string)$this->skyObject) !== '') {
             $query->andWhere(['exists', $this->linkQuery()
                 ->innerJoin('sky_objects', 'sky_objects.id = l.sky_object_id')

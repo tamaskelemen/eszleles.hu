@@ -44,7 +44,8 @@ class NewMember extends NewsType
      */
     public function isShown(NewsItem $item)
     {
-        return $item->user !== null;
+        // no welcome for an account that is deactivated since
+        return $item->user !== null && !$item->user->isDeactivated();
     }
 
     /**

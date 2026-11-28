@@ -122,6 +122,11 @@ class ObserveSearch extends Observe
             ->andFilterWhere(['>=', 'uploaded_at', $this->fromUploadDate])
             ->andFilterWhere(['<=', 'uploaded_at', $this->toUploadDate]);
 
+        // the real name of a deactivated account is not searchable
+        if ((string)$this->observer !== '') {
+            $query->andWhere(['users.deactivated_at' => null]);
+        }
+
         return $dataProvider;
     }
 }

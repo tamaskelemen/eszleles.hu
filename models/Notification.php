@@ -129,7 +129,8 @@ class Notification extends \yii\db\ActiveRecord
     {
         self::getDb()->createCommand(
             'INSERT INTO notifications (user_id, post_id, type)
-            SELECT id, :post, :type FROM users WHERE id <> :author AND (status IS NULL OR status <> :deleted)
+            SELECT id, :post, :type FROM users
+            WHERE id <> :author AND (status IS NULL OR status <> :deleted) AND deactivated_at IS NULL
             ON CONFLICT DO NOTHING',
             [':post' => $post->id, ':type' => self::TYPE_ANNOUNCEMENT, ':author' => $post->user_id, ':deleted' => User::STATUS_DELETED]
         )->execute();

@@ -205,6 +205,11 @@ class SiteController extends Controller
             $account->updateAttributes($profile);
             SocialLogin::clearPending();
 
+            if ($account->user->isDeactivated()) {
+                Flash::addWarning(User::DEACTIVATED_MESSAGE);
+                return $this->redirect(['login']);
+            }
+
             if (!$account->user->isEmailConfirmed()) {
                 EmailConfirmation::remember($account->user);
                 return $this->redirect(['email-sent']);
@@ -301,6 +306,10 @@ class SiteController extends Controller
             && $lostPasswordForm->generateToken()
         ) {
             $user = User::findByEmail($lostPasswordForm->email);
+            if ($user->isDeactivated()) {
+                Flash::addWarning(User::DEACTIVATED_MESSAGE);
+                return $this->redirect(['login']);
+            }
             $result = Email::send(
                 $user->email,
                 "Elfelejtett jelszó",
@@ -324,6 +333,10 @@ class SiteController extends Controller
 
         if ($user == null) {
             throw new NotFoundHttpException("A keresett oldal nem található.");
+        }
+        if ($user->isDeactivated()) {
+            Flash::addWarning(User::DEACTIVATED_MESSAGE);
+            return $this->redirect(['login']);
         }
         // the link is sent to the address, so it is confirmed; but changing the password is no arrival, no welcome
         EmailConfirmation::confirm($user, false);
@@ -403,6 +416,11 @@ class SiteController extends Controller
         // the token is removed at the confirmation, so a used link is not found either
         if ($user === null) {
             Flash::addInfo('Ez a link már nem érvényes. Ha már megerősítetted az email címed, egyszerűen lépj be.');
+            return $this->redirect(['login']);
+        }
+
+        if ($user->isDeactivated()) {
+            Flash::addWarning(User::DEACTIVATED_MESSAGE);
             return $this->redirect(['login']);
         }
 

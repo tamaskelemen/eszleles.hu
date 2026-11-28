@@ -91,6 +91,10 @@ $hasMap = $skyMapStats !== null || in_array(Badges::GROUP_PROGRAM, array_column(
                     ]) ?>
                 </div>
 
+                <?php if ($user->isDeactivated()) { ?>
+                    <p class="profile__meta">Ez a fiók deaktiválva van.</p>
+                <?php } ?>
+
                 <?php if ($membership = $user->getMembershipDuration()) { ?>
                     <p class="profile__meta">
                         <i class="fa fa-calendar-o" aria-hidden="true"></i>
