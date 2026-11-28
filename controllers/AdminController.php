@@ -44,6 +44,7 @@ class AdminController extends Controller
                     'identification-bulk' => ['POST'],
                     'sky-event-delete' => ['POST'],
                     'confirm-email' => ['POST'],
+                    'reactivate' => ['POST'],
                     'role-update' => ['POST'],
                 ],
             ],
@@ -181,6 +182,29 @@ class AdminController extends Controller
         }
 
         return $this->redirect(['roles']);
+    }
+
+    /**
+     * Reactivates a deactivated account, see User::reactivate(). Admins only (not in MODERATOR_ACTIONS).
+     * @param int $id
+     * @return \yii\web\Response
+     * @throws NotFoundHttpException
+     */
+    public function actionReactivate(int $id)
+    {
+        $user = User::findOne($id);
+
+        if ($user === null) {
+            throw new NotFoundHttpException("A keresett oldal nem található");
+        }
+
+        if ($user->reactivate()) {
+            Flash::addSuccess('A fiókot újraaktiváltuk, a felhasználó újra be tud lépni.');
+        } else {
+            Flash::addInfo('Ez a fiók nincs deaktiválva.');
+        }
+
+        return $this->redirect(['user', 'id' => $user->id]);
     }
 
     /**

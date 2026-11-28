@@ -45,6 +45,7 @@ return [
 
     'admin' => '/admin/index',
     'admin/felhasznalo/<id:\d+>' => '/admin/user',
+    'POST admin/felhasznalo/<id:\d+>/ujraaktivalas' => '/admin/reactivate',
     'admin/szerepkorok' => '/admin/roles',
     'admin/szerepkorok/<id:\d+>' => '/admin/role-update',
     'admin/azonositas' => '/admin/identification',

@@ -458,6 +458,33 @@ class User extends \yii\db\ActiveRecord implements \yii\web\IdentityInterface
     }
 
     /**
+     * Undoes deactivate() (admins, /admin/felhasznalo/<id>): the user can log in again and everything shows under the
+     * real name again.
+     *
+     * @return bool false if it is not deactivated
+     */
+    public function reactivate()
+    {
+        if (!$this->isDeactivated()) {
+            return false;
+        }
+
+        $this->updateAttributes(['deactivated_at' => null]);
+        Activity::log($this->id, Activity::TYPE_ACCOUNT_REACTIVATE);
+
+        return true;
+    }
+
+    /**
+     * @param string $name
+     * @return mixed the stored value, also of a deactivated account (__get() hides it); for the admin pages only
+     */
+    public function getStoredValue($name)
+    {
+        return $this->getAttribute($name);
+    }
+
+    /**
      * @return string[] the filled profile links that are web URLs, keyed by attribute, see LINK_ATTRIBUTES
      */
     public function getSocialLinks()

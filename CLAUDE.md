@@ -79,7 +79,8 @@ comments/posts. The foreign keys that would cascade a DELETE to posts/comments a
 reads `name` as `User::DEACTIVATED_NAME` ("(törölt felhasználó)") and `PERSONAL_ATTRIBUTES` (email, introduction,
 links, avatar, location) as null everywhere, while saving keeps the stored values. Login is refused on every route
 (the `beforeLogin` handler in `config/web.php`, plus messages in `LoginForm` and `SiteController`), `findIdentity()`
-ends the existing sessions. Raw SQL on `users` must filter or mask such accounts itself (e.g. name searches,
+ends the existing sessions. Admins undo it with "Újraaktiválás" on `/admin/felhasznalo/<id>` (`User::reactivate()`;
+that page shows the stored name/email via `getStoredValue()`). Raw SQL on `users` must filter or mask such accounts itself (e.g. name searches,
 `Notification::createForAnnouncement()`).
 
 **Helpers.** `components/Flash` (flash messages), `components/Email` (templated mail from `mail/` in the branded `mail/layouts/html.php`, buttons via `mail/_button.php`, plain text version from `mail/text/<view>.php`), `components/Data` (deepsky object-type code lists), `components/Helper` (accent stripping for URLs).

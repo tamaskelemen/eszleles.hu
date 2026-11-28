@@ -8,12 +8,30 @@ use yii\widgets\DetailView;
 /* @var $searchModel app\models\ActivitySearch */
 /* @var $dataProvider yii\data\ActiveDataProvider */
 
-$this->title = $user->name ?: $user->email;
+// the admin sees who it is, also if the account is deactivated (the model hides the data elsewhere)
+$name = $user->getStoredValue('name');
+$email = $user->getStoredValue('email');
+$this->title = $name ?: $email;
 ?>
 <div class="admin-user container pt-4">
     <p><?= Html::a('← Teljes napló', ['/admin/index']) ?></p>
 
     <h1><?= Html::encode($this->title) ?></h1>
+
+    <?php if ($user->isDeactivated()) { ?>
+        <div class="alert alert-warning d-flex flex-wrap align-items-center">
+            <span class="mr-3">
+                A fiók deaktiválva van (<?= Html::encode($user->deactivated_at) ?>): nem tud belépni, mindenhol
+                „<?= Html::encode($user->name) ?>” néven jelenik meg, a személyes adatai rejtve vannak.
+            </span>
+            <?= Html::beginForm(['/admin/reactivate', 'id' => $user->id], 'post', ['class' => 'd-inline']) ?>
+                <?= Html::submitButton('Újraaktiválás', [
+                    'class' => 'btn btn-sm btn-primary',
+                    'data-confirm' => 'Biztosan újraaktiválod a fiókot? A felhasználó újra be tud lépni, és mindenhol a saját nevén jelenik meg.',
+                ]) ?>
+            <?= Html::endForm() ?>
+        </div>
+    <?php } ?>
 
     <?= DetailView::widget([
         'model' => $user,
@@ -23,7 +41,10 @@ $this->title = $user->name ?: $user->email;
                 'format' => 'raw',
                 'value' => Html::a(Html::encode($this->title), ['/user/profile', 'id' => $user->id]),
             ],
-            'email',
+            [
+                'attribute' => 'email',
+                'value' => $email,
+            ],
             [
                 'label' => 'Email megerősítve',
                 'format' => 'raw',
