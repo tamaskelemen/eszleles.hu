@@ -3,6 +3,7 @@
 namespace app\controllers;
 
 use app\components\Email;
+use app\components\EmailConfirmation;
 use app\components\Flash;
 use app\components\recommender\Recommender;
 use app\components\SocialAuthAction;
@@ -65,6 +66,7 @@ class SiteController extends Controller
                 'actions' => [
                     'logout' => ['post'],
                     'social-connect' => ['post'],
+                    'email-resend' => ['post'],
                 ],
             ],
         ];
@@ -149,6 +151,10 @@ class SiteController extends Controller
             return $this->goBack();
         }
 
+        if ($model->isUnconfirmed) {
+            EmailConfirmation::remember($model->getUser());
+        }
+
         $model->password = '';
         return $this->render('login', [
             'model' => $model,
@@ -165,15 +171,14 @@ class SiteController extends Controller
 
         if ($signupForm->load(Yii::$app->request->post())) {
             try {
-                if (!$signupForm->signup()) {
-                    throw new Exception("Failed to sign up user");
+                $user = $signupForm->signup();
+                if ($user !== null) {
+                    return $this->startEmailConfirmation($user);
                 }
-                Yii::$app->session->set('success', 'Sikeres regisztráció!');
             } catch (\Exception $e) {
-                Yii::$app->session->set('error', 'Belső hiba történt.');
+                Yii::error($e, __METHOD__);
+                Flash::addDanger('Belső hiba történt.');
             }
-
-            return $this->goHome();
         }
 
         return $this->render('signup', [
@@ -199,6 +204,11 @@ class SiteController extends Controller
         if ($account !== null) {
             $account->updateAttributes($profile);
             SocialLogin::clearPending();
+
+            if (!$account->user->isEmailConfirmed()) {
+                EmailConfirmation::remember($account->user);
+                return $this->redirect(['email-sent']);
+            }
 
             if (!SocialLogin::login($account->user, $account->provider)) {
                 throw new Exception("Failed to log in user");
@@ -251,6 +261,10 @@ class SiteController extends Controller
 
                 if ($user !== null) {
                     SocialLogin::clearPending();
+                    // the address is typed in, the provider did not give one
+                    if (!$user->isEmailConfirmed()) {
+                        return $this->startEmailConfirmation($user);
+                    }
                     SocialLogin::login($user, $profile['provider']);
                     Flash::addSuccess("Sikeres regisztráció!");
                     return $this->goBack('/');
@@ -311,6 +325,10 @@ class SiteController extends Controller
         if ($user == null) {
             throw new NotFoundHttpException("A keresett oldal nem található.");
         }
+        // the link is sent to the address, so it is confirmed
+        EmailConfirmation::confirm($user);
+        EmailConfirmation::forget();
+
         if (Yii::$app->user->login($user)) {
             Activity::log($user->id, Activity::TYPE_LOGIN_RESET_LINK);
             SocialLogin::connectPending($user);
@@ -318,6 +336,95 @@ class SiteController extends Controller
 
         }
 
+    }
+
+    /**
+     * Sends the confirmation email to the new user and shows where to look for it.
+     *
+     * @param User $user
+     * @return Response
+     */
+    private function startEmailConfirmation(User $user)
+    {
+        EmailConfirmation::remember($user);
+        if (!EmailConfirmation::send($user)) {
+            Flash::addWarning('A megerősítő email elküldése nem sikerült, kérj újat lent.');
+        }
+
+        return $this->redirect(['email-sent']);
+    }
+
+    /**
+     * Tells the user who can not log in yet to confirm the address, and lets them get a new email.
+     *
+     * @return Response|string
+     */
+    public function actionEmailSent()
+    {
+        $user = EmailConfirmation::getRemembered();
+
+        if ($user === null || $user->isEmailConfirmed()) {
+            return $this->redirect(['login']);
+        }
+
+        return $this->render('email-sent', ['user' => $user]);
+    }
+
+    /**
+     * @return Response
+     */
+    public function actionEmailResend()
+    {
+        $user = EmailConfirmation::getRemembered();
+
+        if ($user === null || $user->isEmailConfirmed()) {
+            return $this->redirect(['login']);
+        }
+
+        if (EmailConfirmation::send($user)) {
+            Flash::addSuccess("Elküldtük a megerősítő linket a(z) {$user->email} címre.");
+        } else {
+            Flash::addWarning('Az email elküldése közben hiba történt, próbáld újra később.');
+        }
+
+        return $this->redirect(['email-sent']);
+    }
+
+    /**
+     * The link of the confirmation email: confirms the address and logs the user in.
+     *
+     * @param string $token
+     * @return Response
+     */
+    public function actionConfirmEmail($token)
+    {
+        $user = EmailConfirmation::findUser($token);
+
+        // the token is removed at the confirmation, so a used link is not found either
+        if ($user === null) {
+            Flash::addInfo('Ez a link már nem érvényes. Ha már megerősítetted az email címed, egyszerűen lépj be.');
+            return $this->redirect(['login']);
+        }
+
+        if (!EmailConfirmation::isTokenValid($token)) {
+            EmailConfirmation::remember($user);
+            Flash::addWarning('A megerősítő link lejárt. Kérj újat lent.');
+            return $this->redirect(['email-sent']);
+        }
+
+        if (!EmailConfirmation::confirm($user)) {
+            Flash::addDanger('Belső hiba történt.');
+            return $this->redirect(['login']);
+        }
+        EmailConfirmation::forget();
+
+        if (Yii::$app->user->login($user, SocialLogin::LOGIN_DURATION)) {
+            $user->updateAttributes(['last_login' => new \yii\db\Expression('NOW()')]);
+            Activity::log($user->id, Activity::TYPE_LOGIN);
+        }
+        Flash::addSuccess('Megerősítetted az email címed, üdv az Észlelés.hu-n!');
+
+        return $this->goHome();
     }
 
     /**

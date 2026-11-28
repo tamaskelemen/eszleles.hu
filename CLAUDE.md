@@ -63,7 +63,9 @@ Note the console config (`config/console.php`) uses `db.php` only, not `db_local
 
 **Feature flags.** `components/Features::isEnabled()` reads `params['features']` (`config/params.php`). The observing plans ("Észlelési tervek") are built but switched off there; see `README-eszlelesi-tervek.md`.
 
-**Helpers.** `components/Flash` (flash messages), `components/Email` (templated mail from `mail/`), `components/Data` (deepsky object-type code lists), `components/Helper` (accent stripping for URLs).
+**Email confirmation.** Users registered with a password (or with an external account that gave no address) can not log in until they click the link of the confirmation email (`components/EmailConfirmation`, `users.email_confirmed_at`/`email_confirm_token`, routes `/email-megerosites/...`). A password reset login confirms the address too; admins can confirm by hand on `/admin/user`. Google addresses are verified ones only (`config/auth_clients.php`).
+
+**Helpers.** `components/Flash` (flash messages), `components/Email` (templated mail from `mail/` in the branded `mail/layouts/html.php`, buttons via `mail/_button.php`, plain text version from `mail/text/<view>.php`), `components/Data` (deepsky object-type code lists), `components/Helper` (accent stripping for URLs).
 
 **Frontend assets.** Bootstrap 4, Font Awesome, lightgallery and JS are committed directly under `web/` (no build step); app styles in `web/css/site.css`.
 

@@ -36,6 +36,8 @@ use yii\base\NotSupportedException;
  * @property string|null $location_name the place of the recommender, see LocationForm
  * @property double|null $location_latitude
  * @property double|null $location_longitude positive to the east
+ * @property string|null $email_confirmed_at null until the address is confirmed, see EmailConfirmation
+ * @property string|null $email_confirm_token random string _ the time it is made
  */
 class User extends \yii\db\ActiveRecord implements \yii\web\IdentityInterface
 {
@@ -60,7 +62,7 @@ class User extends \yii\db\ActiveRecord implements \yii\web\IdentityInterface
             // attributes marked with ! are set by the application only, they can not be loaded from a request
             ['!status', 'in', 'range' => [self::STATUS_MEMBER, self::STATUS_NOT_MEMBER]],
             [['!status'], 'integer'],
-            [['email', '!password_hash', '!password_reset_token', '!auth_key'], 'string', 'max' => 255],
+            [['email', '!password_hash', '!password_reset_token', '!auth_key', '!email_confirm_token'], 'string', 'max' => 255],
             ['introduction', 'string'],
             [self::LINK_ATTRIBUTES, 'trim'],
             [self::LINK_ATTRIBUTES, 'string', 'max' => 255],
@@ -278,6 +280,14 @@ class User extends \yii\db\ActiveRecord implements \yii\web\IdentityInterface
     public function removePasswordResetToken()
     {
         $this->password_reset_token = null;
+    }
+
+    /**
+     * @return bool whether the user may log in, see EmailConfirmation
+     */
+    public function isEmailConfirmed()
+    {
+        return $this->email_confirmed_at !== null;
     }
 
     /**

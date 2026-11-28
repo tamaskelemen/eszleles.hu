@@ -24,6 +24,15 @@ $this->title = $user->name ?: $user->email;
                 'value' => Html::a(Html::encode($this->title), ['/user/profile', 'id' => $user->id]),
             ],
             'email',
+            [
+                'label' => 'Email megerősítve',
+                'format' => 'raw',
+                'value' => $user->isEmailConfirmed()
+                    ? Html::encode($user->email_confirmed_at)
+                    : 'Nincs megerősítve ' . Html::beginForm(['/admin/confirm-email', 'id' => $user->id], 'post', ['class' => 'd-inline'])
+                        . Html::submitButton('Megerősítés kézzel', ['class' => 'btn btn-sm btn-outline-secondary ml-2', 'data-confirm' => 'Biztosan megerősíted az email címet?'])
+                        . Html::endForm(),
+            ],
             'created_at',
             'last_login',
         ],

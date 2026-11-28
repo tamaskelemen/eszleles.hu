@@ -6,6 +6,8 @@ return [
     'senderName' => 'Észlelés.hu csapata',
     'bsVersion' => '4.x',
     'user.passwordResetTokenExpire' => 3600,
+    // the link of the confirmation email, see EmailConfirmation
+    'user.emailConfirmTokenExpire' => 3600 * 24 * 3,
     'homeUrl' => 'https://eszleles.hu',
     // built but hidden parts of the site, see components/Features.php
     'features' => [

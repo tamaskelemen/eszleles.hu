@@ -3,6 +3,7 @@ namespace app\controllers;
 
 
 use app\components\BadgeSync;
+use app\components\EmailConfirmation;
 use app\components\Flash;
 use app\components\recommender\Stats;
 use app\components\SkyLinker;
@@ -36,6 +37,7 @@ class AdminController extends Controller
                     'delete' => ['POST'],
                     'identification-bulk' => ['POST'],
                     'sky-event-delete' => ['POST'],
+                    'confirm-email' => ['POST'],
                 ],
             ],
         ];
@@ -98,6 +100,29 @@ class AdminController extends Controller
             'searchModel' => $searchModel,
             'dataProvider' => $dataProvider,
         ]);
+    }
+
+    /**
+     * Confirms the address of a user by hand, e.g. if the confirmation email does not arrive.
+     * @param int $id
+     * @return \yii\web\Response
+     * @throws NotFoundHttpException
+     */
+    public function actionConfirmEmail(int $id)
+    {
+        $user = User::findOne($id);
+
+        if ($user === null) {
+            throw new NotFoundHttpException("A keresett oldal nem található");
+        }
+
+        if (EmailConfirmation::confirm($user)) {
+            Flash::addSuccess("Az email cím megerősítve.");
+        } else {
+            Flash::addDanger("Nem sikerült menteni.");
+        }
+
+        return $this->redirect(['user', 'id' => $user->id]);
     }
 
     /**

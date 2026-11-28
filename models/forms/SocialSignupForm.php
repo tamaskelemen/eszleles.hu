@@ -104,6 +104,10 @@ class SocialSignupForm extends Model
             $user->status = User::STATUS_NOT_MEMBER;
             $user->name = $this->name;
             $user->terms = new Expression("NOW()");
+            // the provider gives verified addresses only (config/auth_clients.php), a typed one must be confirmed
+            if (!$this->isEmailEditable()) {
+                $user->email_confirmed_at = new Expression("NOW()");
+            }
             $user->generateAuthKey();
 
             if (!$user->save()) {

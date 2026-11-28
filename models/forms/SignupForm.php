@@ -2,6 +2,7 @@
 namespace app\models\forms;
 
 use yii\base\Model;
+use yii\db\Expression;
 use app\models\User;
 
 /**
@@ -71,6 +72,7 @@ class SignupForm extends Model
         $user->email = $this->email;
         $user->status = User::STATUS_NOT_MEMBER;
         $user->name = $this->name;
+        $user->terms = new Expression("NOW()");
         $user->setPassword($this->password);
         $user->generateAuthKey();
 

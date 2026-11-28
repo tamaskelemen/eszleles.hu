@@ -41,6 +41,15 @@ $this->params['breadcrumbs'][] = $this->title;
 
             <?php ActiveForm::end(); ?>
 
+            <?php if ($model->isUnconfirmed) { ?>
+                <div class="alert alert-info">
+                    Nem találod a levelet? Nézd meg a spam mappát is, vagy
+                    <?= Html::beginForm(['/site/email-resend'], 'post', ['class' => 'd-inline']) ?>
+                        <?= Html::submitButton('küldd el újra', ['class' => 'btn btn-link p-0 align-baseline']) ?>
+                    <?= Html::endForm() ?>.
+                </div>
+            <?php } ?>
+
             <p>
                 <?= Html::a("Elfelejtetted a jelszavad?", [Url::toRoute(['/site/lost-password'])]) ?>
             </p>

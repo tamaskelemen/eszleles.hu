@@ -18,6 +18,11 @@ class LoginForm extends Model
     public $password;
     public $rememberMe = true;
 
+    /**
+     * @var bool whether the password is right but the address is not confirmed yet, see EmailConfirmation
+     */
+    public $isUnconfirmed = false;
+
     private $_user = false;
 
     public function attributeLabels()
@@ -57,7 +62,10 @@ class LoginForm extends Model
             $user = $this->getUser();
 
             if (!$user || !$user->validatePassword($this->password)) {
-                $this->addError($attribute, 'Incorrect username or password.');
+                $this->addError($attribute, 'Hibás email cím vagy jelszó.');
+            } elseif (!$user->isEmailConfirmed()) {
+                $this->isUnconfirmed = true;
+                $this->addError($attribute, 'Még nem erősítetted meg az email címed. Kattints a linkre, amit a regisztráció után küldtünk.');
             }
         }
     }
