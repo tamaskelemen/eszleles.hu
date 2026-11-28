@@ -1,0 +1,116 @@
+<?php
+
+namespace app\controllers;
+
+use app\components\Features;
+use app\components\feed\NewsSource;
+use app\widgets\InfiniteList;
+use Yii;
+use yii\filters\AccessControl;
+use yii\web\Controller;
+use yii\web\ForbiddenHttpException;
+use yii\web\NotFoundHttpException;
+use yii\web\Response;
+
+/**
+ * The news feed ("Hírek"), see README-hirek.md. Members scroll it endlessly, guests see the first few items only.
+ * While the `news` feature is off only admins can open it.
+ */
+class NewsController extends Controller
+{
+    /** Size of the first batch */
+    const FIRST = 20;
+
+    /** Size of the next batches */
+    const BATCH = 10;
+
+    /** Guests see this many items, then the login invitation */
+    const GUEST_COUNT = 5;
+
+    /**
+     * {@inheritdoc}
+     */
+    public function behaviors()
+    {
+        return [
+            'access' => [
+                'class' => AccessControl::class,
+                'only' => ['items'],
+                'rules' => [
+                    [
+                        'allow' => true,
+                        'roles' => ['@'],
+                    ],
+                ],
+                // guests get no more than the first items, not even by asking for the batches themselves
+                'denyCallback' => function () {
+                    throw new ForbiddenHttpException('A további hírek megtekintéséhez lépj be.');
+                },
+            ],
+        ];
+    }
+
+    /**
+     * {@inheritdoc}
+     * @throws NotFoundHttpException while the feed is switched off, except for admins
+     */
+    public function beforeAction($action)
+    {
+        if (!Features::isVisible(Features::NEWS)) {
+            throw new NotFoundHttpException('A keresett oldal nem található');
+        }
+
+        return parent::beforeAction($action);
+    }
+
+    /**
+     * @return string
+     */
+    public function actionIndex()
+    {
+        $user = Yii::$app->user;
+        $source = new NewsSource($user->getId());
+
+        if ($user->isGuest) {
+            $page = $source->fetch(null, self::GUEST_COUNT);
+
+            return $this->render('index', [
+                'source' => $source,
+                'guestItems' => $page->items,
+                'guestHasMore' => $page->next !== null,
+            ]);
+        }
+
+        return $this->render('index', [
+            'source' => $source,
+            'list' => [
+                'source' => $source,
+                'url' => ['/news/items'],
+                'first' => self::FIRST,
+                'preload' => 600,
+                'remember' => true,
+                'emptyText' => 'Még nincs hír.',
+                'listOptions' => ['class' => 'news-feed'],
+                'itemOptions' => ['class' => 'news-feed__item'],
+            ],
+        ]);
+    }
+
+    /**
+     * The next batch of the feed, see InfiniteList.
+     *
+     * @param string|null $utana cursor of the batch
+     * @return array
+     */
+    public function actionItems($utana = null)
+    {
+        Yii::$app->response->format = Response::FORMAT_JSON;
+
+        return InfiniteList::respond(
+            new NewsSource(Yii::$app->user->getId()),
+            $utana,
+            self::BATCH,
+            ['class' => 'news-feed__item']
+        );
+    }
+}

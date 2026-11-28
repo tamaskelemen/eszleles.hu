@@ -15,6 +15,7 @@ php yii migrate                       # apply DB migrations (migrations/)
 php yii migrate/create <name>         # new migration
 php yii seed                          # import seed/megfigyelesek.csv as deepsky observations
 php yii sitemap                       # generate sitemap
+php yii news/rebuild [YYYY-MM-DD]     # rebuild the Hírek upload/comment items from the data (idempotent)
 php yii starters                      # one-off: emails every user the launch announcement — do not run casually
 
 vendor/bin/codecept run               # all test suites
@@ -55,6 +56,8 @@ Note the console config (`config/console.php`) uses `db.php` only, not `db_local
 **Related observations ("Ez is érdekelhet").** Under each observation (`views/observe/_related.php`) `components/related/RelatedObservations` picks 4 of the same type: every `Reason` in `REASONS` (`components/related/reasons`) that matches a candidate adds its weight and its label to the card. Free texts are compared in PHP with `related/Text` (lowercase, no accents, ≥ 90% similar via `SimilarTextReason`). The whole list (`TOTAL` = 24) is picked and cached at once and shown in batches of `BATCH` = 4 as it is scrolled; the same-observer cap is per batch. If no pick of the first batch `isSameObject()`, its last card is a random observation of any type. Add a reason with a subclass listed in `REASONS`; results are cached for an hour.
 
 **Endless lists.** `widgets/InfiniteList` renders the first batch of a `components/feed/FeedSource` and `web/js/infinite-scroll.js` loads the next ones from an action that returns `InfiniteList::respond()` (JSON `{html, count, next}`; query params `utana` = cursor, `osszes=1` = all the rest). The cursor is opaque, owned by the source (`UserObservationsSource` uses a keyset). Options: `first`, `maxLoads`, `loadAll`, `preload` (px before the end where loading starts); the action sets the size of the next batches. Used by the profile (`/profil/<id>/eszlelesek`) and the related observations (`/eszleles/<id>/kapcsolodok`, `RelatedObservationsSource`, offset cursor).
+
+**News feed ("Hírek", `/hirek`).** Chronological feed of `news_items` rows; each kind of item is a `components/news/NewsType` subclass listed in `NewsTypes::TYPES` with its view in `views/news/types/_<key>.php` (usually wrapping `//news/_compact` or `//news/_card`). `components/feed/NewsSource` feeds an `InfiniteList` for members; guests get the first few items and a login CTA, the batch action is members only. Behind the `news` flag, admins see it while it is off (`Features::isVisible()`). Plan, decisions and status: `README-hirek.md`.
 
 **Feature flags.** `components/Features::isEnabled()` reads `params['features']` (`config/params.php`). The observing plans ("Észlelési tervek") are built but switched off there; see `README-eszlelesi-tervek.md`.
 

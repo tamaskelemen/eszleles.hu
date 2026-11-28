@@ -37,6 +37,15 @@ class InfiniteList extends Widget
     /** @var bool whether there is a button to load all the rest */
     public $loadAll = false;
 
+    /**
+     * @var bool whether going Back to the page restores the loaded batches and the scroll position (from
+     * sessionStorage, so it is per browser tab)
+     */
+    public $remember = false;
+
+    /** @var string|null shown when there is no item at all */
+    public $emptyText;
+
     /** @var array HTML options of the list */
     public $listOptions = ['class' => 'obs-grid'];
 
@@ -69,6 +78,10 @@ class InfiniteList extends Widget
             ['data-infinite-items' => true]
         ));
 
+        if (!$page->items && $this->emptyText !== null) {
+            $html .= Html::tag('p', Html::encode($this->emptyText), ['class' => 'infinite__empty']);
+        }
+
         if ($hasMore) {
             $html .= Html::tag('div', '', ['class' => 'infinite__sentinel', 'data-infinite-sentinel' => true]);
         }
@@ -96,6 +109,7 @@ class InfiniteList extends Widget
                 'cursor' => $hasMore ? $page->next : '',
                 'loads-left' => $loadsLeft === null ? '' : $loadsLeft,
                 'preload' => (int)$this->preload,
+                'remember' => $this->remember ? 1 : '',
             ],
         ]);
     }

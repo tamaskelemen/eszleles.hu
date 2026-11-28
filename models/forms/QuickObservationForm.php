@@ -2,6 +2,7 @@
 
 namespace app\models\forms;
 
+use app\components\news\types\ObservationUpload;
 use app\models\Activity;
 use app\models\Observe;
 use app\models\SkyObject;
@@ -130,6 +131,7 @@ class QuickObservationForm extends Model
 
         $this->id = $observe->id;
         Activity::log($userId, Activity::TYPE_OBSERVATION_CREATE, $observe->id);
+        ObservationUpload::record($observe);
 
         return true;
     }

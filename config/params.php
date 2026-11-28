@@ -11,6 +11,8 @@ return [
     'features' => [
         // "Észlelési tervek": hidden for now, the tables and the code stay, see README-eszlelesi-tervek.md
         'observingPlans' => false,
+        // "Hírek": only admins see it while it is false, see README-hirek.md
+        'news' => false,
     ],
 
 ];

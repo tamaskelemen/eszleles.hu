@@ -2,6 +2,7 @@
 namespace app\models\forms;
 
 use app\components\Flash;
+use app\components\news\types\ObservationComment;
 use app\models\Activity;
 use app\models\Comment;
 use app\models\Notification;
@@ -54,6 +55,7 @@ class CommentForm extends Model
             $transaction->commit();
             $this->id = $comment->id;
             Activity::log($comment->user_id, Activity::TYPE_COMMENT, $comment->observation_id);
+            ObservationComment::record($comment);
 
             return true;
         } catch (\Exception $exception) {

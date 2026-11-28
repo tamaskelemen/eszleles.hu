@@ -2,6 +2,7 @@
 namespace app\models\forms;
 
 use app\components\Flash;
+use app\components\news\types\ObservationUpload;
 use app\models\Activity;
 use app\models\Observe;
 use phpDocumentor\Reflection\Types\Parent_;
@@ -97,6 +98,7 @@ class DeepSkyForm extends AbstractObserveForm
 
             $transaction->commit();
             Activity::log(Yii::$app->user->id, Activity::TYPE_OBSERVATION_CREATE, $observe->id);
+            ObservationUpload::record($observe);
 
             return true;
 

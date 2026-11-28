@@ -12,6 +12,9 @@ class Features
     /** User-made observing plans ("Észlelési tervek"), see README-eszlelesi-tervek.md */
     const OBSERVING_PLANS = 'observingPlans';
 
+    /** The news feed ("Hírek"), admins see it while it is off, see README-hirek.md */
+    const NEWS = 'news';
+
     /**
      * @param string $feature one of the constants
      * @return bool
@@ -19,5 +22,22 @@ class Features
     public static function isEnabled(string $feature)
     {
         return !empty(Yii::$app->params['features'][$feature]);
+    }
+
+    /**
+     * For a feature that admins can try out before it is switched on.
+     *
+     * @param string $feature one of the constants
+     * @return bool whether the visitor can see it: it is switched on, or the visitor is an admin
+     */
+    public static function isVisible(string $feature)
+    {
+        if (self::isEnabled($feature)) {
+            return true;
+        }
+
+        $user = Yii::$app->user->getIdentity();
+
+        return $user !== null && $user->isAdmin();
     }
 }

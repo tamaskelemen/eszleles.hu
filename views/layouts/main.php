@@ -11,6 +11,7 @@ use app\assets\BootstrapAsset;
 use app\assets\FontAwesomeAsset;
 use app\models\Observe;
 use app\components\Astro;
+use app\components\Features;
 use app\components\recommender\Context;
 
 FontAwesomeAsset::register($this);
@@ -143,6 +144,12 @@ $sunTimes = [
                 <li class="nav-item <?= in_array($route, ['program/index', 'program/view', 'plan/view', 'plan/create', 'plan/update']) ? 'active' : '' ?>">
                     <a class="nav-link" href="<?= Url::toRoute('/program/index')?>">Észlelőprogram</a>
                 </li>
+
+                <?php if (Features::isVisible(Features::NEWS)) { ?>
+                    <li class="nav-item <?= in_array($route, ['news/index']) ? 'active' : '' ?>">
+                        <a class="nav-link" href="<?= Url::toRoute('/news/index')?>">Hírek<?= Features::isEnabled(Features::NEWS) ? '' : ' <span class="nav-beta">Teszt</span>' ?></a>
+                    </li>
+                <?php } ?>
             </ul>
 
             <ul class="navbar-nav navbar-actions">

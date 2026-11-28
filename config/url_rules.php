@@ -22,6 +22,9 @@ return [
     'profil/helyszin' => '/user/location',
     'profil/helyszin/torles' => '/user/delete-location',
 
+    'hirek' => '/news/index',
+    'hirek/tovabbiak' => '/news/items',
+
     'ertesitesek' => '/notification/index',
     'ertesitesek/mind-olvasott' => '/notification/mark-all-seen',
 

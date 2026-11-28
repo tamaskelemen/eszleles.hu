@@ -2,6 +2,7 @@
 namespace app\models\forms;
 
 use app\components\Flash;
+use app\components\news\types\ObservationUpload;
 use app\models\Activity;
 use app\models\Image;
 use app\models\Observe;
@@ -94,6 +95,7 @@ class EclipseForm extends AbstractObserveForm
 
             $transaction->commit();
             Activity::log(Yii::$app->user->id, Activity::TYPE_OBSERVATION_CREATE, $observe->id);
+            ObservationUpload::record($observe);
 
             return true;
 

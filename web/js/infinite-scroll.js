@@ -2,9 +2,27 @@
  * Endless lists rendered by the InfiniteList widget: the next batch is loaded as the end of the list comes near.
  *
  * Without IntersectionObserver, or after a failed load, a "Továbbiak betöltése" button loads the next one.
+ *
+ * A list with data-remember keeps its loaded batches and the scroll position in sessionStorage when the page is left,
+ * and gets them back when the visitor returns with Back / Forward.
  */
 (function infiniteScroll() {
     'use strict';
+
+    // an older saved state is not restored
+    var REMEMBER_FOR = 30 * 60 * 1000;
+
+    function isBackForward() {
+        try {
+            var entries = performance.getEntriesByType('navigation');
+            if (entries.length) {
+                return entries[0].type === 'back_forward';
+            }
+            return performance.navigation && performance.navigation.type === 2;
+        } catch (e) {
+            return false;
+        }
+    }
 
     function init(root) {
         var items = root.querySelector('[data-infinite-items]');
@@ -21,6 +39,59 @@
         // "load all" pressed while a batch was loading
         var allPending = false;
         var observer = null;
+        var storageKey = root.dataset.remember ? 'infinite:' + location.pathname + location.search + '#' + root.id : null;
+
+        function save() {
+            try {
+                sessionStorage.setItem(storageKey, JSON.stringify({
+                    html: items.innerHTML,
+                    cursor: cursor,
+                    loadsLeft: loadsLeft === Infinity ? null : loadsLeft,
+                    scrollY: window.scrollY,
+                    savedAt: Date.now()
+                }));
+            } catch (e) {
+                // storage is full or blocked, Back simply starts from the top
+            }
+        }
+
+        function restore() {
+            var saved = null;
+            try {
+                saved = JSON.parse(sessionStorage.getItem(storageKey));
+            } catch (e) {
+                return;
+            }
+            if (!saved || typeof saved.html !== 'string' || Date.now() - saved.savedAt > REMEMBER_FOR) {
+                return;
+            }
+
+            items.innerHTML = saved.html;
+            // without a sentinel the page has nothing more to load
+            cursor = sentinel ? saved.cursor || null : null;
+            loadsLeft = saved.loadsLeft === null ? Infinity : saved.loadsLeft;
+
+            var empty = root.querySelector('.infinite__empty');
+            if (empty && items.children.length) {
+                empty.parentNode.removeChild(empty);
+            }
+
+            if ('scrollRestoration' in history) {
+                history.scrollRestoration = 'manual';
+            }
+            window.scrollTo(0, saved.scrollY);
+            // images above may change the height until they are loaded
+            window.addEventListener('load', function scrollAgain() {
+                window.scrollTo(0, saved.scrollY);
+            });
+        }
+
+        if (storageKey) {
+            if (isBackForward()) {
+                restore();
+            }
+            window.addEventListener('pagehide', save);
+        }
 
         function hasMore() {
             return cursor !== null && loadsLeft > 0;
