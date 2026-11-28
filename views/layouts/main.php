@@ -19,7 +19,7 @@ AppAsset::register($this);
 
 $route = Yii::$app->controller->route;
 
-$isBrowsing = $route === 'observe/index';
+$isBrowsing = in_array($route, ['observe/index', 'observe/search']);
 foreach (Observe::getAllTypes() as $type => $label) {
     $isBrowsing = $isBrowsing || $route === "{$type}/index";
 }
@@ -117,25 +117,15 @@ $sunTimes = [
 
         <div class="collapse navbar-collapse" id="navbarText">
             <ul class="navbar-nav mr-auto">
-                <li class="nav-item dropdown <?= $isBrowsing ? 'active' : '' ?>">
-                    <a class="nav-link dropdown-toggle" href="#" id="browseMenu" role="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
-                        Böngészés
-                    </a>
-                    <div class="dropdown-menu" aria-labelledby="browseMenu">
-                        <a class="dropdown-item" href="<?= Url::toRoute('/observe/index') ?>">Összes</a>
-                        <div class="dropdown-divider"></div>
-                        <?php foreach (Observe::getAllTypes() as $type => $label) { ?>
-                            <a class="dropdown-item" href="<?= Url::toRoute("/{$type}/index") ?>">
-                                <?= $this->render('//_common-items/_typeIcon', ['type' => $type]) ?>
-                                <?= $label ?>
-                            </a>
-                        <?php } ?>
-                    </div>
+                <li class="nav-item <?= $isBrowsing ? 'active' : '' ?>">
+                    <a class="nav-link" href="<?= Url::toRoute('/observe/index') ?>">Böngészés</a>
                 </li>
 
-                <li class="nav-item <?= in_array($route, ['observe/search']) ? 'active' : '' ?>">
-                    <a class="nav-link" href="<?= Url::toRoute('/observe/search')?>">Keresés</a>
-                </li>
+                <?php if (Features::isVisible(Features::NEWS)) { ?>
+                    <li class="nav-item <?= in_array($route, ['news/index']) ? 'active' : '' ?>">
+                        <a class="nav-link" href="<?= Url::toRoute('/news/index')?>">Hírek<?= Features::isEnabled(Features::NEWS) ? '' : ' <span class="nav-beta">Teszt</span>' ?></a>
+                    </li>
+                <?php } ?>
 
                 <li class="nav-item <?= in_array($route, ['sky-map/index']) ? 'active' : '' ?>">
                     <a class="nav-link" href="<?= Url::toRoute('/sky-map/index')?>">Égtérkép <span class="nav-beta">Béta</span></a>
@@ -144,12 +134,6 @@ $sunTimes = [
                 <li class="nav-item <?= in_array($route, ['program/index', 'program/view', 'plan/view', 'plan/create', 'plan/update']) ? 'active' : '' ?>">
                     <a class="nav-link" href="<?= Url::toRoute('/program/index')?>">Észlelőprogram</a>
                 </li>
-
-                <?php if (Features::isVisible(Features::NEWS)) { ?>
-                    <li class="nav-item <?= in_array($route, ['news/index']) ? 'active' : '' ?>">
-                        <a class="nav-link" href="<?= Url::toRoute('/news/index')?>">Hírek<?= Features::isEnabled(Features::NEWS) ? '' : ' <span class="nav-beta">Teszt</span>' ?></a>
-                    </li>
-                <?php } ?>
             </ul>
 
             <ul class="navbar-nav navbar-actions">

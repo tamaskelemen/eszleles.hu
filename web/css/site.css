@@ -734,6 +734,19 @@ main > .container:first-child:not(.breadcrumb) {
     color: var(--muted);
 }
 
+.observe-index__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 1rem;
+}
+
+.observe-index__head h1 {
+    margin-bottom: 0;
+}
+
 .type-nav-wrap {
     position: relative;
     margin-bottom: 1.75rem;
