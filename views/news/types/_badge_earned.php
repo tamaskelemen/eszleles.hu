@@ -25,6 +25,7 @@ $latest = $badges[0];
 if (count($badges) === 1) {
     echo $this->render('//news/_compact', [
         'item' => $item,
+        'user' => $user,
         'picture' => $renderMark($latest),
         'text' => $userLink . ' új jelvényt kapott: ' . Html::a(Html::encode($latest->title), $profileUrl($latest)),
         'modifier' => 'news-item--badge',
@@ -40,7 +41,7 @@ foreach ($badges as $badge) {
 
 echo $this->render('//news/_compact', [
     'item' => $item,
-    'picture' => $renderMark($latest),
+    'user' => $user,
     'text' => $userLink . ' ' . Html::a(count($badges) . ' új jelvényt', $profileUrl($latest)) . ' kapott',
     'extra' => Html::tag('div', $marks, ['class' => 'news-item__badges']),
     'modifier' => 'news-item--badge',

@@ -53,6 +53,7 @@ if (count($observations) === 1) {
 
     echo $this->render('//news/_compact', [
         'item' => $item,
+        'user' => $user,
         'picture' => $observation->thumbnail !== null
             ? Html::img($observation->getThumbnailPath(), ['alt' => '', 'loading' => 'lazy'])
             : $this->render('//_common-items/_typeIcon', ['type' => $observation->type]),
@@ -86,8 +87,7 @@ if ($rest > 0) {
 
 echo $this->render('//news/_compact', [
     'item' => $item,
-    'picture' => Html::img($user->getAvatarUrl(), ['class' => 'avatar', 'alt' => '']),
-    'url' => ['/user/profile', 'id' => $user->id],
+    'user' => $user,
     'text' => $userLink . ' ' . count($observations) . ' észlelést töltött fel',
     'extra' => Html::tag('div', $thumbnails, ['class' => 'news-item__thumbs']),
 ]);

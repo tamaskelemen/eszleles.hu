@@ -4408,9 +4408,17 @@ html[data-night] .location-map .leaflet-tile-pane {
 
 .news-item--compact {
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     gap: .875rem;
     padding: .625rem .875rem;
+}
+
+/* the avatar, and under it the thumbnail or icon of the item */
+.news-item__side {
+    flex: none;
+    display: flex;
+    flex-direction: column;
+    gap: .5rem;
 }
 
 .news-item__picture {
@@ -4444,6 +4452,7 @@ html[data-night] .location-map .leaflet-tile-pane {
 }
 
 .news-item__body {
+    flex: 1;
     min-width: 0;
 }
 
@@ -4579,17 +4588,10 @@ html[data-night] .location-map .leaflet-tile-pane {
 .news-item .news-item__hint {
     color: var(--muted);
     font-size: .9375rem;
+    margin-top: .25rem;
 }
 
 /* the comment box under a post or a single upload, views/news/_comments.php */
-.news-item--with-footer {
-    align-items: flex-start;
-}
-
-.news-item--with-footer .news-item__body {
-    flex: 1;
-}
-
 .news-item--compact .feed-comments {
     margin-top: .625rem;
     padding-top: .625rem;

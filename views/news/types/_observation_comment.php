@@ -26,8 +26,7 @@ if (count($comments) > 1) {
 
 echo $this->render('//news/_compact', [
     'item' => $item,
-    'picture' => Html::img($user->getAvatarUrl(), ['class' => 'avatar', 'alt' => '']),
-    'url' => ['/user/profile', 'id' => $user->id],
+    'user' => $user,
     'text' => $text,
     'extra' => Html::tag('blockquote', Html::encode(StringHelper::truncate($latest->comment, 160)), ['class' => 'news-item__quote']),
 ]);
