@@ -6,7 +6,17 @@ object). Newest first, **never ranked or randomized** (it is not Facebook). Endl
 
 ## Status
 
-**Phases 0–3 done, phase 4 posts built (2026-11-28; the inline comment box of the feed is still todo).** Planned 2026-11-27/28. Update this file as
+**Phases 0–3 done, phase 4 posts built (2026-11-28, commit 719ba86 on master, not pushed yet). Phase 4 is NOT
+finished**, next in phase 4:
+
+1. The user checks the posts in a browser (editor, profile tabs, cards, admin "Közlemények" pages) and gives feedback.
+2. The inline comment box in the Hírek feed, under posts and single (not grouped) uploads (see the decisions below).
+3. Open questions to ask: an observation required before blogging (spam)? comment deletion by the admin?
+4. Then release Hírek (flip the `news` flag).
+
+Naming: the admin's posts are **"Közlemény" / "Közlemények"** (`/kozlemenyek`), renamed from "Bejelentés" at the
+user's request; code names stay `announcement`. "Bejegyzés" is kept for the later regular posts (the post URL is
+`/bejegyzes/<id>-<slug>`), the members' posts are "Blog" ("Új blog"). Planned 2026-11-27/28. Update this file as
 phases are done: mark the phase, list the files it added, note any decision that changed.
 
 | Phase | Content | Visible to | Status |
