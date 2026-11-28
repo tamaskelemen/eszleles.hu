@@ -22,14 +22,34 @@ class NewsSource implements FeedSource
     /** @var string[] keys of the types shown */
     private $types;
 
+    /** @var int|null only the items of this user (the activity on the profile), null for everybody's */
+    private $userId;
+
     /**
      * @param int|null $viewerId the visitor, null for a guest
      * @param string[] $groups NewsTypes::GROUP_* to show, empty for all
+     * @param int|null $userId only the items of this user, null for everybody's
      */
-    public function __construct($viewerId, array $groups = [])
+    public function __construct($viewerId, array $groups = [], $userId = null)
     {
         $this->viewerId = $viewerId === null ? null : (int)$viewerId;
         $this->types = $groups ? NewsTypes::keysOfGroups($groups) : array_keys(NewsTypes::getAll());
+        $this->userId = $userId === null ? null : (int)$userId;
+    }
+
+    /**
+     * The activity of a user on their profile: the items done by them, as in the feed. The announcements are left
+     * out, they are not the author's own (as on the blog tab).
+     *
+     * @param int $userId
+     * @param int|null $viewerId the visitor, null for a guest
+     * @return self
+     */
+    public static function ofUser($userId, $viewerId)
+    {
+        $groups = array_diff(array_keys(NewsTypes::getGroups()), [NewsTypes::GROUP_ANNOUNCEMENT]);
+
+        return new self($viewerId, $groups, $userId);
     }
 
     /**
@@ -43,6 +63,10 @@ class NewsSource implements FeedSource
             ->ofTypes($this->types)
             ->with('user')
             ->orderBy(['published_at' => SORT_DESC, 'id' => SORT_DESC]);
+
+        if ($this->userId !== null) {
+            $query->andWhere(['news_items.user_id' => $this->userId]);
+        }
 
         if ($cursor !== null) {
             list($publishedAt, $id) = self::parseCursor($cursor);

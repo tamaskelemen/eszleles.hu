@@ -19,6 +19,7 @@ return [
     'profil/<id:\d+>' => '/user/profile',
     'profil/<id:\d+>/eszlelesek' => '/user/observations',
     'profil/<id:\d+>/blog' => '/user/posts',
+    'profil/<id:\d+>/tevekenyseg' => '/user/activity',
     'profil/modositas' => '/user/update',
     'profil/jelszo-valtoztatas' => '/user/change-password',
     'profil/profilkep' => '/user/avatar',

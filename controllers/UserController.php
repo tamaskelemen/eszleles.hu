@@ -4,6 +4,7 @@ namespace app\controllers;
 
 use app\components\Features;
 use app\components\feed\InvalidCursorException;
+use app\components\feed\NewsSource;
 use app\components\feed\PostsSource;
 use app\components\feed\UserObservationsSource;
 use app\components\ObservingPlans;
@@ -41,6 +42,9 @@ class UserController extends Controller
     /** @var int posts on the profile before the "Továbbiak betöltése" button, and in each batch it loads */
     const POSTS_FIRST = 3;
     const POSTS_BATCH = 3;
+    /** The activity (Hírek items) on the profile: this many at first, then batches of ACTIVITY_BATCH, members only */
+    const ACTIVITY_FIRST = 10;
+    const ACTIVITY_BATCH = 10;
 
     /**
      * {@inheritdoc}
@@ -50,10 +54,10 @@ class UserController extends Controller
         return [
             'access' => [
                 'class' => AccessControl::class,
-                'only' => ['index', 'update', 'delete', 'change-password', 'avatar', 'delete-avatar', 'location', 'delete-location', 'deactivate'],
+                'only' => ['index', 'update', 'delete', 'change-password', 'avatar', 'delete-avatar', 'location', 'delete-location', 'deactivate', 'activity'],
                 'rules' => [
                     [
-                        'actions' => ['index', 'update', 'change-password', 'avatar', 'delete-avatar', 'location', 'delete-location', 'deactivate'],
+                        'actions' => ['index', 'update', 'change-password', 'avatar', 'delete-avatar', 'location', 'delete-location', 'deactivate', 'activity'],
                         'allow' => true,
                         'roles' => ['@'],
                     ],
@@ -136,6 +140,18 @@ class UserController extends Controller
         $planIds = array_column($plans, 'id');
 
         $postSource = new PostsSource($user->id, Yii::$app->user->id, false);
+        $isGuest = Yii::$app->user->isGuest;
+        $activityList = !Features::isVisible(Features::NEWS) ? null : [
+            'source' => NewsSource::ofUser($user->id, Yii::$app->user->id),
+            'url' => ['/user/activity', 'id' => $user->id],
+            // guests get the first few only, as on Hírek
+            'first' => $isGuest ? NewsController::GUEST_COUNT : self::ACTIVITY_FIRST,
+            'maxLoads' => $isGuest ? 0 : null,
+            'manual' => true,
+            'emptyText' => $isOwn ? 'Még nincs tevékenységed.' : 'Még nincs tevékenysége.',
+            'listOptions' => ['class' => 'news-feed'],
+            'itemOptions' => ['class' => 'news-feed__item'],
+        ];
 
         return $this->render('view', [
             'user' => $user,
@@ -155,6 +171,7 @@ class UserController extends Controller
                 'loadAll' => true,
             ],
             'skyMapStats' => SkyMap::getUserStats($user->id),
+            'activityList' => $activityList,
             'postCount' => (int)$postSource->getQuery()->count(),
             'postList' => [
                 'source' => $postSource,
@@ -188,6 +205,36 @@ class UserController extends Controller
                 $utana,
                 $osszes ? null : self::POSTS_BATCH,
                 ['class' => 'posts__item']
+            );
+        } catch (InvalidCursorException $e) {
+            throw new BadRequestHttpException('Hibás lapozás.');
+        }
+    }
+
+    /**
+     * The next batch of the activity on the profile, see InfiniteList. Members only, as the batches of Hírek.
+     * @param int $id
+     * @param string|null $utana cursor of the batch
+     * @return array
+     * @throws NotFoundHttpException
+     * @throws BadRequestHttpException
+     */
+    public function actionActivity($id, $utana = null)
+    {
+        Yii::$app->response->format = Response::FORMAT_JSON;
+
+        if (!Features::isVisible(Features::NEWS)) {
+            throw new NotFoundHttpException('A keresett oldal nem található');
+        }
+
+        $user = $this->findModel($id);
+
+        try {
+            return InfiniteList::respond(
+                NewsSource::ofUser($user->id, Yii::$app->user->id),
+                $utana,
+                self::ACTIVITY_BATCH,
+                ['class' => 'news-feed__item']
             );
         } catch (InvalidCursorException $e) {
             throw new BadRequestHttpException('Hibás lapozás.');

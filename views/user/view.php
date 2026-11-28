@@ -21,6 +21,7 @@ use yii\widgets\DetailView;
 /* @var $planDone int[] number of objects the user of the profile has observed indexed by plan id */
 /* @var $postCount int number of posts the visitor may see */
 /* @var $postList array config of the InfiniteList of the posts */
+/* @var $activityList array|null config of the InfiniteList of the activity (Hírek items), null while Hírek is off */
 
 $this->title = $user->name;
 $this->params['breadcrumbs'][] = ['label' => 'Users', 'url' => ['index']];
@@ -49,7 +50,12 @@ foreach ($badges as $category) {
     }
 }
 
-// the tabs follow the hash (#blog, #eszleloprogramok, or something inside a tab, e.g. #badges-program)
+if ($activityList !== null && !Yii::$app->user->isGuest) {
+    // the comment boxes of the items, as on Hírek
+    $this->registerJsFile('/js/feed-comments.js?v=' . filemtime(Yii::getAlias('@webroot/js/feed-comments.js')), ['depends' => 'app\assets\AppAsset']);
+}
+
+// the tabs follow the hash (#blog, #tevekenyseg, #eszleloprogramok, or something inside a tab, e.g. #badges-program)
 $this->registerJs(<<<'JS'
 (function profileTabs($) {
     function showFromHash() {
@@ -150,6 +156,11 @@ $hasMap = $skyMapStats !== null || in_array(Badges::GROUP_PROGRAM, array_column(
             <li class="nav-item" role="presentation">
                 <a class="nav-link active" id="eszleloprogramok-tab" data-toggle="tab" href="#eszleloprogramok" role="tab" aria-controls="eszleloprogramok" aria-selected="true">Észlelőprogramok</a>
             </li>
+            <?php if ($activityList !== null) { ?>
+                <li class="nav-item" role="presentation">
+                    <a class="nav-link" id="tevekenyseg-tab" data-toggle="tab" href="#tevekenyseg" role="tab" aria-controls="tevekenyseg" aria-selected="false">Tevékenység</a>
+                </li>
+            <?php } ?>
             <li class="nav-item" role="presentation">
                 <a class="nav-link" id="blog-tab" data-toggle="tab" href="#blog" role="tab" aria-controls="blog" aria-selected="false">Blog (<?= $postCount ?>)</a>
             </li>
@@ -163,6 +174,14 @@ $hasMap = $skyMapStats !== null || in_array(Badges::GROUP_PROGRAM, array_column(
                     <p class="profile-tabs__empty">Még nincs észlelőprogramos jelvénye. <?= Html::a('Az észlelőprogramok', ['/program/index']) ?></p>
                 <?php } ?>
             </div>
+            <?php if ($activityList !== null) { ?>
+                <div class="tab-pane fade" id="tevekenyseg" role="tabpanel" aria-labelledby="tevekenyseg-tab">
+                    <?= InfiniteList::widget($activityList) ?>
+                    <?php if (Yii::$app->user->isGuest) { ?>
+                        <p class="profile-tabs__empty"><?= Html::a('Lépj be', ['/site/login']) ?>, hogy lásd a teljes tevékenységet.</p>
+                    <?php } ?>
+                </div>
+            <?php } ?>
             <div class="tab-pane fade" id="blog" role="tabpanel" aria-labelledby="blog-tab">
                 <?php if ($isOwn && Post::canCreate(Yii::$app->user->getIdentity())) { ?>
                     <p><?= Html::a('<i class="fa fa-plus" aria-hidden="true"></i> Blog írása', ['/post/create'], ['class' => 'btn btn-primary']) ?></p>
