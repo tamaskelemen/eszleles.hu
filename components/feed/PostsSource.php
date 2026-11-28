@@ -8,14 +8,14 @@ use yii\db\Expression;
 use yii\web\View;
 
 /**
- * Posts, latest first: the announcements on /kozlemenyek (in full) or the posts of a user on the profile (the
- * beginning only). Guests get the public ones only.
+ * Posts, latest first: the announcements on /kozlemenyek (in full) or the blogs of a user on the profile (the
+ * beginning only). The announcements are not the author's own, they are never on the profile. Guests get the public ones only.
  *
  * The cursor is the keyset of the last shown one ("<created_at>|<id>").
  */
 class PostsSource implements FeedSource
 {
-    /** @var int|null the posts of this user, null for the announcements */
+    /** @var int|null the blogs of this user, null for the announcements */
     private $userId;
 
     /** @var int|null the visitor, null for a guest */
@@ -25,7 +25,7 @@ class PostsSource implements FeedSource
     private $isFull;
 
     /**
-     * @param int|null $userId the posts of this user (blogs and announcements), null for all the announcements
+     * @param int|null $userId the blogs of this user, null for all the announcements
      * @param int|null $viewerId the visitor, null for a guest
      * @param bool $isFull whether the whole text is shown, otherwise the beginning
      */
@@ -43,7 +43,7 @@ class PostsSource implements FeedSource
     {
         $query = Post::find()->visibleTo($this->viewerId);
 
-        return $this->userId === null ? $query->announcements() : $query->ofUser($this->userId);
+        return $this->userId === null ? $query->announcements() : $query->blogs()->ofUser($this->userId);
     }
 
     /**
