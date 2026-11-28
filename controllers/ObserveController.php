@@ -33,7 +33,7 @@ class ObserveController extends Controller
         return [
             'access' => [
                 'class' => AccessControl::class,
-                'only' => ['create', 'update', 'delete', 'comment'],
+                'only' => ['create', 'update', 'delete', 'comment', 'delete-comment'],
                 'rules' => [
                     [
                         'actions' => ['create', 'update', 'comment'],
@@ -41,7 +41,7 @@ class ObserveController extends Controller
                         'roles' => ['@'],
                     ],
                     [
-                        'actions' => ['delete'],
+                        'actions' => ['delete', 'delete-comment'],
                         'allow' => true,
                         'roles' => ['@'],
                         'matchCallback' => function ($rule, $action) {
@@ -49,7 +49,7 @@ class ObserveController extends Controller
                         },
                     ],
                     [
-                        'actions' => ['delete'],
+                        'actions' => ['delete', 'delete-comment'],
                         'allow' => false,
                         'denyCallback' => function ($rule, $action) {
                             Flash::addWarning('Ehhez a művelethez nincs elég jogosultságod.');
@@ -63,6 +63,7 @@ class ObserveController extends Controller
                 'class' => VerbFilter::className(),
                 'actions' => [
                     'delete' => ['POST'],
+                    'delete-comment' => ['POST'],
                 ],
             ],
         ];
@@ -142,6 +143,28 @@ class ObserveController extends Controller
         }
 
         return $this->goBack();
+    }
+
+    /**
+     * Deletes a comment (admins only), its replies go with it (foreign key), and so do its notifications; the news
+     * items drop it by themselves.
+     *
+     * @param int $id
+     * @return Response
+     * @throws NotFoundHttpException
+     */
+    public function actionDeleteComment($id)
+    {
+        $comment = Comment::findOne($id);
+        if ($comment === null) {
+            throw new NotFoundHttpException('A hozzászólás nem található.');
+        }
+
+        $target = $comment->getTarget();
+        $comment->delete();
+        Flash::addSuccess('A hozzászólás törölve.');
+
+        return $this->redirect($target !== null ? $target->getCommentUrl() . '#hozzaszolasok' : ['/site/index']);
     }
 
     /**

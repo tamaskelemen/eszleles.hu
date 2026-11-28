@@ -29,6 +29,7 @@ return [
     'hirek' => '/news/index',
     'hirek/tovabbiak' => '/news/items',
     'POST hirek/hozzaszolas' => '/news/comment',
+    'POST hozzaszolas/<id:\d+>/torles' => '/observe/delete-comment',
 
     'kozlemenyek' => '/post/announcements',
     'kozlemenyek/tovabbiak' => '/post/announcement-items',

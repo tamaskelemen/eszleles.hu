@@ -6,13 +6,12 @@ object). Newest first, **never ranked or randomized** (it is not Facebook). Endl
 
 ## Status
 
-**Phases 0–3 done, phase 4 posts pushed (534522f), the inline comment box and the welcome at the email
-confirmation built (2026-11-28, not committed yet). Phase 4 is NOT finished**, next in phase 4:
+**Phases 0–3 done, phase 4 built** (posts 534522f, comment box + welcome at the email confirmation 2254808, admin
+comment deletion 2026-11-28). Left of phase 4:
 
-1. The user checks in a browser: the posts (editor, profile tabs, cards, admin "Közlemények" pages) and the comment
-   box of the feed, and gives feedback.
-2. Open questions to ask: an observation required before blogging (spam)? comment deletion by the admin?
-3. Then release Hírek (flip the `news` flag).
+1. The user checks in a browser: the posts (editor, profile tabs, cards, admin "Közlemények" pages), the comment box
+   of the feed and the comment delete button, and gives feedback.
+2. Then release Hírek (flip the `news` flag).
 
 Naming: the admin's posts are **"Közlemény" / "Közlemények"** (`/kozlemenyek`), renamed from "Bejelentés" at the
 user's request; code names stay `announcement`. "Bejegyzés" is kept for the later regular posts (the post URL is
@@ -231,8 +230,8 @@ The user's decisions (do not re-ask):
   as a word is kept for the later regular posts.)
 - **Release**: posts go live right away, not behind the `news` flag (the home page must read them from the DB at
   deploy). Their Hírek items are made now and show up when Hírek is released.
-- Not decided / later: requiring an observation before blogging (spam), comment deletion by the admin, the inline
-  comment box in the feed (rest of phase 4).
+- **No observation is required before blogging** (decided 2026-11-28).
+- **Admins can delete any comment** (decided 2026-11-28), see "Comment deletion" below.
 
 ## What phase 4 built (posts)
 
@@ -295,6 +294,12 @@ signup time (idle ones too) — pass a date to `news/rebuild` to leave old ones 
   (`NewsController::actionComment`, members only, behind the `news` flag like the rest) saves a first-level comment
   through `CommentForm::add()` (notifications, badges, news items as usual) and returns the box again as `html`, which
   replaces the old one; errors come back as `error` (404 target gone, 422 empty) and show under the input.
+
+**Comment deletion** (admins only): a "Törlés" button on every comment and reply under observations and posts
+(`views/_common-items/_comment.php`, `$canDelete` overrides the admin check), confirm dialog (a first-level comment
+warns that its replies go too), `POST /hozzaszolas/<id>/torles` → `ObserveController::actionDeleteComment` (admin rule
+like observation delete). Replies and notifications go by the foreign keys, badges via `Comment::beforeDelete()` /
+`afterDelete()`, the news items drop it lazily; redirects to `<target>#hozzaszolasok`. Not in the feed's comment box.
 
 Verified locally with a throwaway script (rolled back): welcome only at the confirmation, once, also for a verified
 signup; boxes on posts and single uploads only, none for guests; comments saved escaped with line breaks, first level
