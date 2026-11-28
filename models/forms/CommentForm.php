@@ -80,7 +80,10 @@ class CommentForm extends Model
             Notification::createForComment($comment);
             $transaction->commit();
             $this->id = $comment->id;
-            Activity::log($comment->user_id, Activity::TYPE_COMMENT, $comment->observation_id);
+            Activity::log($comment->user_id, Activity::TYPE_COMMENT, $comment->observation_id, [
+                'post_id' => $comment->post_id,
+                'comment_id' => $comment->id,
+            ]);
             if ($comment->observation_id !== null) {
                 ObservationComment::record($comment);
             } else {

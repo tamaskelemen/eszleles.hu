@@ -1,7 +1,6 @@
 <?php
 
 use app\models\Activity;
-use app\models\Observe;
 use app\widgets\GridView;
 use yii\helpers\Html;
 
@@ -26,8 +25,7 @@ use yii\helpers\Html;
             'format' => 'raw',
             'visible' => $showUser,
             'value' => function (Activity $model) {
-                return Html::a(Html::encode($model->user->name ?: $model->user->email), ['/admin/user', 'id' => $model->user_id])
-                    . '<br><small class="text-muted">' . Html::encode($model->user->email) . '</small>';
+                return $this->render('_activityUser', ['user' => $model->user]);
             },
         ],
         [
@@ -44,16 +42,7 @@ use yii\helpers\Html;
             'label' => $searchModel->getAttributeLabel('observationName'),
             'format' => 'raw',
             'value' => function (Activity $model) {
-                if ($model->observation_id === null) {
-                    return '';
-                }
-
-                if ($model->observation === null) {
-                    return '<span class="text-muted">Törölt észlelés (#' . $model->observation_id . ')</span>';
-                }
-
-                return Html::a(Html::encode($model->observation->object_name), $model->observation->getViewUrl())
-                    . '<br><small class="text-muted">' . (Observe::getAllTypes()[$model->observation->type] ?? '') . '</small>';
+                return $this->render('_activitySubject', ['model' => $model]);
             },
         ],
         [

@@ -470,7 +470,9 @@ class User extends \yii\db\ActiveRecord implements \yii\web\IdentityInterface
         }
 
         $this->updateAttributes(['deactivated_at' => null]);
-        Activity::log($this->id, Activity::TYPE_ACCOUNT_REACTIVATE);
+        // under the admin who does it
+        $adminId = Yii::$app->has('user') && !Yii::$app->user->isGuest ? Yii::$app->user->id : $this->id;
+        Activity::log($adminId, Activity::TYPE_ACCOUNT_REACTIVATE, null, ['target_user_id' => $this->id]);
 
         return true;
     }

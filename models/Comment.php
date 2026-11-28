@@ -95,6 +95,20 @@ class Comment extends \yii\db\ActiveRecord
     }
 
     /**
+     * {@inheritdoc}
+     */
+    public function afterDelete()
+    {
+        parent::afterDelete();
+
+        Activity::log($this->deleted_by ?? $this->user_id, Activity::TYPE_COMMENT_DELETE, $this->observation_id, [
+            'post_id' => $this->post_id,
+            'comment_id' => $this->id,
+            'target_user_id' => $this->user_id,
+        ]);
+    }
+
+    /**
      * Marks the comments of a target deleted with it (an observation or a post), with the same time.
      *
      * @param string $column see TARGETS

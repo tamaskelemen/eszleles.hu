@@ -230,6 +230,9 @@ class Observe extends \yii\db\ActiveRecord implements CommentTarget
 
         SkyMap::clearCache();
         BadgeSync::markChanged($this->observer_id);
+        Activity::log($this->deleted_by ?? $this->observer_id, Activity::TYPE_OBSERVATION_DELETE, $this->id, [
+            'target_user_id' => $this->observer_id,
+        ]);
     }
 
     /**

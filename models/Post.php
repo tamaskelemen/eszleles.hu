@@ -273,7 +273,11 @@ class Post extends \yii\db\ActiveRecord implements CommentTarget
         }
 
         if ($isNew) {
-            Activity::log($this->user_id, Activity::TYPE_POST_CREATE);
+            Activity::log($this->user_id, Activity::TYPE_POST_CREATE, null, ['post_id' => $this->id]);
+        } else {
+            // the author or an admin
+            $editorId = Yii::$app->has('user') && !Yii::$app->user->isGuest ? Yii::$app->user->id : $this->user_id;
+            Activity::log($editorId, Activity::TYPE_POST_UPDATE, null, ['post_id' => $this->id, 'target_user_id' => $this->user_id]);
         }
 
         return true;
@@ -286,6 +290,19 @@ class Post extends \yii\db\ActiveRecord implements CommentTarget
     {
         // the comments go with it; the image is kept for a restore, the news items leave the post out by themselves
         Comment::deleteOfTarget('post_id', $this->id, $at, $by);
+    }
+
+    /**
+     * {@inheritdoc}
+     */
+    public function afterDelete()
+    {
+        parent::afterDelete();
+
+        Activity::log($this->deleted_by ?? $this->user_id, Activity::TYPE_POST_DELETE, null, [
+            'post_id' => $this->id,
+            'target_user_id' => $this->user_id,
+        ]);
     }
 
     /**

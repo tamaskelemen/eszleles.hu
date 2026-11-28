@@ -83,6 +83,12 @@ ends the existing sessions. Admins undo it with "Újraaktiválás" on `/admin/fe
 that page shows the stored name/email via `getStoredValue()`). Raw SQL on `users` must filter or mask such accounts itself (e.g. name searches,
 `Notification::createForAnnouncement()`).
 
+**Activity log** (`activities`, `/admin`, per user on `/admin/felhasznalo/<id>`): `Activity::log($userId, $type,
+$observationId, ['post_id', 'comment_id', 'target_user_id'])`, called after the transaction commits. An admin's action
+on someone else (reactivation, role change, manual email confirmation, deleting or editing their content) is logged
+under the admin with `target_user_id`; the user's page lists those too. The deletes are logged in the `afterDelete()`
+of `Observe`/`Post`/`Comment`, so every path is covered.
+
 **Helpers.** `components/Flash` (flash messages), `components/Email` (templated mail from `mail/` in the branded `mail/layouts/html.php`, buttons via `mail/_button.php`, plain text version from `mail/text/<view>.php`), `components/Data` (deepsky object-type code lists), `components/Helper` (accent stripping for URLs).
 
 **Frontend assets.** Bootstrap 4, Font Awesome, lightgallery and JS are committed directly under `web/` (no build step); app styles in `web/css/site.css`.

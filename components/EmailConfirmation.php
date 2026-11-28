@@ -95,9 +95,10 @@ class EmailConfirmation
      *
      * @param User $user
      * @param bool $welcome whether the user is welcomed in the news feed, see User::afterSave()
+     * @param bool $log whether it is logged as the user's activity (false if an admin does it)
      * @return bool whether it is saved
      */
-    public static function confirm(User $user, $welcome = true)
+    public static function confirm(User $user, $welcome = true, $log = true)
     {
         if ($user->isEmailConfirmed()) {
             return true;
@@ -112,7 +113,9 @@ class EmailConfirmation
         }
 
         $user->refresh();
-        Activity::log($user->id, Activity::TYPE_EMAIL_CONFIRM);
+        if ($log) {
+            Activity::log($user->id, Activity::TYPE_EMAIL_CONFIRM);
+        }
         return true;
     }
 

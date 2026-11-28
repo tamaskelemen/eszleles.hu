@@ -174,7 +174,7 @@ class AdminController extends Controller
         } elseif ($user->role !== $role) {
             $user->role = $role;
             if ($user->save(false, ['role'])) {
-                Activity::log($admin->id, Activity::TYPE_ROLE_CHANGE);
+                Activity::log($admin->id, Activity::TYPE_ROLE_CHANGE, null, ['target_user_id' => $user->id]);
                 Flash::addSuccess(($user->name ?: $user->email) . " szerepköre mostantól: " . $user->getRoleLabel() . ".");
             } else {
                 Flash::addDanger("Nem sikerült menteni.");
@@ -221,7 +221,12 @@ class AdminController extends Controller
             throw new NotFoundHttpException("A keresett oldal nem található");
         }
 
-        if (EmailConfirmation::confirm($user)) {
+        $wasConfirmed = $user->isEmailConfirmed();
+        // logged under the admin, not as if the user did it
+        if (EmailConfirmation::confirm($user, true, false)) {
+            if (!$wasConfirmed) {
+                Activity::log(Yii::$app->user->id, Activity::TYPE_EMAIL_CONFIRM_BY_ADMIN, null, ['target_user_id' => $user->id]);
+            }
             Flash::addSuccess("Az email cím megerősítve.");
         } else {
             Flash::addDanger("Nem sikerült menteni.");

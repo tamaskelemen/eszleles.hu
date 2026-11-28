@@ -13,11 +13,17 @@ use Yii;
  * @property int $user_id
  * @property string $type
  * @property int|null $observation_id the observation the activity is about, it may be deleted since
+ * @property int|null $post_id the post it is about
+ * @property int|null $comment_id the comment it is about
+ * @property int|null $target_user_id whom an admin's action is about (e.g. a reactivated account)
  * @property string|null $ip
  * @property string|null $user_agent
  * @property string $created_at
  *
- * @property Observe|null $observation
+ * @property Observe|null $observation also a deleted one
+ * @property Post|null $post also a deleted one
+ * @property Comment|null $comment also a deleted one
+ * @property User|null $targetUser
  * @property User $user
  */
 class Activity extends \yii\db\ActiveRecord
@@ -37,6 +43,11 @@ class Activity extends \yii\db\ActiveRecord
     const TYPE_OBSERVATION_UPDATE = 'observation_update';
     const TYPE_COMMENT = 'comment';
     const TYPE_POST_CREATE = 'post_create';
+    const TYPE_POST_UPDATE = 'post_update';
+    const TYPE_POST_DELETE = 'post_delete';
+    const TYPE_COMMENT_DELETE = 'comment_delete';
+    const TYPE_OBSERVATION_DELETE = 'observation_delete';
+    const TYPE_EMAIL_CONFIRM_BY_ADMIN = 'email_confirm_by_admin';
     const TYPE_IDENTIFICATION = 'identification';
     const TYPE_AVATAR_UPLOAD = 'avatar_upload';
     const TYPE_AVATAR_CHANGE = 'avatar_change';
@@ -61,7 +72,7 @@ class Activity extends \yii\db\ActiveRecord
     {
         return [
             [['user_id', 'type'], 'required'],
-            [['user_id', 'observation_id'], 'integer'],
+            [['user_id', 'observation_id', 'post_id', 'comment_id', 'target_user_id'], 'integer'],
             [['type'], 'in', 'range' => array_keys(self::getAllTypes())],
             [['ip'], 'string', 'max' => 45],
             [['user_agent'], 'string', 'max' => self::USER_AGENT_LENGTH],
@@ -105,6 +116,11 @@ class Activity extends \yii\db\ActiveRecord
             self::TYPE_OBSERVATION_UPDATE => 'Észlelés módosítása',
             self::TYPE_COMMENT => 'Hozzászólás',
             self::TYPE_POST_CREATE => 'Blog vagy közlemény írása',
+            self::TYPE_POST_UPDATE => 'Blog vagy közlemény módosítása',
+            self::TYPE_POST_DELETE => 'Blog vagy közlemény törlése',
+            self::TYPE_COMMENT_DELETE => 'Hozzászólás törlése',
+            self::TYPE_OBSERVATION_DELETE => 'Észlelés törlése',
+            self::TYPE_EMAIL_CONFIRM_BY_ADMIN => 'Email cím megerősítése kézzel',
             self::TYPE_IDENTIFICATION => 'Azonosítás szerkesztése',
             self::TYPE_AVATAR_UPLOAD => 'Profilkép feltöltése',
             self::TYPE_AVATAR_CHANGE => 'Profilkép cseréje',
@@ -122,8 +138,10 @@ class Activity extends \yii\db\ActiveRecord
      * @param int $userId
      * @param string $type
      * @param int|null $observationId the observation the activity is about, if there is any
+     * @param array $targets what else it is about: `post_id`, `comment_id`, `target_user_id` (whom an admin's action
+     * is about; left out if it is the user)
      */
-    public static function log($userId, $type, $observationId = null)
+    public static function log($userId, $type, $observationId = null, array $targets = [])
     {
         try {
             $request = Yii::$app->request;
@@ -132,9 +150,16 @@ class Activity extends \yii\db\ActiveRecord
             $activity->user_id = $userId;
             $activity->type = $type;
             $activity->observation_id = $observationId;
-            $activity->ip = $request->userIP;
-            // it can be anything, the database would reject invalid UTF-8
-            $activity->user_agent = mb_substr(mb_scrub((string)$request->userAgent, 'UTF-8'), 0, self::USER_AGENT_LENGTH, 'UTF-8');
+            $activity->post_id = $targets['post_id'] ?? null;
+            $activity->comment_id = $targets['comment_id'] ?? null;
+            $targetUserId = $targets['target_user_id'] ?? null;
+            $activity->target_user_id = $targetUserId !== null && (int)$targetUserId !== (int)$userId ? $targetUserId : null;
+            // none in the console
+            if ($request instanceof \yii\web\Request) {
+                $activity->ip = $request->userIP;
+                // it can be anything, the database would reject invalid UTF-8
+                $activity->user_agent = mb_substr(mb_scrub((string)$request->userAgent, 'UTF-8'), 0, self::USER_AGENT_LENGTH, 'UTF-8');
+            }
 
             if (!$activity->save()) {
                 Yii::error(['Az aktivitás mentése nem sikerült.', $activity->errors], __METHOD__);
@@ -157,7 +182,31 @@ class Activity extends \yii\db\ActiveRecord
      */
     public function getObservation()
     {
-        return $this->hasOne(Observe::class, ['id' => 'observation_id']);
+        return $this->hasOne(Observe::class, ['id' => 'observation_id'])->withDeleted();
+    }
+
+    /**
+     * @return \yii\db\ActiveQuery|PostsQuery
+     */
+    public function getPost()
+    {
+        return $this->hasOne(Post::class, ['id' => 'post_id'])->withDeleted();
+    }
+
+    /**
+     * @return \yii\db\ActiveQuery|CommentsQuery
+     */
+    public function getComment()
+    {
+        return $this->hasOne(Comment::class, ['id' => 'comment_id'])->withDeleted();
+    }
+
+    /**
+     * @return \yii\db\ActiveQuery|UsersQuery
+     */
+    public function getTargetUser()
+    {
+        return $this->hasOne(User::class, ['id' => 'target_user_id']);
     }
 
     /**

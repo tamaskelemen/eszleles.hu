@@ -39,7 +39,7 @@ class ActivitySearch extends Activity
     {
         return array_merge(parent::attributeLabels(), [
             'userName' => 'Felhasználó',
-            'observationName' => 'Észlelés',
+            'observationName' => 'Tárgy',
         ]);
     }
 
@@ -56,16 +56,16 @@ class ActivitySearch extends Activity
      * Creates data provider instance with search query applied
      *
      * @param array $params
-     * @param int|null $userId if set, only the activities of this user are listed
+     * @param int|null $userId if set, only the activities of this user, and the admins' actions about them
      *
      * @return ActiveDataProvider
      */
     public function search($params, $userId = null)
     {
-        $query = Activity::find()->joinWith(['user', 'observation']);
+        $query = Activity::find()->joinWith(['user', 'observation', 'post'])->with('comment', 'targetUser');
 
         if ($userId !== null) {
-            $query->ofUser($userId);
+            $query->andWhere(['or', ['activities.user_id' => $userId], ['activities.target_user_id' => $userId]]);
         }
 
         $dataProvider = new ActiveDataProvider([
@@ -95,7 +95,11 @@ class ActivitySearch extends Activity
         }
 
         $query->andFilterWhere(['activities.type' => $this->type])
-            ->andFilterWhere(['ilike', 'observations.object_name', $this->observationName])
+            ->andFilterWhere([
+                'or',
+                ['ilike', 'observations.object_name', $this->observationName],
+                ['ilike', 'posts.title', $this->observationName],
+            ])
             ->andFilterWhere(['ilike', 'activities.ip', $this->ip])
             ->andFilterWhere(['ilike', 'activities.user_agent', $this->user_agent])
             ->andFilterWhere([
