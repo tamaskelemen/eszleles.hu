@@ -19,6 +19,9 @@ class NewsTypes
         types\ObservationComment::class,
         types\NewMember::class,
         types\BadgeEarned::class,
+        types\MoonPhase::class,
+        types\SkyEventWarning::class,
+        types\SkyEventNow::class,
     ];
 
     /** @var NewsType[]|null indexed by key */

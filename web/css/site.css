@@ -4522,6 +4522,12 @@ html[data-night] .location-map .leaflet-tile-pane {
     object-fit: cover;
 }
 
+.news-item__thumb .type-icon {
+    width: 1.75rem;
+    height: 1.75rem;
+    color: var(--muted);
+}
+
 .news-item__thumb--more {
     color: var(--text);
     font-weight: 600;
@@ -4544,6 +4550,21 @@ html[data-night] .location-map .leaflet-tile-pane {
     flex-wrap: wrap;
     gap: .375rem;
     margin: .5rem 0 .25rem;
+}
+
+.moon-icon__dark {
+    fill: var(--sky-deep);
+    stroke: var(--line-strong);
+    stroke-width: .75;
+}
+
+.moon-icon__lit {
+    fill: #e8e4d4;
+}
+
+.news-item .news-item__hint {
+    color: var(--muted);
+    font-size: .9375rem;
 }
 
 /* guests see the first items only, the last ones fade out */

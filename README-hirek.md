@@ -6,7 +6,7 @@ object). Newest first, **never ranked or randomized** (it is not Facebook). Endl
 
 ## Status
 
-**Phases 0–2 done (2026-11-28).** Planned 2026-11-27/28. Update this file as
+**Phases 0–3 done (2026-11-28).** Planned 2026-11-27/28. Update this file as
 phases are done: mark the phase, list the files it added, note any decision that changed.
 
 | Phase | Content | Visible to | Status |
@@ -14,7 +14,7 @@ phases are done: mark the phase, list the files it added, note any decision that
 | 0 | Skeleton: `news_items` table, type registry, `NewsSource`, `/hirek` page, `news` flag, navbar item | admin | **done** |
 | 1 | Observation uploads (grouped) + backfill of past uploads; start recording comment items | admin | **done** |
 | 2 | New members, earned badges | admin | **done** |
-| 3 | Moon phases (Meeus algorithm), hand-made sky events with warning + "now" items | admin | todo |
+| 3 | Moon phases (Meeus algorithm), hand-made sky events with warning + "now" items | admin | **done** |
 | 4 | Posts: admin announcements/blog, profile posts tab, comments on posts, move the home-page Hírek articles into posts; inline comment box in the feed for posts **and single (not grouped) uploads** | admin → **release** (flip the flag) | todo |
 | 5 | Likes (posts, badges, later plans — **never observations**) | everyone | todo |
 | 6 | Following; comments of followed people in the feed; "Csak akiket követek" filter | everyone | todo |
@@ -143,6 +143,47 @@ grouped into one new item.
 Verified locally: rebuild, every visible item renders (order on a first day: upload, badge, welcome), guest page
 without errors, a repeated badge/welcome adds nothing, a new badge recorded twice is in one item once.
 
+## What phase 3 built
+
+User's decisions: all four main phases; moon phases get **one item at the exact time** (no warning); admin events
+get a **warning at 08:00 on the day of the event** (the day before if the event is at or before 08:00) plus an item
+at the event time.
+
+- `components/MoonPhases.php`: Meeus ch. 49 with all corrections, ΔT = 69 s. Checked: Meeus example 49.a exact,
+  7 USNO phases of 2024–2026 within 40 s. `between($from, $to)`, `getNames()` (Újhold, Első negyed, Telihold,
+  Utolsó negyed).
+- `components/news/types/MoonPhase.php` (`moon_phase`, Égi események): no user/subject, payload `phase`, `time`
+  (unix); `published_at` = the phase time, so it appears on its own. `php yii news/moon [months=12] [since]`
+  adds the missing ones (idempotent, dedup on `published_at`). **Production: run once
+  `php yii news/moon 1200 2026-11-01`** — 100 years ahead (≈ 4 950 rows, until 2126-11), the user's choice, so no
+  cron is needed. Checked locally: no gaps, always in order. ΔT is a constant (69 s), so the times far ahead can be
+  off by a few minutes (ΔT can't be predicted precisely); rerunning later only adds what is missing (matched by the UTC
+  `payload.time`), it does not correct the existing rows. Daylight saving: the shown time is converted from the UTC
+  timestamp at render time, so it is always right; `published_at` is stored in Budapest local time with today's
+  CET/CEST rules (checked around the 2027 switches). If the rules change (e.g. the EU drops the switch), delete the
+  `moon_phase` items and run the command again. View:
+  SVG moon icon of the phase, "Telihold – november 24., 15:54 (budapesti idő)" (rounded to the minute) + a hint line
+  for observers.
+- Admin events: table `sky_events` (migration `m261128_140000_create_sky_events_table`), `models/SkyEvent.php`
+  (title ≤ 120, description, `event_at` via `eventAtInput` = `<input type="datetime-local">`, optional link,
+  optional image resized to a 1280 JPEG in `web/uploads/events/`, deleted with the event or when replaced/removed).
+  `saveWithNews()` saves + syncs the items in one transaction.
+- `components/news/SkyEventNews.php`: `getWarningTime()`, `sync()` (event item at `event_at`; warning at the
+  morning rule, or now if that is gone; a warning already out keeps its time on edits; an event that is over gets no
+  warning), `forget()` on delete.
+- Types `SkyEventWarning` (`sky_event_warning`) and `SkyEventNow` (`sky_event`), both Égi események, subject
+  `sky_event`. Views: warning = bell icon + "Ma/Holnap/<date> HH:mm-kor: <title>" + first 160 chars; event = card
+  without author (title, "Égi esemény · date", description with line breaks, image, "További részletek" link).
+- Admin pages: "Égi események" in the admin menu → `/admin/egi-esemenyek` (list, `uj`, `<id>`, `<id>/torles`), in
+  `AdminController` (`actionSkyEvents`, `actionSkyEventCreate/Update/Delete`), views `views/admin/sky-events.php`,
+  `views/admin/sky-event-form.php`.
+- Also: grouped uploads show the type icon instead of "noimage" for observations without an image.
+
+Verified locally: phase times, idempotent `news/moon`, the four warning cases (tonight → now, tomorrow evening →
+tomorrow 08:00, the day after at 05:00 → tomorrow 08:00, past → no warning), editing keeps a published warning,
+Hungarian validation errors, delete removes items and image, both items render, guest page OK, admin page 404 for
+guests. **Not checked: the admin pages in a browser.**
+
 Note: Yii's `timestamp()` is `timestamp(0)`, so `published_at` has whole seconds; the cursor relies on that plus `id`.
 
 ## Design
@@ -245,6 +286,7 @@ Comment items are recorded from phase 1 (as `is_personal`), so history exists wh
 
 ## Open questions
 
-- Which sky events are generated automatically besides moon phases (planet oppositions, meteor shower peaks)?
+- Which sky events are generated automatically besides moon phases (planet oppositions, meteor shower peaks)? For
+  now only moon phases; the rest is added by the admin.
 - Should celestial events be fully visible to guests beyond the first ~5 items?
 - Exact guest teaser count and CTA text.

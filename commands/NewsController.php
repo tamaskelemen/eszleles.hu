@@ -2,6 +2,7 @@
 namespace app\commands;
 
 use app\components\news\types\BadgeEarned;
+use app\components\news\types\MoonPhase;
 use app\components\news\types\NewMember;
 use app\components\news\types\ObservationComment;
 use app\components\news\types\ObservationUpload;
@@ -88,6 +89,28 @@ class NewsController extends Controller
         foreach (self::TYPES as $type) {
             $this->stdout($type . ': ' . NewsItem::find()->andWhere(['type' => $type])->count() . " items\n");
         }
+
+        return ExitCode::OK;
+    }
+
+    /**
+     * Adds the main phases of the Moon to the feed ahead, each shows up at its time. It can be run any time, it only
+     * adds the missing ones; run it e.g. monthly from cron to keep a year ahead.
+     *
+     * @param int $months how far ahead
+     * @param string|null $since from this day (YYYY-MM-DD), today if not given
+     */
+    public function actionMoon($months = 12, $since = null)
+    {
+        $from = $since === null ? strtotime('today') : strtotime($since);
+        if ($from === false) {
+            $this->stderr("Invalid day: $since\n");
+
+            return ExitCode::USAGE;
+        }
+
+        $count = MoonPhase::recordBetween($from, strtotime('+' . (int)$months . ' months'));
+        $this->stdout("$count new moon phases.\n");
 
         return ExitCode::OK;
     }

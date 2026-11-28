@@ -16,6 +16,7 @@ php yii migrate/create <name>         # new migration
 php yii seed                          # import seed/megfigyelesek.csv as deepsky observations
 php yii sitemap                       # generate sitemap
 php yii images/medium                 # make the missing medium-size images (idempotent)
+php yii news/moon [months] [since]    # add the moon phases ahead to Hírek (idempotent; prod has 100 years)
 php yii news/rebuild [YYYY-MM-DD]     # rebuild the Hírek upload/comment items from the data (idempotent)
 php yii starters                      # one-off: emails every user the launch announcement — do not run casually
 

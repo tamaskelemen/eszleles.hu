@@ -12,8 +12,10 @@ use app\models\ActivitySearch;
 use app\models\IdentificationSearch;
 use app\models\ObservationSkyObject;
 use app\models\Observe;
+use app\models\SkyEvent;
 use app\models\User;
 use Yii;
+use yii\data\ActiveDataProvider;
 use yii\filters\VerbFilter;
 use yii\helpers\Url;
 use yii\web\Controller;
@@ -32,6 +34,7 @@ class AdminController extends Controller
                 'actions' => [
                     'delete' => ['POST'],
                     'identification-bulk' => ['POST'],
+                    'sky-event-delete' => ['POST'],
                 ],
             ],
         ];
@@ -198,5 +201,80 @@ class AdminController extends Controller
             'last30' => Stats::getTotals(date('Y-m-d', strtotime('-29 days'))),
             'total' => Stats::getTotals(),
         ]);
+    }
+
+    /**
+     * The celestial events of the news feed, latest first.
+     * @return string
+     */
+    public function actionSkyEvents()
+    {
+        return $this->render('sky-events', [
+            'dataProvider' => new ActiveDataProvider([
+                'query' => SkyEvent::find()->orderBy(['event_at' => SORT_DESC]),
+                'pagination' => ['pageSize' => 50],
+            ]),
+        ]);
+    }
+
+    /**
+     * @return string|\yii\web\Response
+     */
+    public function actionSkyEventCreate()
+    {
+        return $this->editSkyEvent(new SkyEvent());
+    }
+
+    /**
+     * @param int $id
+     * @return string|\yii\web\Response
+     * @throws NotFoundHttpException
+     */
+    public function actionSkyEventUpdate(int $id)
+    {
+        return $this->editSkyEvent($this->findSkyEvent($id));
+    }
+
+    /**
+     * @param int $id
+     * @return \yii\web\Response
+     * @throws NotFoundHttpException
+     */
+    public function actionSkyEventDelete(int $id)
+    {
+        $this->findSkyEvent($id)->delete();
+        Flash::addSuccess('Az égi eseményt töröltük, a hírek közül is.');
+
+        return $this->redirect(['/admin/sky-events']);
+    }
+
+    /**
+     * @param SkyEvent $event
+     * @return string|\yii\web\Response
+     */
+    private function editSkyEvent(SkyEvent $event)
+    {
+        if ($event->load(Yii::$app->request->post()) && $event->saveWithNews()) {
+            Flash::addSuccess('Az égi eseményt elmentettük, a Hírekben a megadott időpontokban jelenik meg.');
+
+            return $this->redirect(['/admin/sky-events']);
+        }
+
+        return $this->render('sky-event-form', ['model' => $event]);
+    }
+
+    /**
+     * @param int $id
+     * @return SkyEvent
+     * @throws NotFoundHttpException
+     */
+    private function findSkyEvent(int $id)
+    {
+        $event = SkyEvent::findOne($id);
+        if ($event === null) {
+            throw new NotFoundHttpException('A keresett oldal nem található');
+        }
+
+        return $event;
     }
 }

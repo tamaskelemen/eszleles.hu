@@ -57,6 +57,10 @@ $route = Yii::$app->controller->route;
                     <a class="nav-link" href="<?= Url::toRoute('/admin/recommender')?>">Ajánló</a>
                 </li>
 
+                <li class="nav-item <?= strpos($route, 'admin/sky-event') === 0 ? 'active' : '' ?>">
+                    <a class="nav-link" href="<?= Url::toRoute('/admin/sky-events')?>">Égi események</a>
+                </li>
+
                 <li class="nav-item <?= strpos($route, 'bug-report/') === 0 ? 'active' : '' ?>">
                     <a class="nav-link" href="<?= Url::toRoute('/bug-report/index')?>">Hibajelentések</a>
                 </li>

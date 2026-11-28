@@ -33,6 +33,10 @@ return [
     'admin/azonositas' => '/admin/identification',
     'admin/azonositas/<id:\d+>' => '/admin/identify',
     'admin/azonositas/mentes' => '/admin/identification-bulk',
+    'admin/egi-esemenyek' => '/admin/sky-events',
+    'admin/egi-esemenyek/uj' => '/admin/sky-event-create',
+    'admin/egi-esemenyek/<id:\d+>' => '/admin/sky-event-update',
+    'admin/egi-esemenyek/<id:\d+>/torles' => '/admin/sky-event-delete',
 
     'ajanlo' => 'recommend/next',
     'ajanlo/eszleles' => 'recommend/observe',

@@ -62,7 +62,9 @@ if (count($observations) === 1) {
 $thumbnails = '';
 foreach (array_slice($observations, 0, $thumbnailCount) as $observation) {
     $thumbnails .= Html::a(
-        Html::img($observation->getThumbnailPath(), ['alt' => $observation->object_name, 'loading' => 'lazy']),
+        $observation->thumbnail !== null
+            ? Html::img($observation->getThumbnailPath(), ['alt' => $observation->object_name, 'loading' => 'lazy'])
+            : $this->render('//_common-items/_typeIcon', ['type' => $observation->type]),
         $observation->getViewUrl(),
         ['class' => 'news-item__thumb', 'title' => $observation->object_name]
     );
