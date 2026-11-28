@@ -149,8 +149,6 @@ $hasMap = $skyMapStats !== null || in_array(Badges::GROUP_PROGRAM, array_column(
         <?php } ?>
     </header>
 
-    <?= $this->render('_badges', ['categories' => $badges, 'isOwn' => $isOwn, 'only' => Badges::GROUP_ACTIVITY]) ?>
-
     <div class="profile-tabs" id="profil-tabok">
         <ul class="nav nav-tabs" role="tablist">
             <li class="nav-item" role="presentation">
@@ -190,6 +188,8 @@ $hasMap = $skyMapStats !== null || in_array(Badges::GROUP_PROGRAM, array_column(
             </div>
         </div>
     </div>
+
+    <?= $this->render('_badges', ['categories' => $badges, 'isOwn' => $isOwn, 'only' => Badges::GROUP_ACTIVITY]) ?>
 
     <?php if ($showsPlans && ($plans || $isOwn)) { ?>
         <details class="profile-plans" id="tervek">
