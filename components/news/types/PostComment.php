@@ -95,10 +95,6 @@ class PostComment extends NewsType
                 return;
             }
 
-            if ($at === null) {
-                NewMember::recordIfFirst($comment->user_id);
-            }
-
             self::recordGrouped([
                 'type' => self::KEY,
                 'user_id' => $comment->user_id,

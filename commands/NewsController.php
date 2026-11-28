@@ -37,24 +37,15 @@ class NewsController extends Controller
         try {
             NewsItem::deleteAll(['type' => self::TYPES]);
 
-            // the welcome at the first upload or comment, before those so it is under them in the feed
-            $firsts = (new Query())
-                ->select(['user_id', 'first' => 'MIN(at)'])
-                ->from(['a' => (new Query())
-                    ->select(['user_id' => 'observer_id', 'at' => 'uploaded_at'])
-                    ->from('observations')
-                    ->andWhere(['not', ['observer_id' => null]])
-                    ->andWhere(['not', ['uploaded_at' => null]])
-                    ->union((new Query())
-                        ->select(['user_id', 'at' => 'created_at'])
-                        ->from('comments')
-                        ->andWhere(['not', ['user_id' => null]])
-                        ->andWhere(['not', ['created_at' => null]]), true)])
-                ->groupBy('user_id')
-                ->andFilterHaving(['>=', 'MIN(at)', $since])
-                ->orderBy(['first' => SORT_ASC, 'user_id' => SORT_ASC]);
-            foreach ($firsts->each(500) as $row) {
-                NewMember::record($row['user_id'], $row['first']);
+            // the welcome when the email address is confirmed
+            $confirmed = (new Query())
+                ->select(['id', 'email_confirmed_at'])
+                ->from('users')
+                ->andWhere(['not', ['email_confirmed_at' => null]])
+                ->andFilterWhere(['>=', 'email_confirmed_at', $since])
+                ->orderBy(['email_confirmed_at' => SORT_ASC, 'id' => SORT_ASC]);
+            foreach ($confirmed->each(500) as $row) {
+                NewMember::record($row['id'], $row['email_confirmed_at']);
             }
 
             $observations = Observe::find()

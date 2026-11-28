@@ -1,5 +1,6 @@
 <?php
 
+use app\components\news\FeedComments;
 use app\models\Observe;
 use yii\helpers\Html;
 use yii\helpers\StringHelper;
@@ -21,6 +22,10 @@ if (count($observations) === 1) {
     $typeLabel = '<span class="news-item__type">' . $this->render('//_common-items/_typeIcon', ['type' => $observation->type])
         . Html::encode($typeName) . '</span>';
 
+    // members can comment right here, see FeedComments
+    $box = FeedComments::of($item);
+    $comments = $box !== null ? $this->render('//news/_comments', ['box' => $box]) : null;
+
     // a big card if it has an image to show
     if ($observation->medium !== null) {
         $medium = $observation->medium;
@@ -39,6 +44,7 @@ if (count($observations) === 1) {
                 'height' => $medium->height,
                 'loading' => 'lazy',
             ]), $observation->getViewUrl()),
+            'footer' => $comments,
             'modifier' => 'news-item--upload',
         ]);
 
@@ -54,6 +60,7 @@ if (count($observations) === 1) {
         'text' => $userLink . ' feltöltött egy észlelést: '
             . Html::a(Html::encode($observation->object_name), $observation->getViewUrl())
             . ' ' . $typeLabel,
+        'footer' => $comments,
     ]);
 
     return;

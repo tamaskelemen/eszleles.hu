@@ -6,13 +6,13 @@ object). Newest first, **never ranked or randomized** (it is not Facebook). Endl
 
 ## Status
 
-**Phases 0–3 done, phase 4 posts built (2026-11-28, commit 719ba86 on master, not pushed yet). Phase 4 is NOT
-finished**, next in phase 4:
+**Phases 0–3 done, phase 4 posts pushed (534522f), the inline comment box and the welcome at the email
+confirmation built (2026-11-28, not committed yet). Phase 4 is NOT finished**, next in phase 4:
 
-1. The user checks the posts in a browser (editor, profile tabs, cards, admin "Közlemények" pages) and gives feedback.
-2. The inline comment box in the Hírek feed, under posts and single (not grouped) uploads (see the decisions below).
-3. Open questions to ask: an observation required before blogging (spam)? comment deletion by the admin?
-4. Then release Hírek (flip the `news` flag).
+1. The user checks in a browser: the posts (editor, profile tabs, cards, admin "Közlemények" pages) and the comment
+   box of the feed, and gives feedback.
+2. Open questions to ask: an observation required before blogging (spam)? comment deletion by the admin?
+3. Then release Hírek (flip the `news` flag).
 
 Naming: the admin's posts are **"Közlemény" / "Közlemények"** (`/kozlemenyek`), renamed from "Bejelentés" at the
 user's request; code names stay `announcement`. "Bejegyzés" is kept for the later regular posts (the post URL is
@@ -25,7 +25,7 @@ phases are done: mark the phase, list the files it added, note any decision that
 | 1 | Observation uploads (grouped) + backfill of past uploads; start recording comment items | admin | **done** |
 | 2 | New members, earned badges | admin | **done** |
 | 3 | Moon phases (Meeus algorithm), hand-made sky events with warning + "now" items | admin | **done** |
-| 4 | Posts: admin announcements/blog, profile posts tab, comments on posts, move the home-page Hírek articles into posts; inline comment box in the feed for posts **and single (not grouped) uploads** | admin → **release** (flip the flag) | posts **done** (live without the flag), inline comment box todo |
+| 4 | Posts: admin announcements/blog, profile posts tab, comments on posts, move the home-page Hírek articles into posts; inline comment box in the feed for posts **and single (not grouped) uploads** | admin → **release** (flip the flag) | posts **done** (live without the flag), inline comment box **built** |
 | 5 | Likes (posts, badges, later plans — **never observations**) | everyone | todo |
 | 6 | Following; comments of followed people in the feed; "Csak akiket követek" filter | everyone | todo |
 | 7 | Curated observing programs with best-time reminders; user observing plans once that feature is rewritten | everyone | todo |
@@ -121,8 +121,9 @@ grouped into one new item.
 
 ## What phase 2 built
 
-- `components/news/types/NewMember.php` (`new_member`, Közösség): one per user, **made at the first upload or
-  comment, not at signup** (there is no email confirmation, so fake/idle accounts are never welcomed). Called from
+- `components/news/types/NewMember.php` (`new_member`, Közösség): one per user. **Changed in phase 4: made when the
+  email address is confirmed** (see "Welcome at the email confirmation" below). The original version, replaced:
+  made at the first upload or comment, not at signup (there was no email confirmation then). Called from
   `ObservationUpload::record()` / `ObservationComment::record()` (live only) right before the upload/comment item,
   so it sits under it. `recordIfFirst()` checks observations + comments ≤ 1 and that no welcome exists. View: avatar +
   "X most landolt nálunk. Üdv a fedélzeten! 🚀".
@@ -270,6 +271,35 @@ not the author, not on edit, marked seen on the post page), comment/reply notifi
 rejected, guest/member/admin views of posts, internal announcements, profile tabs and paging, admin pages, Hírek,
 delete. **Not checked in a browser**: the editor, the tabs, the look of the cards.
 
+## What phase 4 built (comment box, welcome)
+
+**Welcome at the email confirmation** (the user's request, since the confirmation is mandatory now):
+`User::afterSave()` calls `NewMember::recordSafely()` when `email_confirmed_at` goes from null to set — the link of
+the email, the admin's manual confirmation, and a signup with an external account that gave a verified address (set at
+insert). **Not at a password reset login** (the user's decision: changing the password is no arrival), it confirms
+with `EmailConfirmation::confirm($user, false)` → `User::$welcomeOnConfirm`. One per user, a failure is only logged. The `recordIfFirst()` hooks in the upload
+and comment types are gone. `php yii news/rebuild` makes the welcomes at `users.email_confirmed_at`; note that the
+confirmation migration set it to `created_at` for every older user, so the rebuild welcomes every older account at its
+signup time (idle ones too) — pass a date to `news/rebuild` to leave old ones out.
+
+**The inline comment box** (`components/news/FeedComments.php`, `views/news/_comments.php`,
+`web/js/feed-comments.js`, CSS "comment box" in the news section of `site.css`):
+- Under every post card and every **single** upload (the big card and the compact line, `_compact` got a `$footer`);
+  not on grouped uploads, **not for guests** (they keep the "n hozzászólás" link on posts).
+- `FeedComments::load()` is called from `ObservationUpload::prepare()` / `PostType::prepare()`, stores the box in
+  `NewsItem::$comments`: the count (replies too) and the latest `LATEST` = 2 comments (any level, oldest first) in 2
+  queries per kind of target (a `row_number()` window). "Mind a n hozzászólás" to `<target url>#hozzaszolasok` when
+  there are more (the observation page's comments section got `id="hozzaszolasok"`), each comment's time links to its
+  `#hozzaszolas-<id>`.
+- Input: auto-growing one-line textarea, Enter sends, Shift+Enter is a new line. `POST /hirek/hozzaszolas`
+  (`NewsController::actionComment`, members only, behind the `news` flag like the rest) saves a first-level comment
+  through `CommentForm::add()` (notifications, badges, news items as usual) and returns the box again as `html`, which
+  replaces the old one; errors come back as `error` (404 target gone, 422 empty) and show under the input.
+
+Verified locally with a throwaway script (rolled back): welcome only at the confirmation, once, also for a verified
+signup; boxes on posts and single uploads only, none for guests; comments saved escaped with line breaks, first level
+even if a `parent_id` is sent; latest two + "Mind a n"; 404/422 errors. **Not checked in a browser.**
+
 ## Design
 
 ### Table `news_items`
@@ -333,7 +363,7 @@ Controller: a `NewsController` (route `/hirek`, URL rule in `config/url_rules.ph
 - **Badges**: `BadgeSync` deletes and re-inserts `user_badges` rows, so never reference their ids. Key the item on
   `(user_id, category, threshold)` in `payload`/`subject`, create it only for a newly earned level, never during a full
   rebuild (`php yii badges/sync`).
-- **New members**: at the first upload or comment (there is no email confirmation), see phase 2.
+- **New members**: when the email address is confirmed, see phase 4.
 - **Moon phases**: `components/Astro` is too imprecise (~0.5° for the Moon → full-moon time off by minutes to an hour).
   Implement Meeus' phase algorithm (Astronomical Algorithms, ch. 49), insert a year ahead with a console command, show
   times in Europe/Budapest.

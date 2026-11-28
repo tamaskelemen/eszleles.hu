@@ -4567,6 +4567,77 @@ html[data-night] .location-map .leaflet-tile-pane {
     font-size: .9375rem;
 }
 
+/* the comment box under a post or a single upload, views/news/_comments.php */
+.news-item--with-footer {
+    align-items: flex-start;
+}
+
+.news-item--with-footer .news-item__body {
+    flex: 1;
+}
+
+.news-item--compact .feed-comments {
+    margin-top: .625rem;
+    padding-top: .625rem;
+    border-top: 1px solid var(--line);
+}
+
+.feed-comments__all {
+    display: inline-block;
+    margin-bottom: .5rem;
+    font-size: .9375rem;
+}
+
+.feed-comment {
+    display: flex;
+    align-items: flex-start;
+    gap: .5rem;
+    margin-bottom: .5rem;
+}
+
+.feed-comment__body {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.feed-comment__body .news-item__author {
+    margin-right: .25rem;
+}
+
+.feed-comment__time {
+    margin-left: .25rem;
+    color: var(--muted);
+    font-size: .8125rem;
+    white-space: nowrap;
+}
+
+.feed-comments__form {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: .5rem;
+}
+
+.feed-comments__input {
+    flex: 1;
+    min-width: 0;
+    min-height: calc(1.5em + .75rem + 2px);
+    max-height: 12rem;
+    resize: none;
+    overflow-y: auto;
+}
+
+.feed-comments__send {
+    flex: none;
+}
+
+.news-item .feed-comments__error {
+    flex-basis: 100%;
+    color: var(--danger, #e57373);
+    font-size: .875rem;
+}
+
 /* guests see the first items only, the last ones fade out */
 .news-teaser {
     position: relative;

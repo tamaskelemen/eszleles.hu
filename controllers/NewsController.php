@@ -4,9 +4,12 @@ namespace app\controllers;
 
 use app\components\Features;
 use app\components\feed\NewsSource;
+use app\components\news\FeedComments;
+use app\models\forms\CommentForm;
 use app\widgets\InfiniteList;
 use Yii;
 use yii\filters\AccessControl;
+use yii\filters\VerbFilter;
 use yii\web\Controller;
 use yii\web\ForbiddenHttpException;
 use yii\web\NotFoundHttpException;
@@ -35,7 +38,7 @@ class NewsController extends Controller
         return [
             'access' => [
                 'class' => AccessControl::class,
-                'only' => ['items'],
+                'only' => ['items', 'comment'],
                 'rules' => [
                     [
                         'allow' => true,
@@ -46,6 +49,10 @@ class NewsController extends Controller
                 'denyCallback' => function () {
                     throw new ForbiddenHttpException('A további hírek megtekintéséhez lépj be.');
                 },
+            ],
+            'verbs' => [
+                'class' => VerbFilter::class,
+                'actions' => ['comment' => ['POST']],
             ],
         ];
     }
@@ -112,5 +119,38 @@ class NewsController extends Controller
             self::BATCH,
             ['class' => 'news-feed__item']
         );
+    }
+
+    /**
+     * A comment sent from the comment box of the feed (FeedComments), saved like any other comment.
+     *
+     * @return array `html` = the box again with the new comment, or `error`
+     */
+    public function actionComment()
+    {
+        Yii::$app->response->format = Response::FORMAT_JSON;
+
+        $form = new CommentForm();
+        // only first level comments from the feed
+        $form->load(Yii::$app->request->post());
+        $form->parent_id = null;
+        $column = $form->getTargetColumn();
+        $box = $column !== null ? FeedComments::find($column, $form->$column) : null;
+
+        if ($box === null) {
+            Yii::$app->response->statusCode = 404;
+
+            return ['error' => 'Ez már nem található, talán törölték.'];
+        }
+
+        if (!$form->add()) {
+            Yii::$app->session->removeFlash('warning');
+            Yii::$app->response->statusCode = 422;
+            $errors = $form->getFirstErrors();
+
+            return ['error' => $errors ? reset($errors) : 'A hozzászólás mentése nem sikerült.'];
+        }
+
+        return ['html' => $this->renderPartial('_comments', ['box' => FeedComments::find($column, $form->$column)])];
     }
 }

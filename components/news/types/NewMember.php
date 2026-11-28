@@ -4,14 +4,12 @@ namespace app\components\news\types;
 
 use app\components\news\NewsType;
 use app\components\news\NewsTypes;
-use app\models\Comment;
 use app\models\NewsItem;
-use app\models\Observe;
 use Yii;
 
 /**
- * A new member arrived. It is not made at the signup but at the first upload or comment of the member, so accounts
- * that never do anything (or are fake) are not welcomed. One per user.
+ * A new member arrived: made when the email address is confirmed, so accounts with a fake address are not welcomed.
+ * One per user.
  */
 class NewMember extends NewsType
 {
@@ -50,18 +48,15 @@ class NewMember extends NewsType
     }
 
     /**
-     * Called right before the first upload or comment of a user is recorded, so the welcome is right under it in the
-     * feed. Nothing happens if it is not the first one or the user is welcomed already. A failure is only logged.
+     * Called when the email address of the user gets confirmed (User::afterSave()). Nothing happens if the user is
+     * welcomed already. A failure is only logged, it must not break the confirmation.
      *
      * @param int $userId
      */
-    public static function recordIfFirst($userId)
+    public static function recordSafely($userId)
     {
         try {
-            $count = Observe::find()->ofUser($userId)->count() + Comment::find()->andWhere(['user_id' => $userId])->count();
-            if ($count <= 1) {
-                self::record($userId);
-            }
+            self::record($userId);
         } catch (\Exception $e) {
             Yii::error($e, __METHOD__);
         }
@@ -69,7 +64,7 @@ class NewMember extends NewsType
 
     /**
      * @param int $userId
-     * @param string|null $at when the user did the first thing, null for now
+     * @param string|null $at when the address is confirmed, null for now
      * @throws \yii\db\Exception if the item can not be saved
      */
     public static function record($userId, $at = null)

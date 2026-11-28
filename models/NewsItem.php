@@ -34,6 +34,11 @@ class NewsItem extends \yii\db\ActiveRecord
     public $subject;
 
     /**
+     * @var \app\components\news\FeedComments|null the comment box, loaded by NewsType::prepare() for members
+     */
+    public $comments;
+
+    /**
      * {@inheritdoc}
      */
     public static function tableName()

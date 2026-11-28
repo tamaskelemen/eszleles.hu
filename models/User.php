@@ -61,6 +61,12 @@ class User extends \yii\db\ActiveRecord implements \yii\web\IdentityInterface
     const LINK_ATTRIBUTES = ['website', 'facebook', 'instagram', 'twitter', 'threads', 'tiktok', 'astrobin', 'github'];
 
     /**
+     * @var bool whether confirming the address welcomes the user in the news feed, see afterSave(); false e.g. for a
+     * password reset login, which is not a new member arriving
+     */
+    public $welcomeOnConfirm = true;
+
+    /**
      * {@inheritdoc}
      */
     public function rules()
@@ -296,6 +302,26 @@ class User extends \yii\db\ActiveRecord implements \yii\web\IdentityInterface
     public function isEmailConfirmed()
     {
         return $this->email_confirmed_at !== null;
+    }
+
+    /**
+     * Welcomes the user in the news feed when the address gets confirmed (by the link, an admin, or at the signup with
+     * an external account that gave a verified address), unless $welcomeOnConfirm is off (a password reset login).
+     *
+     * {@inheritdoc}
+     */
+    public function afterSave($insert, $changedAttributes)
+    {
+        parent::afterSave($insert, $changedAttributes);
+
+        if (
+            array_key_exists('email_confirmed_at', $changedAttributes)
+            && $changedAttributes['email_confirmed_at'] === null
+            && $this->email_confirmed_at !== null
+            && $this->welcomeOnConfirm
+        ) {
+            \app\components\news\types\NewMember::recordSafely($this->id);
+        }
     }
 
     /**

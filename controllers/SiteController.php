@@ -325,8 +325,8 @@ class SiteController extends Controller
         if ($user == null) {
             throw new NotFoundHttpException("A keresett oldal nem található.");
         }
-        // the link is sent to the address, so it is confirmed
-        EmailConfirmation::confirm($user);
+        // the link is sent to the address, so it is confirmed; but changing the password is no arrival, no welcome
+        EmailConfirmation::confirm($user, false);
         EmailConfirmation::forget();
 
         if (Yii::$app->user->login($user)) {

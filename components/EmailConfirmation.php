@@ -94,13 +94,16 @@ class EmailConfirmation
      * Marks the address confirmed. Nothing happens if it is confirmed already.
      *
      * @param User $user
+     * @param bool $welcome whether the user is welcomed in the news feed, see User::afterSave()
      * @return bool whether it is saved
      */
-    public static function confirm(User $user)
+    public static function confirm(User $user, $welcome = true)
     {
         if ($user->isEmailConfirmed()) {
             return true;
         }
+
+        $user->welcomeOnConfirm = $welcome;
 
         $user->email_confirmed_at = new Expression('NOW()');
         $user->email_confirm_token = null;

@@ -2,6 +2,7 @@
 
 namespace app\components\news\types;
 
+use app\components\news\FeedComments;
 use app\components\news\NewsType;
 use app\components\news\NewsTypes;
 use app\models\NewsItem;
@@ -41,7 +42,7 @@ class ObservationUpload extends NewsType
     }
 
     /**
-     * Fills the subject with the observations still there, latest first.
+     * Fills the subject with the observations still there, latest first, and loads the comment boxes.
      *
      * @inheritdoc
      */
@@ -66,6 +67,15 @@ class ObservationUpload extends NewsType
                 }
             }
         }
+
+        // a single upload gets the comment box, a group does not (its thumbnails lead to the observations)
+        $targets = [];
+        foreach ($items as $item) {
+            if (count($item->subject) === 1 && $item->user !== null) {
+                $targets[] = [$item, $item->subject[0]];
+            }
+        }
+        FeedComments::load($targets);
     }
 
     /**
@@ -86,10 +96,6 @@ class ObservationUpload extends NewsType
     public static function record(Observe $observation, $at = null)
     {
         try {
-            if ($at === null) {
-                NewMember::recordIfFirst($observation->observer_id);
-            }
-
             self::recordGrouped([
                 'type' => self::KEY,
                 'user_id' => $observation->observer_id,

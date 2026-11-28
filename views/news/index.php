@@ -11,6 +11,10 @@ use yii\helpers\Html;
 /* @var $guestHasMore bool|null whether there is more than a guest sees */
 
 $this->title = 'Hírek';
+
+if (isset($list)) {
+    $this->registerJsFile('/js/feed-comments.js?v=' . filemtime(Yii::getAlias('@webroot/js/feed-comments.js')), ['depends' => 'app\assets\AppAsset']);
+}
 ?>
 <div class="container news-page">
     <h1 class="sr-only"><?= Html::encode($this->title) ?></h1>

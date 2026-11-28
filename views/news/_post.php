@@ -1,9 +1,10 @@
 <?php
 
+use app\components\news\FeedComments;
 use yii\helpers\Html;
 
 /**
- * A post (announcement or blog) as a big card of the feed: the beginning of the text, the image, the comments.
+ * A post (announcement or blog) as a big card of the feed: the beginning of the text, the image, the comment box (members) or the number of comments (guests).
  */
 
 /* @var $this yii\web\View */
@@ -31,6 +32,13 @@ if ($post->image_path) {
 }
 
 $count = $post->getCommentCount();
+$box = FeedComments::of($item);
+$footer = $box !== null
+    ? $this->render('//news/_comments', ['box' => $box])
+    : Html::a(
+        '<i class="fa fa-comment-o" aria-hidden="true"></i> ' . ($count ? $count . ' hozzászólás' : 'Hozzászólok'),
+        $url . '#hozzaszolasok'
+    );
 
 echo $this->render('//news/_card', [
     'item' => $item,
@@ -39,9 +47,6 @@ echo $this->render('//news/_card', [
     'url' => $url,
     'text' => $text,
     'image' => $image,
-    'footer' => Html::a(
-        '<i class="fa fa-comment-o" aria-hidden="true"></i> ' . ($count ? $count . ' hozzászólás' : 'Hozzászólok'),
-        $url . '#hozzaszolasok'
-    ),
+    'footer' => $footer,
     'modifier' => $modifier,
 ]);

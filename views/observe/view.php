@@ -108,7 +108,7 @@ $this->registerMetaTag([
             </p>
         </aside>
 
-        <section class="obs-comments">
+        <section class="obs-comments" id="hozzaszolasok">
             <?= $this->render('../_common-items/_comments',[
                 'commentData' => $commentData,
                 'commentForm' => $commentForm,
