@@ -4573,6 +4573,17 @@ html[data-night] .location-map .leaflet-tile-pane {
     overflow: visible;
 }
 
+.news-item__inline-badge {
+    display: inline-block;
+    margin-left: .375rem;
+    vertical-align: middle;
+}
+
+.news-item__inline-badge svg {
+    width: auto;
+    height: 1.75rem;
+}
+
 .news-item__badges {
     display: flex;
     flex-wrap: wrap;

@@ -26,8 +26,8 @@ if (count($badges) === 1) {
     echo $this->render('//news/_compact', [
         'item' => $item,
         'user' => $user,
-        'picture' => $renderMark($latest),
-        'text' => $userLink . ' új jelvényt kapott: ' . Html::a(Html::encode($latest->title), $profileUrl($latest)),
+        'text' => $userLink . ' új jelvényt kapott: ' . Html::a(Html::encode($latest->title), $profileUrl($latest))
+            . Html::tag('span', $renderMark($latest), ['class' => 'news-item__inline-badge']),
         'modifier' => 'news-item--badge',
     ]);
 
