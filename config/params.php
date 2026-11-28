@@ -13,8 +13,8 @@ $params = [
     'features' => [
         // "Észlelési tervek": hidden for now, the tables and the code stay, see README-eszlelesi-tervek.md
         'observingPlans' => false,
-        // "Hírek": only admins see it while it is false, see README-hirek.md
-        'news' => false,
+        // "Hírek": released 2026-11-29; only admins see it while it is false, see README-hirek.md
+        'news' => true,
     ],
 
 ];

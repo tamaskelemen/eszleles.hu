@@ -6,12 +6,9 @@ object). Newest first, **never ranked or randomized** (it is not Facebook). Endl
 
 ## Status
 
-**Phases 0–3 done, phase 4 built** (posts 534522f, comment box + welcome at the email confirmation 2254808, admin
-comment deletion 2026-11-28). Left of phase 4:
-
-1. The user checks in a browser: the posts (editor, profile tabs, cards, admin "Közlemények" pages), the comment box
-   of the feed and the comment delete button, and gives feedback.
-2. Then release Hírek (flip the `news` flag).
+**Phases 0–4 done, Hírek released 2026-11-29** (the `news` flag is on; posts 534522f, comment box + welcome at the
+email confirmation 2254808, admin comment deletion 2026-11-28, comments on news items 2026-11-29). Next: phase 5
+(likes).
 
 Naming: the admin's posts are **"Közlemény" / "Közlemények"** (`/kozlemenyek`), renamed from "Bejelentés" at the
 user's request; code names stay `announcement`. "Bejegyzés" is kept for the later regular posts (the post URL is
@@ -24,7 +21,7 @@ phases are done: mark the phase, list the files it added, note any decision that
 | 1 | Observation uploads (grouped) + backfill of past uploads; start recording comment items | admin | **done** |
 | 2 | New members, earned badges | admin | **done** |
 | 3 | Moon phases (Meeus algorithm), hand-made sky events with warning + "now" items | admin | **done** |
-| 4 | Posts: admin announcements/blog, profile posts tab, comments on posts, move the home-page Hírek articles into posts; inline comment box in the feed for posts **and single (not grouped) uploads** | admin → **release** (flip the flag) | posts **done** (live without the flag), inline comment box **built** |
+| 4 | Posts: admin announcements/blog, profile posts tab, comments on posts, move the home-page Hírek articles into posts; inline comment box in the feed for posts **and single (not grouped) uploads** | everyone | **done**, released 2026-11-29 |
 | 5 | Likes (posts, badges, later plans — **never observations**) | everyone | todo |
 | 6 | Following; comments of followed people in the feed; "Csak akiket követek" filter | everyone | todo |
 | 7 | Curated observing programs with best-time reminders; user observing plans once that feature is rewritten | everyone | todo |
