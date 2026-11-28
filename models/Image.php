@@ -132,6 +132,9 @@ class Image extends \yii\db\ActiveRecord
     {
         $size = @getimagesize($source);
         $readers = ['image/jpeg' => 'imagecreatefromjpeg', 'image/png' => 'imagecreatefrompng', 'image/gif' => 'imagecreatefromgif'];
+        if (function_exists('imagecreatefromwebp')) {
+            $readers['image/webp'] = 'imagecreatefromwebp';
+        }
         if ($size === false || !isset($readers[$size['mime']])) {
             throw new \Exception('A kép nem olvasható: ' . $source);
         }
