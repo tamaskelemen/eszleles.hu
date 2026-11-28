@@ -16,7 +16,7 @@ finished**, next in phase 4:
 
 Naming: the admin's posts are **"Közlemény" / "Közlemények"** (`/kozlemenyek`), renamed from "Bejelentés" at the
 user's request; code names stay `announcement`. "Bejegyzés" is kept for the later regular posts (the post URL is
-`/bejegyzes/<id>-<slug>`), the members' posts are "Blog" ("Új blog"). Planned 2026-11-27/28. Update this file as
+`/bejegyzes/<id>-<slug>`), the members' posts are "Blog" ("Blog írása"). Planned 2026-11-27/28. Update this file as
 phases are done: mark the phase, list the files it added, note any decision that changed.
 
 | Phase | Content | Visible to | Status |
@@ -226,7 +226,7 @@ The user's decisions (do not re-ask):
 - **Profile tabs** under the badges: 1. **Észlelőprogramok** (only the program badges move into the tab; the
   activity badges stay above), 2. **Blog (n)**. Tabs follow the URL hash (`#eszleloprogramok`, `#blog`). The blog
   tab shows the first 3 posts (beginning only + "Tovább olvasom"), then a "Továbbiak betöltése" button (no automatic
-  loading). The admin's announcements also appear on the admin's profile. Own profile: "Új blog" button. ("Bejegyzés"
+  loading). The admin's announcements also appear on the admin's profile. Own profile: "Blog írása" button. ("Bejegyzés"
   as a word is kept for the later regular posts.)
 - **Release**: posts go live right away, not behind the `news` flag (the home page must read them from the DB at
   deploy). Their Hírek items are made now and show up when Hírek is released.
@@ -259,7 +259,7 @@ The user's decisions (do not re-ask):
 - Home page: the latest 4 public announcements (`views/site/_announcement.php`, no author), "Összes közlemény",
   the old anchors are redirected by JS; "Friss hozzászólások" hides comments of internal announcements from guests.
 - Profile: activity badges above, then tabs Észlelőprogramok / Blog (n) following the hash (also `#badges-program`);
-  blog tab = `InfiniteList` with the new `manual` option (button only), 3 + 3; "Új blog" on the own profile.
+  blog tab = `InfiniteList` with the new `manual` option (button only), 3 + 3; "Blog írása" on the own profile.
 - Hírek: types `Announcement`, `BlogPost` (shared `PostType`, card `views/news/_post.php`) synced by
   `components/news/PostNews.php`; `PostComment` (personal, like `ObservationComment`, in `php yii news/rebuild`).
   `NewsItemsQuery::visibleTo(null)` drops `members_only` items.

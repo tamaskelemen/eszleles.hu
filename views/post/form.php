@@ -5,7 +5,7 @@ use yii\helpers\Html;
 /* @var $this yii\web\View */
 /* @var $post app\models\Post a blog */
 
-$this->title = $post->isNewRecord ? 'Új blog' : 'Blog módosítása';
+$this->title = $post->isNewRecord ? 'Blog írása' : 'Blog módosítása';
 ?>
 <div class="post-edit container">
     <h1><?= Html::encode($this->title) ?></h1>

@@ -161,7 +161,7 @@ $hasMap = $skyMapStats !== null || in_array(Badges::GROUP_PROGRAM, array_column(
             </div>
             <div class="tab-pane fade" id="blog" role="tabpanel" aria-labelledby="blog-tab">
                 <?php if ($isOwn && Post::canCreate(Yii::$app->user->getIdentity())) { ?>
-                    <p><?= Html::a('<i class="fa fa-plus" aria-hidden="true"></i> Új blog', ['/post/create'], ['class' => 'btn btn-primary']) ?></p>
+                    <p><?= Html::a('<i class="fa fa-plus" aria-hidden="true"></i> Blog írása', ['/post/create'], ['class' => 'btn btn-primary']) ?></p>
                 <?php } ?>
                 <?= InfiniteList::widget($postList) ?>
             </div>
