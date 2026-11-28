@@ -162,10 +162,10 @@ $sunTimes = [
 
                 <?php if (Yii::$app->user->isGuest) { ?>
                     <li class="nav-item">
-                        <a class="nav-link" href="<?= Url::toRoute('/site/login') ?>">Belépés</a>
+                        <a class="nav-link" href="<?= Url::toRoute('/site/signup') ?>">Regisztráció</a>
                     </li>
                     <li class="nav-item">
-                        <a class="nav-link" href="<?= Url::toRoute('/site/signup') ?>">Regisztráció</a>
+                        <a class="nav-link" href="<?= Url::toRoute('/site/login') ?>">Belépés</a>
                     </li>
                 <?php } else { ?>
                     <li class="nav-item <?= in_array($route,['user/profile', 'user/index']) ? 'active' : '' ?>">
