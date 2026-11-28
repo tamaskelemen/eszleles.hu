@@ -1,6 +1,6 @@
 <?php
 
-return [
+$params = [
     'adminEmail' => 'tamaskelemen.kt@gmail.com',
     'senderEmail' => 'info@eszleles.hu',
     'senderName' => 'Észlelés.hu csapata',
@@ -18,3 +18,8 @@ return [
     ],
 
 ];
+
+// local overrides (gitignored), e.g. switching on a feature on the developer's machine; template in sample/params_local.php
+$local = __DIR__ . '/params_local.php';
+
+return is_file($local) ? \yii\helpers\ArrayHelper::merge($params, require $local) : $params;

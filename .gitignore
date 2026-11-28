@@ -37,4 +37,5 @@ tests/_support/_generated
 
 config/db_local.php
 /config/smtp.php
+/config/params_local.php
 /config/social.php

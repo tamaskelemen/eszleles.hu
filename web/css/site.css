@@ -4697,6 +4697,86 @@ html[data-night] .location-map .leaflet-tile-pane {
     margin-top: -2rem;
 }
 
+/* the login invitation of the guests: it must not look like one more item of the feed */
+.news-cta {
+    display: flex;
+    gap: 1.25rem;
+    align-items: flex-start;
+    max-width: 44rem;
+    margin-bottom: 1.5rem;
+    padding: 1.5rem 1.5rem 1.75rem;
+    overflow: hidden;
+    background:
+        radial-gradient(ellipse at 0 0, rgba(255, 106, 77, .18), transparent 60%),
+        var(--field-raised);
+    border: 1px solid var(--line-strong);
+    border-top: 3px solid var(--lamp);
+    border-radius: var(--radius);
+    box-shadow: 0 .75rem 2rem rgba(0, 0, 0, .45);
+}
+
+.news-cta__icon {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 3.25rem;
+    height: 3.25rem;
+    font-size: 1.5rem;
+    color: var(--lamp-ink);
+    background-color: var(--lamp);
+    border-radius: 50%;
+    box-shadow: 0 0 0 .4rem rgba(255, 106, 77, .15);
+}
+
+.news-cta__title {
+    margin-bottom: .4rem;
+    font-family: var(--display);
+    font-size: 1.6rem;
+    font-weight: 600;
+    line-height: 1.15;
+}
+
+.news-cta__text {
+    margin-bottom: 1.1rem;
+    color: var(--muted);
+}
+
+.news-cta__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem;
+}
+
+/* the grey outline would look disabled beside the lamp button */
+.news-cta__actions .btn-outline-secondary {
+    color: var(--text);
+    border-color: var(--muted);
+}
+
+.news-cta__actions .btn-outline-secondary:hover,
+.news-cta__actions .btn-outline-secondary:focus {
+    color: var(--sky);
+    background-color: var(--text);
+    border-color: var(--text);
+}
+
+@media (max-width: 575.98px) {
+    .news-cta {
+        flex-direction: column;
+        gap: .9rem;
+        padding: 1.25rem 1rem 1.5rem;
+    }
+
+    .news-cta__title {
+        font-size: 1.35rem;
+    }
+
+    .news-cta__actions .btn {
+        flex: 1 1 auto;
+    }
+}
+
 /* ---------- posts (blogs, announcements) ---------- */
 
 .news h3 a {

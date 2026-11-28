@@ -41,13 +41,18 @@ if (isset($list)) {
             <?php } ?>
         </div>
 
-        <div class="badges__card program-cta news-teaser__cta">
-            <p>
-                <b>Jelentkezz be, hogy lásd a közösség összes hírét!</b>
-                Tagként végiggörgetheted az összes észlelést, közleményt és égi eseményt.
-            </p>
-            <?= Html::a('Belépés', ['/site/login'], ['class' => 'btn btn-primary']) ?>
-            <?= Html::a('Regisztráció', ['/site/signup'], ['class' => 'btn btn-outline-secondary']) ?>
+        <div class="news-cta news-teaser__cta">
+            <span class="news-cta__icon" aria-hidden="true"><i class="fa fa-rocket"></i></span>
+            <div class="news-cta__body">
+                <h2 class="news-cta__title">Lépj be, hogy lásd az összes hírt!</h2>
+                <p class="news-cta__text">
+                    Maradj naprakész az égbolt eseményeivel, pörgesd végig az összes észlelést, és kérdezz bátran a közösségtől!
+                </p>
+                <div class="news-cta__actions">
+                    <?= Html::a('Belépés', ['/site/login'], ['class' => 'btn btn-primary btn-lg']) ?>
+                    <?= Html::a('Regisztráció', ['/site/signup'], ['class' => 'btn btn-outline-secondary btn-lg']) ?>
+                </div>
+            </div>
         </div>
     <?php } ?>
 </div>
