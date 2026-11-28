@@ -8,7 +8,10 @@ use yii\widgets\ActiveForm;
 <div class="comment">
     <?php $form = ActiveForm::begin(['action' =>['observe/comment']]); ?>
 
-    <?= $form->field($commentForm, 'comment')->textarea() ?>
+    <?= $form->field($commentForm, 'comment')->textarea([
+        'placeholder' => 'Szólj hozzá valamit...',
+        'aria-label' => $commentForm->getAttributeLabel('comment'),
+    ])->label(false) ?>
 
     <?= Html::activeHiddenInput($commentForm, $commentForm->getTargetColumn()) ?>
 

@@ -39,7 +39,7 @@ $column = $box->getColumn();
         <?= Html::hiddenInput("CommentForm[$column]", $box->target->id) ?>
         <label class="sr-only" for="feed-comment-<?= $column ?>-<?= $box->target->id ?>">Hozzászólás</label>
         <textarea name="CommentForm[comment]" id="feed-comment-<?= $column ?>-<?= $box->target->id ?>" rows="1"
-                  class="form-control feed-comments__input" placeholder="Írj hozzászólást…" required></textarea>
+                  class="form-control feed-comments__input" placeholder="Szólj hozzá valamit..." required></textarea>
         <button type="submit" class="btn btn-primary feed-comments__send" title="Küldés">
             <i class="fa fa-paper-plane" aria-hidden="true"></i><span class="sr-only">Küldés</span>
         </button>
