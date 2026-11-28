@@ -42,6 +42,8 @@ return [
 
     'admin' => '/admin/index',
     'admin/felhasznalo/<id:\d+>' => '/admin/user',
+    'admin/szerepkorok' => '/admin/roles',
+    'admin/szerepkorok/<id:\d+>' => '/admin/role-update',
     'admin/azonositas' => '/admin/identification',
     'admin/azonositas/<id:\d+>' => '/admin/identify',
     'admin/azonositas/mentes' => '/admin/identification-bulk',

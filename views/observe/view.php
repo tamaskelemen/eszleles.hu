@@ -47,7 +47,7 @@ $this->registerMetaTag([
             ?>
             <?= Html::a('Észlelés módosítása', ['update', 'id' => $model->id], ['class' => 'btn btn-outline']) ?>
         <?php } ?>
-        <?php if (!Yii::$app->user->isGuest && Yii::$app->user->identity->isAdmin()) { ?>
+        <?php if (!Yii::$app->user->isGuest && Yii::$app->user->identity->isModerator()) { ?>
             <?= Html::a('Azonosítás szerkesztése', ['/admin/identify', 'id' => $model->id], ['class' => 'btn btn-outline']) ?>
         <?php } ?>
     </header>

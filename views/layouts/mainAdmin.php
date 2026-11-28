@@ -10,6 +10,8 @@ use app\assets\AppAsset;
 
 AppAsset::register($this);
 $route = Yii::$app->controller->route;
+// the moderators see a part of the admin, see AdminController::MODERATOR_ACTIONS
+$isAdmin = !Yii::$app->user->isGuest && Yii::$app->user->getIdentity()->isAdmin();
 ?>
 <?php $this->beginPage() ?>
 <!DOCTYPE html>
@@ -33,7 +35,7 @@ $route = Yii::$app->controller->route;
 
 <div class="wrap">
     <nav class="navbar navbar-dark navbar-expand-lg">
-        <a class="navbar-brand" href="<?= Url::toRoute('/') ?>">VCSE Észlelések <span style="color: red">ADMIN</span></a>
+        <a class="navbar-brand" href="<?= Url::toRoute('/') ?>">VCSE Észlelések <span style="color: red"><?= $isAdmin ? 'ADMIN' : 'MODERÁTOR' ?></span></a>
 
         <button class="navbar-toggler" type="button" data-toggle="collapse" data-target="#navbarText" aria-controls="navbarText" aria-expanded="false" aria-label="Toggle navigation">
             <span class="navbar-toggler-icon"></span>
@@ -45,32 +47,44 @@ $route = Yii::$app->controller->route;
                     <a class="nav-link" href="<?= Url::toRoute('/')?>">Főoldal</a>
                 </li>
 
+                <?php if ($isAdmin) { ?>
                 <li class="nav-item <?= in_array($route, ['admin/index', 'admin/user']) ? 'active' : '' ?>">
                     <a class="nav-link" href="<?= Url::toRoute('/admin/index')?>">Tevékenységnapló</a>
                 </li>
+                <?php } ?>
 
                 <li class="nav-item <?= in_array($route, ['admin/identification', 'admin/identify']) ? 'active' : '' ?>">
                     <a class="nav-link" href="<?= Url::toRoute('/admin/identification')?>">Azonosítás</a>
                 </li>
 
+                <?php if ($isAdmin) { ?>
                 <li class="nav-item <?= $route === 'admin/recommender' ? 'active' : '' ?>">
                     <a class="nav-link" href="<?= Url::toRoute('/admin/recommender')?>">Ajánló</a>
                 </li>
+                <?php } ?>
 
                 <li class="nav-item <?= strpos($route, 'admin/sky-event') === 0 ? 'active' : '' ?>">
                     <a class="nav-link" href="<?= Url::toRoute('/admin/sky-events')?>">Égi események</a>
                 </li>
+                <?php if ($isAdmin) { ?>
                 <li class="nav-item <?= strpos($route, 'admin/announcement') === 0 ? 'active' : '' ?>">
                     <a class="nav-link" href="<?= Url::toRoute('/admin/announcements')?>">Közlemények</a>
                 </li>
+                <?php } ?>
 
+                <?php if ($isAdmin) { ?>
                 <li class="nav-item <?= strpos($route, 'bug-report/') === 0 ? 'active' : '' ?>">
                     <a class="nav-link" href="<?= Url::toRoute('/bug-report/index')?>">Hibajelentések</a>
+                </li>
+
+                <li class="nav-item <?= strpos($route, 'admin/role') === 0 ? 'active' : '' ?>">
+                    <a class="nav-link" href="<?= Url::toRoute('/admin/roles')?>">Szerepkörök</a>
                 </li>
 
                 <li class="nav-item">
                     <a class="nav-link" href="/naplok">Naplók</a>
                 </li>
+                <?php } ?>
 
                 <?php if (!Yii::$app->user->isGuest) { ?>
                     <li class="nav-item <?= in_array($route,['user/profile', 'user/index']) ? 'active' : '' ?>">

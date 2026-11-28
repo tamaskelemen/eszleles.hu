@@ -25,6 +25,12 @@ use yii\web\NotFoundHttpException;
 
 class AdminController extends Controller
 {
+    /** the pages moderators can use too, the rest is for the admins only */
+    const MODERATOR_ACTIONS = [
+        'identification', 'identify', 'identification-bulk',
+        'sky-events', 'sky-event-create', 'sky-event-update', 'sky-event-delete',
+    ];
+
     /**
      * {@inheritdoc}
      */
@@ -38,6 +44,7 @@ class AdminController extends Controller
                     'identification-bulk' => ['POST'],
                     'sky-event-delete' => ['POST'],
                     'confirm-email' => ['POST'],
+                    'role-update' => ['POST'],
                 ],
             ],
         ];
@@ -52,10 +59,19 @@ class AdminController extends Controller
      */
     public function beforeAction($action)
     {
-        if (
-            Yii::$app->user->isGuest
-            || !Yii::$app->user->getIdentity()->is_admin
-        ) {
+        /** @var User|null $user */
+        $user = Yii::$app->user->getIdentity();
+
+        if ($user === null || !$user->isModerator()) {
+            throw new NotFoundHttpException("A keresett oldal nem található");
+        }
+
+        if (!$user->isAdmin() && !in_array($action->id, self::MODERATOR_ACTIONS, true)) {
+            // /admin itself leads the moderators to their first page
+            if ($action->id === 'index') {
+                $this->redirect(['/admin/identification']);
+                return false;
+            }
             throw new NotFoundHttpException("A keresett oldal nem található");
         }
 
@@ -100,6 +116,71 @@ class AdminController extends Controller
             'searchModel' => $searchModel,
             'dataProvider' => $dataProvider,
         ]);
+    }
+
+    /**
+     * The moderators and the admins, and a search to give a role to anyone.
+     * @param string|null $q part of the name or the email address
+     * @return string
+     */
+    public function actionRoles($q = null)
+    {
+        $q = trim((string)$q);
+
+        $staff = User::find()
+            ->where(['or', ['role' => [User::ROLE_MODERATOR, User::ROLE_ADMIN]], ['id' => User::SUPERADMIN_ID]])
+            ->orderBy(['id' => SORT_ASC])
+            ->all();
+
+        $found = [];
+        if (mb_strlen($q) >= 2) {
+            $found = User::find()
+                ->where(['role' => User::ROLE_USER])
+                ->andWhere(['not', ['id' => User::SUPERADMIN_ID]])
+                ->andWhere(['or', ['ilike', 'name', $q], ['ilike', 'email', $q]])
+                ->orderBy(['name' => SORT_ASC])
+                ->limit(20)
+                ->all();
+        }
+
+        return $this->render('roles', [
+            'staff' => $staff,
+            'found' => $found,
+            'q' => $q,
+        ]);
+    }
+
+    /**
+     * @param int $id
+     * @return \yii\web\Response
+     * @throws NotFoundHttpException
+     */
+    public function actionRoleUpdate(int $id)
+    {
+        $user = User::findOne($id);
+        if ($user === null) {
+            throw new NotFoundHttpException("A keresett oldal nem található");
+        }
+
+        /** @var User $admin */
+        $admin = Yii::$app->user->getIdentity();
+        $role = Yii::$app->request->post('role');
+
+        if (!$user->canRoleBeChangedBy($admin)) {
+            Flash::addDanger("Ennek a felhasználónak a szerepkörét nem módosíthatod.");
+        } elseif (!array_key_exists($role, User::getRoles())) {
+            Flash::addDanger("Ismeretlen szerepkör.");
+        } elseif ($user->role !== $role) {
+            $user->role = $role;
+            if ($user->save(false, ['role'])) {
+                Activity::log($admin->id, Activity::TYPE_ROLE_CHANGE);
+                Flash::addSuccess(($user->name ?: $user->email) . " szerepköre mostantól: " . $user->getRoleLabel() . ".");
+            } else {
+                Flash::addDanger("Nem sikerült menteni.");
+            }
+        }
+
+        return $this->redirect(['roles']);
     }
 
     /**

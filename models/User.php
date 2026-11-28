@@ -20,7 +20,7 @@ use yii\base\NotSupportedException;
  * @property string|null $terms
  * @property bool|null $newsletter
  * @property string|null $created_at
- * @property bool $is_admin
+ * @property string $role see ROLE_*
  * @property string $facebook
  * @property string $instagram
  * @property string $website
@@ -44,6 +44,14 @@ class User extends \yii\db\ActiveRecord implements \yii\web\IdentityInterface
     const STATUS_NOT_MEMBER = 0;
     const STATUS_MEMBER = 1;
     const STATUS_DELETED = -1;
+
+    /** the roles, each can do everything the ones before can */
+    const ROLE_USER = 'user';
+    const ROLE_MODERATOR = 'moderator';
+    const ROLE_ADMIN = 'admin';
+
+    /** the original admin: always an admin, nobody can change the role */
+    const SUPERADMIN_ID = 1;
 
     const DEFAULT_AVATAR = '/pictures/avatar.svg';
     const AVATAR_SOURCE_UPLOAD = 'upload';
@@ -81,7 +89,7 @@ class User extends \yii\db\ActiveRecord implements \yii\web\IdentityInterface
             'terms' => 'EULA',
             'newsletter' => 'Hírlevelek',
             'password' => 'Jelszó',
-            'is_admin' => 'Adminisztrátor',
+            'role' => 'Szerepkör',
             'website' => 'Weboldal',
             'facebook' => 'Facebook',
             'instagram' => 'Instagram',
@@ -291,15 +299,62 @@ class User extends \yii\db\ActiveRecord implements \yii\web\IdentityInterface
     }
 
     /**
+     * @return string[] labels keyed by ROLE_*, lowest first
+     */
+    public static function getRoles()
+    {
+        return [
+            self::ROLE_USER => 'Tag',
+            self::ROLE_MODERATOR => 'Moderátor',
+            self::ROLE_ADMIN => 'Adminisztrátor',
+        ];
+    }
+
+    /**
+     * @return string
+     */
+    public function getRoleLabel()
+    {
+        if ($this->isSuperAdmin()) {
+            return 'Főadminisztrátor';
+        }
+
+        return self::getRoles()[$this->role] ?? $this->role;
+    }
+
+    /**
+     * @return bool whether the user is the original admin, whose role can not be changed
+     */
+    public function isSuperAdmin()
+    {
+        return (int)$this->id === self::SUPERADMIN_ID;
+    }
+
+    /**
      * @return bool
      */
     public function isAdmin()
     {
-        if ($this->is_admin) {
-            return true;
-        }
+        return $this->role === self::ROLE_ADMIN || $this->isSuperAdmin();
+    }
 
-        return false;
+    /**
+     * @return bool whether the user is a moderator or an admin: sees the hidden features and some of the admin pages,
+     * see AdminController::MODERATOR_ACTIONS
+     */
+    public function isModerator()
+    {
+        return $this->role === self::ROLE_MODERATOR || $this->isAdmin();
+    }
+
+    /**
+     * @param User $user who would change it
+     * @return bool
+     */
+    public function canRoleBeChangedBy(User $user)
+    {
+        // an admin can not lock themself out either
+        return $user->isAdmin() && !$this->isSuperAdmin() && (int)$user->id !== (int)$this->id;
     }
 
     public function getId()

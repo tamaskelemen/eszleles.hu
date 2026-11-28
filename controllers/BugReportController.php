@@ -51,7 +51,7 @@ class BugReportController extends Controller
     public function beforeAction($action)
     {
         if ($action->id !== 'create') {
-            if (Yii::$app->user->isGuest || !Yii::$app->user->getIdentity()->is_admin) {
+            if (Yii::$app->user->isGuest || !Yii::$app->user->getIdentity()->isAdmin()) {
                 throw new NotFoundHttpException('A keresett oldal nem található');
             }
 

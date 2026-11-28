@@ -23,7 +23,7 @@ use \app\models\BugReport;
         <li><b>bug</b>: Hibás működés, elgépelt címszavak, halott linkek, a reprodukciós lépésekkel vagy leírással, hogy mi is meg tudjuk találni azt.</li>
     </ul>
 
-    <?php if (Yii::$app->user->identity->is_admin) {
+    <?php if (Yii::$app->user->identity->isAdmin()) {
         echo $form->field($model, 'status')->dropDownList(BugReport::getStatuses());
     } ?>
 
