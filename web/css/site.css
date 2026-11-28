@@ -4406,6 +4406,11 @@ html[data-night] .location-map .leaflet-tile-pane {
     font-size: .875rem;
 }
 
+.news-item__permalink,
+.news-item__permalink:hover {
+    color: inherit;
+}
+
 .news-item--compact {
     display: flex;
     align-items: flex-start;

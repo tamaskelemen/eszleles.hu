@@ -104,6 +104,31 @@ class NewsController extends Controller
     }
 
     /**
+     * One item on its own page, where the time of the item leads. Guests are sent to the feed.
+     *
+     * @param int $id
+     * @return string|Response
+     * @throws NotFoundHttpException
+     */
+    public function actionView($id)
+    {
+        $user = Yii::$app->user;
+
+        if ($user->isGuest) {
+            return $this->redirect(['/news/index']);
+        }
+
+        $source = new NewsSource($user->getId());
+        $item = $source->fetchOne($id);
+
+        if ($item === null) {
+            throw new NotFoundHttpException('Ez a hír nem található, talán törölték.');
+        }
+
+        return $this->render('view', ['source' => $source, 'item' => $item]);
+    }
+
+    /**
      * The next batch of the feed, see InfiniteList.
      *
      * @param string|null $utana cursor of the batch

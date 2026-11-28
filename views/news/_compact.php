@@ -39,7 +39,7 @@ $box = function ($content, $url) {
     </div>
     <div class="news-item__body">
         <p class="news-item__text"><?= $text ?></p>
-        <p class="news-item__meta"><?= Yii::$app->formatter->asTimeAgo($item->published_at) ?></p>
+        <p class="news-item__meta"><?= Html::a(Yii::$app->formatter->asTimeAgo($item->published_at), ['/news/view', 'id' => $item->id], ['class' => 'news-item__permalink']) ?></p>
         <?= $extra ?? '' ?>
         <?= $footer ?? '' ?>
     </div>

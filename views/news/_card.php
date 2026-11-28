@@ -27,10 +27,10 @@ $author = $item->user;
             <div>
                 <?= Html::a(Html::encode($author->name), ['/user/profile', 'id' => $author->id], ['class' => 'news-item__author']) ?>
                 <?= $action ?? '' ?>
-                <p class="news-item__meta"><?= Yii::$app->formatter->asTimeAgo($item->published_at) ?></p>
+                <p class="news-item__meta"><?= Html::a(Yii::$app->formatter->asTimeAgo($item->published_at), ['/news/view', 'id' => $item->id], ['class' => 'news-item__permalink']) ?></p>
             </div>
         <?php } else { ?>
-            <p class="news-item__meta"><?= Yii::$app->formatter->asTimeAgo($item->published_at) ?></p>
+            <p class="news-item__meta"><?= Html::a(Yii::$app->formatter->asTimeAgo($item->published_at), ['/news/view', 'id' => $item->id], ['class' => 'news-item__permalink']) ?></p>
         <?php } ?>
     </header>
 

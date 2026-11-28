@@ -71,6 +71,25 @@ class NewsSource implements FeedSource
     }
 
     /**
+     * One item of the feed by its id, for its own page.
+     *
+     * @param int $id
+     * @return NewsItem|null null if it is not in the feed (not published yet, hidden, not for this visitor...)
+     */
+    public function fetchOne($id)
+    {
+        $item = NewsItem::find()
+            ->published()
+            ->visibleTo($this->viewerId)
+            ->ofTypes($this->types)
+            ->with('user')
+            ->andWhere(['news_items.id' => (int)$id])
+            ->one();
+
+        return $item === null ? null : (self::prepare([$item])[0] ?? null);
+    }
+
+    /**
      * @inheritdoc
      * @param NewsItem $item
      */
