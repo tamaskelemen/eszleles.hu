@@ -54,7 +54,7 @@ $this->registerMetaTag([
             && !Yii::$app->user->isGuest && Yii::$app->user->identity->isAdmin()) {
             // the citizen science pipeline, admins only for now (README-tudomany.md)
             $solution = \app\models\science\PlateSolution::findOne($model->image->id);
-            $label = $solution === null ? 'Lemezmegoldás: még nincs' : ($solution->isSolved() ? 'Lemezmegoldás ✓' : 'Lemezmegoldás ✗');
+            $label = $solution === null ? 'Plate solving: még nincs' : ($solution->isSolved() ? 'Plate solving ✓' : 'Plate solving ✗');
             ?>
             <?= Html::a($label, ['/science/image', 'id' => $model->image->id], ['class' => 'btn btn-outline']) ?>
         <?php } ?>

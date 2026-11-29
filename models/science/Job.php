@@ -72,7 +72,7 @@ class Job extends ActiveRecord
     public static function getKindLabels(): array
     {
         return [
-            self::KIND_PLATE_SOLVE => 'Lemezmegoldás',
+            self::KIND_PLATE_SOLVE => 'Plate solving',
         ];
     }
 

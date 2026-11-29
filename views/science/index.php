@@ -70,7 +70,7 @@ $jobTable = function (array $jobs) use ($previews, $observations, $f) {
         </div>
     </div>
     <p class="text-muted">
-        A mélyég-képek lemezmegoldása (astrometry.net). A feladatokat a szerveren futó Python-feldolgozó végzi, lásd
+        Plate solving a mélyég-képeken (astrometry.net). A feladatokat a szerveren futó Python-feldolgozó végzi, lásd
         <code>README-tudomany.md</code>.
     </p>
 

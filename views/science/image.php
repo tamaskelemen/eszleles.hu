@@ -79,7 +79,7 @@ if ($solution && $solution->isSolved()) {
                     <?= Html::a('Megnyitás az Aladinban', $solution->getAladinUrl(), ['target' => '_blank', 'rel' => 'noopener']) ?>
                 </small>
             <?php } elseif ($solution) { ?>
-                <div class="alert alert-warning">A lemezmegoldás nem sikerült, a kimenet a feladatnál látható.</div>
+                <div class="alert alert-warning">A plate solving nem sikerült, a kimenet a feladatnál látható.</div>
             <?php } else { ?>
                 <div class="alert alert-secondary">Még nincs eredmény.</div>
             <?php } ?>
@@ -87,7 +87,7 @@ if ($solution && $solution->isSolved()) {
     </div>
 
     <?php if ($solution) { ?>
-        <h3 class="h5">Lemezmegoldás <?= $this->render('_result', ['result' => $solution->status]) ?></h3>
+        <h3 class="h5">Plate solving <?= $this->render('_result', ['result' => $solution->status]) ?></h3>
         <dl class="row">
             <?php if ($solution->isSolved()) { ?>
                 <dt class="col-sm-3">Középpont</dt>

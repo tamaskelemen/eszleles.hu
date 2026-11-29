@@ -57,7 +57,7 @@ found and redone.
   (queued only) and rerun.
 - **Eredmények**: the plate solutions, filtered by result and by the identified object (in / not in the field / none).
 - **Kép** (`/admin/tudomany/kep/<image id>`): the image next to its field drawn on DSS2 (Aladin Lite, the top edge is
-  green), every number, the WCS header, the image's jobs, rerun. The observation page has a "Lemezmegoldás" button to
+  green), every number, the WCS header, the image's jobs, rerun. The observation page has a "Plate solving" button to
   it for admins.
 - **Napló**: `science.log`.
 
