@@ -9,13 +9,14 @@ use yii\helpers\Url;
 /**
  * This is the model class for table "notifications".
  *
- * Tells a user about a comment, an earned badge or a new announcement.
+ * Tells a user about a comment, an earned badge, a new announcement or the likes of something of theirs (one
+ * notification per liked target, moved to the top at every new like, see createForLike()).
  *
  * @property int $id
  * @property int $user_id the user to be notified
  * @property int|null $comment_id set if it is about a comment
  * @property int|null $badge_id set if it is about a badge
- * @property int|null $post_id set if it is about an announcement
+ * @property int|null $post_id set if it is about an announcement or the likes of a post
  * @property string $type why the user is notified
  * @property string $created_at
  * @property string|null $seen_at null if the notification is unread
@@ -32,6 +33,10 @@ class Notification extends \yii\db\ActiveRecord
     const TYPE_THREAD_REPLY = 'thread_reply';
     const TYPE_BADGE = 'badge';
     const TYPE_ANNOUNCEMENT = 'announcement';
+    const TYPE_LIKE = 'like';
+
+    /** At most this many names of the likers are shown */
+    const LIKER_NAMES = 2;
 
     const PAGE_SIZE = 15;
 
@@ -51,7 +56,7 @@ class Notification extends \yii\db\ActiveRecord
         return [
             [['user_id', 'type'], 'required'],
             [['comment_id'], 'required', 'when' => function (self $model) {
-                return !in_array($model->type, [self::TYPE_BADGE, self::TYPE_ANNOUNCEMENT], true);
+                return !in_array($model->type, [self::TYPE_BADGE, self::TYPE_ANNOUNCEMENT, self::TYPE_LIKE], true);
             }],
             [['post_id'], 'required', 'when' => function (self $model) {
                 return $model->type === self::TYPE_ANNOUNCEMENT;
@@ -96,6 +101,7 @@ class Notification extends \yii\db\ActiveRecord
             self::TYPE_THREAD_REPLY => 'válaszolt egy beszélgetésben, amelyhez hozzászóltál:',
             self::TYPE_BADGE => 'Új jelvényt szereztél:',
             self::TYPE_ANNOUNCEMENT => 'új közleményt tett közzé:',
+            self::TYPE_LIKE => 'tetszik:',
         ];
     }
 
@@ -153,6 +159,90 @@ class Notification extends \yii\db\ActiveRecord
     }
 
     /**
+     * Notifies the owner about a new like of their target: the earlier notification about the likes of the same
+     * target is replaced by a new, unread one, so it is moved to the top. Called in the transaction of the like.
+     *
+     * @param int $ownerId
+     * @param string $column see Like::TARGETS
+     * @param int $targetId
+     * @throws Exception
+     */
+    public static function createForLike($ownerId, $column, $targetId)
+    {
+        self::assertLikeColumn($column);
+        $db = self::getDb();
+        $db->createCommand()->delete(self::tableName(), ['user_id' => $ownerId, $column => $targetId, 'type' => self::TYPE_LIKE])->execute();
+        // another request may be notifying about the same target
+        $db->createCommand(
+            "INSERT INTO notifications (user_id, $column, type) VALUES (:user, :target, :type) ON CONFLICT DO NOTHING",
+            [':user' => $ownerId, ':target' => $targetId, ':type' => self::TYPE_LIKE]
+        )->execute();
+    }
+
+    /**
+     * Removes the notification about the likes of a target when nobody else likes it any more. Called in the
+     * transaction of the unlike.
+     *
+     * @param int $ownerId
+     * @param string $column see Like::TARGETS
+     * @param int $targetId
+     * @throws Exception
+     */
+    public static function removeForLike($ownerId, $column, $targetId)
+    {
+        self::assertLikeColumn($column);
+        $othersLike = Like::find()->where([$column => $targetId])->andWhere(['<>', 'user_id', $ownerId])->exists();
+        if (!$othersLike) {
+            self::getDb()->createCommand()->delete(self::tableName(), ['user_id' => $ownerId, $column => $targetId, 'type' => self::TYPE_LIKE])->execute();
+        }
+    }
+
+    /**
+     * @param string $column
+     */
+    private static function assertLikeColumn($column)
+    {
+        if (!isset(Like::TARGETS[$column])) {
+            throw new \InvalidArgumentException('Not a target of likes: ' . $column);
+        }
+    }
+
+    /**
+     * @return LikeTarget|null what was liked, for a TYPE_LIKE notification
+     */
+    public function getLikeTarget()
+    {
+        foreach (Like::TARGETS as $column => $config) {
+            if ($this->$column !== null) {
+                return $this->{$config['relation']};
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * @return array [int how many others like the target, User[] the latest few of them] for a TYPE_LIKE
+     * notification; the owner's own like is not counted
+     */
+    public function getLikers()
+    {
+        foreach (Like::TARGETS as $column => $config) {
+            if ($this->$column === null) {
+                continue;
+            }
+            $query = Like::find()->where([$column => $this->$column])->andWhere(['<>', 'user_id', $this->user_id]);
+            $latest = (clone $query)->with('user')->orderBy(['created_at' => SORT_DESC, 'id' => SORT_DESC])->limit(self::LIKER_NAMES)->all();
+
+            return [(int)$query->count(), array_map(function (Like $like) {
+                return $like->user;
+            }, $latest)];
+        }
+
+        return [0, []];
+    }
+
+    /**
      * @param int $userId
      * @return int
      */
@@ -200,6 +290,10 @@ class Notification extends \yii\db\ActiveRecord
      */
     public function getTypeName()
     {
+        if ($this->type === self::TYPE_LIKE && $this->getLikeTarget() !== null) {
+            return $this->getLikeTarget()->getLikeNotificationText();
+        }
+
         if ($this->type === self::TYPE_COMMENT && $this->comment !== null && $this->comment->getTarget() !== null) {
             return $this->comment->getTarget()->getCommentNotificationText();
         }
@@ -218,6 +312,10 @@ class Notification extends \yii\db\ActiveRecord
 
         if ($this->type === self::TYPE_ANNOUNCEMENT) {
             return $this->post->getUrl();
+        }
+
+        if ($this->type === self::TYPE_LIKE) {
+            return $this->getLikeTarget()->getLikeUrl();
         }
 
         return $this->comment->getUrl();

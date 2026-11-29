@@ -7,8 +7,8 @@ object). Newest first, **never ranked or randomized** (it is not Facebook). Endl
 ## Status
 
 **Phases 0–4 done, Hírek released 2026-11-29** (the `news` flag is on; posts 534522f, comment box + welcome at the
-email confirmation 2254808, admin comment deletion 2026-11-28, comments on news items 2026-11-29). Next: phase 5
-(likes).
+email confirmation 2254808, admin comment deletion 2026-11-28, comments on news items 2026-11-29). Phase 5 (likes)
+started 2026-11-29: posts (blogs and announcements) can be liked; badges and other news items later.
 
 Naming: the admin's posts are **"Közlemény" / "Közlemények"** (`/kozlemenyek`), renamed from "Bejelentés" at the
 user's request; code names stay `announcement`. "Bejegyzés" is kept for the later regular posts (the post URL is
@@ -22,7 +22,7 @@ phases are done: mark the phase, list the files it added, note any decision that
 | 2 | New members, earned badges | admin | **done** |
 | 3 | Moon phases (Meeus algorithm), hand-made sky events with warning + "now" items | admin | **done** |
 | 4 | Posts: admin announcements/blog, profile posts tab, comments on posts, move the home-page Hírek articles into posts; inline comment box in the feed for posts **and single (not grouped) uploads** | everyone | **done**, released 2026-11-29 |
-| 5 | Likes (posts, badges, later plans — **never observations**) | everyone | todo |
+| 5 | Likes (posts, badges, later plans — **never observations**) | everyone | **posts done** 2026-11-29; badges/news items todo |
 | 6 | Following; comments of followed people in the feed; "Csak akiket követek" filter | everyone | todo |
 | 7 | Curated observing programs with best-time reminders; user observing plans once that feature is rewritten | everyone | todo |
 
@@ -404,9 +404,36 @@ Controller: a `NewsController` (route `/hirek`, URL rule in `config/url_rules.ph
 
 ### Likes (phase 5)
 
-Generic table `likes (id, user_id, target_type, target_id, created_at, unique(user_id, target_type, target_id))`.
-Target is the object (post, badge, plan), not the feed row. Allowed target types are whitelisted — **observations are
-not in the list**. Use the existing notifications (`models/Notification.php`) for likes/comments on posts.
+**Built 2026-11-29 for posts** (blogs and announcements). The user's requests: only posts now, but ready for badges
+and any news item later; log the activity; notify the owner; **the like icon only, no text on the item** (the
+notifications say "N embernek tetszik a blogod: …").
+
+- Table `likes (id, user_id, post_id, created_at)`, unique `(user_id, post_id)`. Like the comments (not
+  `target_type/target_id` as first planned): **one nullable FK column per kind of target**, exactly one set (CHECK
+  `chk_likes_target`), whitelisted in `Like::TARGETS` — observations are not there and never will be. The target is
+  the object (post, later badge, news item), not the feed row. Unliking deletes the row (a like is not content, the
+  soft delete rule does not apply).
+- `models/LikeTarget` (interface, implemented by `Post`: owner, `isLikeableBy()`, URL, title, picture, notification
+  text), `models/Like`, `components/Likes` (state of a button: count + whether the visitor likes it; `load()` for a
+  list in one query per kind, `of()`, `set()` = like/unlike + notification + activity), `LikeController::actionSet`
+  (`POST /tetszik`, members only, `column`/`id`/`like` = the wanted state, not a toggle, so a double click is
+  harmless; returns the button), `views/_common-items/_like.php` (thumbs-up icon + count; guests get a link to the
+  login), `web/js/likes.js` (in `AppAsset`, delegated).
+- Shown on the feed card (`views/news/_post.php`, row `news-item__actions` above the comment box), the post lists
+  (`views/post/_item.php`: `/kozlemenyek`, profile blog tab) and the post page. Not on the home page's announcements
+  (they look like before). Counts are loaded in `PostNews::loadPosts()` / `PostsSource::fetch()`.
+- **Notification**: one per liked target (`notifications.type = 'like'`, `post_id`), replaced by a new unread one at
+  every new like so it goes to the top (`Notification::createForLike()`); removed when nobody but the owner likes it
+  any more. Text: "👍 **N embernek** tetszik a blogod/közleményed: **title**", under it the latest two names + "még
+  k ember". Own likes are allowed, counted on the button, never notified. The unique index of notifications is now
+  `(user_id, post_id, type)`. Opening the post marks it seen (`markSeen` by `post_id`).
+- **Activity**: `Activity::TYPE_LIKE` / `TYPE_UNLIKE` with `post_id`, only when something changed.
+- **Adding a kind** (badges, news items): see the docblock of `models/LikeTarget.php` — a column in `likes`,
+  `notifications` and `activities`, `Like::TARGETS`, the interface, render `_like` and `Likes::load()` the list.
+
+Verified locally with a throwaway script (28 checks, rolled back): like/unlike idempotent, one notification moved up,
+owner's like not notified, texts, removal, activities, controller refuses observations/missing/deleted posts,
+announcements, guest link; guest pages render. **Not checked in a browser** (the look, the click).
 
 ### Comments on posts (phase 4)
 

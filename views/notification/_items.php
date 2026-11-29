@@ -8,12 +8,12 @@ use yii\helpers\Html;
 /* @var $hasMore bool */
 ?>
 <?php if (empty($notifications)) { ?>
-    <p class="notifications__message">Még nincs értesítésed. Itt jelenik meg, ha valaki hozzászól egy észlelésedhez vagy blogodhoz, válaszol egy hozzászólásodra, ha új jelvényt szerzel, vagy ha új közlemény jelenik meg.</p>
+    <p class="notifications__message">Még nincs értesítésed. Itt jelenik meg, ha valaki hozzászól egy észlelésedhez vagy blogodhoz, válaszol egy hozzászólásodra, ha tetszik valakinek a blogod, ha új jelvényt szerzel, vagy ha új közlemény jelenik meg.</p>
 <?php } ?>
 
 <?php foreach ($notifications as $notification) {
     $isUnseen = $notification->seen_at === null;
-    $view = [Notification::TYPE_BADGE => '_badge', Notification::TYPE_ANNOUNCEMENT => '_announcement'][$notification->type] ?? '_comment';
+    $view = [Notification::TYPE_BADGE => '_badge', Notification::TYPE_ANNOUNCEMENT => '_announcement', Notification::TYPE_LIKE => '_like'][$notification->type] ?? '_comment';
     ?>
     <a class="dropdown-item notification <?= $isUnseen ? 'notification--unseen' : '' ?>" href="<?= Html::encode($notification->getUrl()) ?>">
         <?= $this->render($view, ['notification' => $notification]) ?>

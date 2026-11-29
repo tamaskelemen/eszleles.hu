@@ -37,7 +37,7 @@ use yii\web\UploadedFile;
  * @property User $user
  * @property Comment[] $comments
  */
-class Post extends \yii\db\ActiveRecord implements CommentTarget
+class Post extends \yii\db\ActiveRecord implements CommentTarget, LikeTarget
 {
     use SoftDelete;
 
@@ -413,6 +413,54 @@ class Post extends \yii\db\ActiveRecord implements CommentTarget
     public function getCommentNotificationText()
     {
         return $this->isAnnouncement() ? 'hozzászólt a közleményedhez:' : 'hozzászólt a blogodhoz:';
+    }
+
+    /**
+     * {@inheritdoc}
+     */
+    public function getLikeOwnerId()
+    {
+        return $this->user_id;
+    }
+
+    /**
+     * {@inheritdoc}
+     */
+    public function isLikeableBy($userId)
+    {
+        return $this->isVisibleTo($userId);
+    }
+
+    /**
+     * {@inheritdoc}
+     */
+    public function getLikeUrl()
+    {
+        return $this->getUrl();
+    }
+
+    /**
+     * {@inheritdoc}
+     */
+    public function getLikeTitle()
+    {
+        return $this->title;
+    }
+
+    /**
+     * {@inheritdoc}
+     */
+    public function getLikePicture()
+    {
+        return $this->getCommentPicture();
+    }
+
+    /**
+     * {@inheritdoc}
+     */
+    public function getLikeNotificationText()
+    {
+        return $this->isAnnouncement() ? 'tetszik a közleményed:' : 'tetszik a blogod:';
     }
 
     /**

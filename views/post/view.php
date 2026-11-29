@@ -68,6 +68,8 @@ $visitor = Yii::$app->user->getIdentity();
 
     <div class="post-body post-view__body"><?= $post->body ?></div>
 
+    <div class="post-view__likes"><?= $this->render('//_common-items/_like', ['target' => $post]) ?></div>
+
     <section class="post-view__comments" id="hozzaszolasok">
         <?= $this->render('//_common-items/_comments', [
             'commentData' => $commentData,

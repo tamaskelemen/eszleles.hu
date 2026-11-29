@@ -4,7 +4,8 @@ use app\components\news\FeedComments;
 use yii\helpers\Html;
 
 /**
- * A post (announcement or blog) as a big card of the feed: the beginning of the text, the image, the comment box (members) or the number of comments (guests).
+ * A post (announcement or blog) as a big card of the feed: the beginning of the text, the image, the like button and
+ * the comment box (members) or the number of comments (guests).
  */
 
 /* @var $this yii\web\View */
@@ -33,12 +34,13 @@ if ($post->image_path) {
 
 $count = $post->getCommentCount();
 $box = FeedComments::of($item);
+$like = $this->render('//_common-items/_like', ['target' => $post]);
 $footer = $box !== null
-    ? $this->render('//news/_comments', ['box' => $box])
-    : Html::a(
+    ? Html::tag('div', $like, ['class' => 'news-item__actions']) . $this->render('//news/_comments', ['box' => $box])
+    : Html::tag('div', $like . Html::a(
         '<i class="fa fa-comment-o" aria-hidden="true"></i> ' . ($count ? $count . ' hozzászólás' : 'Hozzászólok'),
         $url . '#hozzaszolasok'
-    );
+    ), ['class' => 'news-item__actions']);
 
 echo $this->render('//news/_card', [
     'item' => $item,

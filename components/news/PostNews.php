@@ -4,6 +4,7 @@ namespace app\components\news;
 
 use app\components\news\types\Announcement;
 use app\components\news\types\BlogPost;
+use app\components\Likes;
 use app\models\NewsItem;
 use app\models\Post;
 
@@ -52,6 +53,7 @@ class PostNews
         }, $items));
         $posts = Post::find()->andWhere(['id' => $ids])->with('user')->indexBy('id')->all();
         Post::loadCommentCounts($posts);
+        Likes::load(array_values($posts));
 
         foreach ($items as $item) {
             $item->subject = $posts[$item->subject_id] ?? null;

@@ -35,6 +35,7 @@ class AppAsset extends AssetBundle
         $this->js = [
             'js/common.js?v=' . filemtime('../web/js/common.js'),
             'js/night-mode.js?v=' . filemtime('../web/js/night-mode.js'),
+            'js/likes.js?v=' . filemtime('../web/js/likes.js'),
         ];
 
         parent::__construct($config);

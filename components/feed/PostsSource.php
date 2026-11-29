@@ -2,6 +2,7 @@
 
 namespace app\components\feed;
 
+use app\components\Likes;
 use app\models\Post;
 use app\models\PostsQuery;
 use yii\db\Expression;
@@ -79,6 +80,7 @@ class PostsSource implements FeedSource
         }
 
         Post::loadCommentCounts($items);
+        Likes::load($items);
 
         return new FeedPage($items, $next);
     }

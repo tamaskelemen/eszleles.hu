@@ -36,6 +36,7 @@ $count = $post->getCommentCount();
         <?php if (!$isFull && $post->isLong()) { ?>
             <?= Html::a('Tovább olvasom', $url, ['class' => 'btn btn-outline']) ?>
         <?php } ?>
+        <?= $this->render('//_common-items/_like', ['target' => $post]) ?>
         <?= Html::a(
             '<i class="fa fa-comment-o" aria-hidden="true"></i> ' . ($count ? $count . ' hozzászólás' : 'Hozzászólok'),
             $url . '#hozzaszolasok',
