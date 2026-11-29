@@ -3,6 +3,7 @@
 namespace app\components\news\types;
 
 use app\components\Badges;
+use app\components\Likes;
 use app\components\news\FeedComments;
 use app\components\news\NewsType;
 use app\components\news\NewsTypes;
@@ -15,7 +16,7 @@ use yii\db\Expression;
  * Someone earned badges. The badges of a user within NewsType::GROUP_HOURS make one item. BadgeSync deletes and
  * stores badges again, so they are kept by "<category> <threshold>" in payload `badges`, not by id; a badge lost
  * since is simply left out. A badge is in the feed only once, even if it is lost and earned again. Members can
- * comment on the item (congratulations), its earner is notified.
+ * comment on the item (congratulations) and like it (one like for the whole group), its earner is notified.
  */
 class BadgeEarned extends NewsType
 {
@@ -56,6 +57,26 @@ class BadgeEarned extends NewsType
     /**
      * @inheritdoc
      */
+    public function acceptsLikes()
+    {
+        return true;
+    }
+
+    /**
+     * @inheritdoc
+     */
+    public function getLikeNotificationText(NewsItem $item)
+    {
+        if ($item->subject === null) {
+            $this->prepare([$item]);
+        }
+
+        return count($item->subject ?: []) > 1 ? 'tetszenek az új jelvényeid:' : 'tetszik az új jelvényed:';
+    }
+
+    /**
+     * @inheritdoc
+     */
     public function getCommentTitle(NewsItem $item)
     {
         if ($item->subject === null) {
@@ -78,7 +99,7 @@ class BadgeEarned extends NewsType
     }
 
     /**
-     * Fills the subject with the badges still there, latest first, and loads the comment boxes.
+     * Fills the subject with the badges still there, latest first, and loads the comment boxes and the likes.
      *
      * @inheritdoc
      */
@@ -109,6 +130,7 @@ class BadgeEarned extends NewsType
         FeedComments::load(array_map(function (NewsItem $item) {
             return [$item, $item];
         }, $items));
+        Likes::load($items);
     }
 
     /**

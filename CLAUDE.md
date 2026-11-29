@@ -72,7 +72,8 @@ comments/posts. The foreign keys that would cascade a DELETE to posts/comments a
 
 **News feed ("Hírek", `/hirek`).** Chronological feed of `news_items` rows; each kind of item is a `components/news/NewsType` subclass listed in `NewsTypes::TYPES` with its view in `views/news/types/_<key>.php` (usually wrapping `//news/_compact` or `//news/_card`). `components/feed/NewsSource` feeds an `InfiniteList` for members; guests get the first few items and a login CTA, the batch action is members only. Items without a commentable subject of their own (welcome, badges: `NewsType::acceptsComments()`) are comment targets themselves (`comments.news_item_id`), so `news/rebuild` keeps the items that have comments. Behind the `news` flag (on since the release, 2026-11-29); admins see it while it is off (`Features::isVisible()`). Plan, decisions and status: `README-hirek.md`.
 
-**Likes ("Tetszik").** Posts (blogs, announcements) can be liked, later badges and news items; **never observations**.
+**Likes ("Tetszik").** Posts (blogs, announcements) and earned-badge news items (`NewsType::acceptsLikes()`, the
+target is the news item, so a group gets one like) can be liked; **never observations**.
 `likes` has one nullable FK column per kind of target (like `comments`), whitelisted in `Like::TARGETS`, the model
 implements `LikeTarget`. `components/Likes` loads the button states (`load()` for lists) and likes/unlikes (`set()`:
 notification "N embernek tetszik…", one per target, and activity log); button `views/_common-items/_like.php` (icon

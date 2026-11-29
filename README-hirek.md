@@ -8,7 +8,8 @@ object). Newest first, **never ranked or randomized** (it is not Facebook). Endl
 
 **Phases 0–4 done, Hírek released 2026-11-29** (the `news` flag is on; posts 534522f, comment box + welcome at the
 email confirmation 2254808, admin comment deletion 2026-11-28, comments on news items 2026-11-29). Phase 5 (likes)
-started 2026-11-29: posts (blogs and announcements) can be liked; badges and other news items later.
+started 2026-11-29: posts (blogs and announcements) and earned badges (single or grouped) can be liked; other news
+items later.
 
 Naming: the admin's posts are **"Közlemény" / "Közlemények"** (`/kozlemenyek`), renamed from "Bejelentés" at the
 user's request; code names stay `announcement`. "Bejegyzés" is kept for the later regular posts (the post URL is
@@ -22,7 +23,7 @@ phases are done: mark the phase, list the files it added, note any decision that
 | 2 | New members, earned badges | admin | **done** |
 | 3 | Moon phases (Meeus algorithm), hand-made sky events with warning + "now" items | admin | **done** |
 | 4 | Posts: admin announcements/blog, profile posts tab, comments on posts, move the home-page Hírek articles into posts; inline comment box in the feed for posts **and single (not grouped) uploads** | everyone | **done**, released 2026-11-29 |
-| 5 | Likes (posts, badges, later plans — **never observations**) | everyone | **posts done** 2026-11-29; badges/news items todo |
+| 5 | Likes (posts, badges, later plans — **never observations**) | everyone | **posts, badges done** 2026-11-29; other news items todo |
 | 6 | Following; comments of followed people in the feed; "Csak akiket követek" filter | everyone | todo |
 | 7 | Curated observing programs with best-time reminders; user observing plans once that feature is rewritten | everyone | todo |
 
@@ -428,8 +429,18 @@ notifications say "N embernek tetszik a blogod: …").
   k ember". Own likes are allowed, counted on the button, never notified. The unique index of notifications is now
   `(user_id, post_id, type)`. Opening the post marks it seen (`markSeen` by `post_id`).
 - **Activity**: `Activity::TYPE_LIKE` / `TYPE_UNLIKE` with `post_id`, only when something changed.
-- **Adding a kind** (badges, news items): see the docblock of `models/LikeTarget.php` — a column in `likes`,
+- **Adding a kind**: see the docblock of `models/LikeTarget.php` — a column in `likes`,
   `notifications` and `activities`, `Like::TARGETS`, the interface, render `_like` and `Likes::load()` the list.
+- **Earned badges** (2026-11-29, the user's request: single or grouped): the target is the **news item** itself
+  (`likes.news_item_id`, same in `notifications` and `activities`, migration `m261129_160000`), so a group of
+  badges gets one like, like its comments. `NewsItem implements LikeTarget`; a type opts in with
+  `NewsType::acceptsLikes()` (only `BadgeEarned` now, hidden/personal items never) and words its notification with
+  `getLikeNotificationText()` ("tetszik az új jelvényed:" / "tetszenek az új jelvényeid:"). The button is in a
+  `news-item__actions` row above the comment box (guests: the login link only). Liked items are kept by
+  `php yii news/rebuild` (RESTRICT FK, like the commented ones); notifications of hidden items are left out; the item
+  page marks them seen. To make another news item type likeable: `acceptsLikes()`, the text, `Likes::load($items)`
+  in its `prepare()` and the button in its view. Verified with a throwaway script (19 checks, rolled back) and a real
+  rebuild with a liked item. **Not checked in a browser.**
 
 Verified locally with a throwaway script (28 checks, rolled back): like/unlike idempotent, one notification moved up,
 owner's like not notified, texts, removal, activities, controller refuses observations/missing/deleted posts,

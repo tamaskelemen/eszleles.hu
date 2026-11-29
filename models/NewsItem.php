@@ -13,7 +13,8 @@ use yii\helpers\Url;
  * see NewsTypes.
  *
  * Some kinds of items have comments of their own (a new member, badges), see NewsType::acceptsComments(); the others
- * are commented on their subject (a post, an observation) or not at all.
+ * are commented on their subject (a post, an observation) or not at all. The same for the likes (badges), see
+ * NewsType::acceptsLikes().
  *
  * @property int $id
  * @property string $type key of a NewsType
@@ -29,7 +30,7 @@ use yii\helpers\Url;
  *
  * @property User|null $user
  */
-class NewsItem extends \yii\db\ActiveRecord implements CommentTarget
+class NewsItem extends \yii\db\ActiveRecord implements CommentTarget, LikeTarget
 {
     /**
      * @var mixed what the item is about, loaded by NewsType::prepare() (e.g. an Observe), null if it is not loaded
@@ -135,6 +136,67 @@ class NewsItem extends \yii\db\ActiveRecord implements CommentTarget
         $type = $this->getNewsType();
 
         return $type !== null && $type->acceptsComments() && !$this->hidden && !$this->is_personal;
+    }
+
+    /**
+     * @return bool whether members can like the item itself, see NewsType::acceptsLikes()
+     */
+    public function acceptsLikes()
+    {
+        $type = $this->getNewsType();
+
+        return $type !== null && $type->acceptsLikes() && !$this->hidden && !$this->is_personal;
+    }
+
+    /**
+     * {@inheritdoc}
+     */
+    public function getLikeOwnerId()
+    {
+        return $this->user_id;
+    }
+
+    /**
+     * {@inheritdoc}
+     */
+    public function isLikeableBy($userId)
+    {
+        // the page of an item is for members only
+        return $userId !== null && $this->acceptsLikes();
+    }
+
+    /**
+     * {@inheritdoc}
+     */
+    public function getLikeUrl()
+    {
+        return $this->getCommentUrl();
+    }
+
+    /**
+     * {@inheritdoc}
+     */
+    public function getLikeTitle()
+    {
+        return $this->getCommentTitle();
+    }
+
+    /**
+     * {@inheritdoc}
+     */
+    public function getLikePicture()
+    {
+        return $this->getCommentPicture();
+    }
+
+    /**
+     * {@inheritdoc}
+     */
+    public function getLikeNotificationText()
+    {
+        $type = $this->getNewsType();
+
+        return $type !== null ? $type->getLikeNotificationText($this) : 'tetszik a rólad szóló hír:';
     }
 
     /**

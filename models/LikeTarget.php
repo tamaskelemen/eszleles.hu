@@ -3,9 +3,10 @@
 namespace app\models;
 
 /**
- * Something that can be liked ("Tetszik"): a post (blog or announcement) now; later badges, news items... Never an
+ * Something that can be liked ("Tetszik"): a post (blog or announcement), a news item without a likeable subject of
+ * its own (earned badges, NewsType::acceptsLikes()); later plans... Never an
  * observation (no like race, README-hirek.md). A like points to its target by one nullable column of its own per kind
- * (`likes.post_id`), exactly one of them is set, see Like::TARGETS.
+ * (`likes.post_id`, `likes.news_item_id`), exactly one of them is set, see Like::TARGETS.
  *
  * Adding a kind: a column + foreign key in `likes` (and in the CHECK constraint), the same column in `notifications`
  * (its unique index with the type, NotificationsQuery if the target can be soft deleted) and in `activities`

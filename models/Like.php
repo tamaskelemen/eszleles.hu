@@ -3,16 +3,18 @@
 namespace app\models;
 
 /**
- * This is the model class for table "likes": a user likes ("Tetszik") a post; later badges, news items... see
+ * This is the model class for table "likes": a user likes ("Tetszik") a post or a news item (earned badges); see
  * LikeTarget. Liking and unliking go through components/Likes, which also notifies and logs. Unliking removes the
  * row (a like is not content, the soft delete rule does not apply to it).
  *
  * @property int $id
  * @property int $user_id who likes it
  * @property int|null $post_id set if it is a post, see TARGETS
+ * @property int|null $news_item_id set if it is a news item (earned badges), see TARGETS
  * @property string $created_at
  *
  * @property Post|null $post
+ * @property NewsItem|null $newsItem
  * @property User $user
  */
 class Like extends \yii\db\ActiveRecord
@@ -23,6 +25,7 @@ class Like extends \yii\db\ActiveRecord
      */
     const TARGETS = [
         'post_id' => ['class' => Post::class, 'relation' => 'post'],
+        'news_item_id' => ['class' => NewsItem::class, 'relation' => 'newsItem'],
     ];
 
     /**
@@ -82,6 +85,14 @@ class Like extends \yii\db\ActiveRecord
     public function getPost()
     {
         return $this->hasOne(Post::class, ['id' => 'post_id']);
+    }
+
+    /**
+     * @return \yii\db\ActiveQuery|NewsItemsQuery
+     */
+    public function getNewsItem()
+    {
+        return $this->hasOne(NewsItem::class, ['id' => 'news_item_id']);
     }
 
     /**

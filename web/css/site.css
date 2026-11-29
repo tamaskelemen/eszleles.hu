@@ -5268,6 +5268,10 @@ a.news-filters__link:focus {
     margin-top: .75rem;
 }
 
+.news-item--compact .news-item__actions {
+    margin-top: .625rem;
+}
+
 .post-view__likes {
     margin: 1.5rem 0;
 }

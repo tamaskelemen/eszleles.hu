@@ -62,7 +62,7 @@ class ActivitySearch extends Activity
      */
     public function search($params, $userId = null)
     {
-        $query = Activity::find()->joinWith(['user', 'observation', 'post'])->with('comment', 'targetUser');
+        $query = Activity::find()->joinWith(['user', 'observation', 'post'])->with('comment', 'targetUser', 'newsItem');
 
         if ($userId !== null) {
             $query->andWhere(['or', ['activities.user_id' => $userId], ['activities.target_user_id' => $userId]]);

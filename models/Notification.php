@@ -17,6 +17,7 @@ use yii\helpers\Url;
  * @property int|null $comment_id set if it is about a comment
  * @property int|null $badge_id set if it is about a badge
  * @property int|null $post_id set if it is about an announcement or the likes of a post
+ * @property int|null $news_item_id set if it is about the likes of a news item (earned badges)
  * @property string $type why the user is notified
  * @property string $created_at
  * @property string|null $seen_at null if the notification is unread
@@ -24,6 +25,7 @@ use yii\helpers\Url;
  * @property Comment|null $comment
  * @property UserBadge|null $badge
  * @property Post|null $post
+ * @property NewsItem|null $newsItem
  * @property User $user
  */
 class Notification extends \yii\db\ActiveRecord
@@ -257,7 +259,8 @@ class Notification extends \yii\db\ActiveRecord
      * @param int|null $userId null for guests
      * @param int|null $observationId if set, only notifications about the comments of this observation are marked
      * @param string $column the column of the target in `comments` (Comment::TARGETS) $observationId is of; for a post
-     * the notification about the announcement itself is marked too
+     * the notification about the announcement itself is marked too, for a target of likes (Like::TARGETS) the one
+     * about its likes
      */
     public static function markSeen($userId, $observationId = null, $column = 'observation_id')
     {
@@ -269,7 +272,10 @@ class Notification extends \yii\db\ActiveRecord
 
         if ($observationId !== null) {
             $aboutComments = ['comment_id' => Comment::find()->select('id')->where([$column => $observationId])];
-            $condition[] = $column === 'post_id' ? ['or', $aboutComments, ['post_id' => $observationId]] : $aboutComments;
+            // an announcement, the likes
+            $condition[] = $column === 'post_id' || isset(Like::TARGETS[$column])
+                ? ['or', $aboutComments, [$column => $observationId]]
+                : $aboutComments;
         }
 
         self::updateAll(['seen_at' => new Expression('NOW()')], $condition);
@@ -327,6 +333,14 @@ class Notification extends \yii\db\ActiveRecord
     public function getPost()
     {
         return $this->hasOne(Post::class, ['id' => 'post_id']);
+    }
+
+    /**
+     * @return \yii\db\ActiveQuery|NewsItemsQuery
+     */
+    public function getNewsItem()
+    {
+        return $this->hasOne(NewsItem::class, ['id' => 'news_item_id']);
     }
 
     /**

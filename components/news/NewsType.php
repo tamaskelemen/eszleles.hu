@@ -65,6 +65,27 @@ abstract class NewsType
     }
 
     /**
+     * Whether members can like the item itself (Like::TARGETS `news_item_id`), with the like button on it. Not for
+     * the items that are liked on their subject (a post); `prepare()` loads the buttons with Likes::load().
+     *
+     * @return bool
+     */
+    public function acceptsLikes()
+    {
+        return false;
+    }
+
+    /**
+     * @param NewsItem $item
+     * @return string what the member of the item is notified about, "N embernek" precedes it and the title follows
+     * it, see LikeTarget::getLikeNotificationText()
+     */
+    public function getLikeNotificationText(NewsItem $item)
+    {
+        return 'tetszik a rólad szóló hír:';
+    }
+
+    /**
      * @param NewsItem $item
      * @return string plain text name of the item in the notifications about its comments, see CommentTarget
      */

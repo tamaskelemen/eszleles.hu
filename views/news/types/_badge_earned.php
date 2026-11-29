@@ -23,9 +23,10 @@ $profileUrl = function ($badge) use ($categories, $user) {
 
 $latest = $badges[0];
 
-// members can congratulate right here, see FeedComments
+// members can like it and congratulate right here, see Likes and FeedComments (one like for the whole group)
 $box = FeedComments::of($item);
-$comments = $box !== null ? $this->render('//news/_comments', ['box' => $box]) : null;
+$comments = Html::tag('div', $this->render('//_common-items/_like', ['target' => $item]), ['class' => 'news-item__actions'])
+    . ($box !== null ? $this->render('//news/_comments', ['box' => $box]) : '');
 
 if (count($badges) === 1) {
     echo $this->render('//news/_compact', [
