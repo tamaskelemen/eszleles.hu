@@ -18,6 +18,8 @@ php yii sitemap                       # generate sitemap
 php yii images/medium                 # make the missing medium-size images (idempotent)
 php yii news/moon [months] [since]    # add the moon phases ahead to Hírek (idempotent; prod has 100 years)
 php yii news/rebuild [YYYY-MM-DD]     # rebuild the Hírek upload/comment items from the data (idempotent)
+php yii science/enqueue               # queue the plate solving of the deep sky images without a result (idempotent)
+php yii science/grant                 # (re)grant the rights of the science_worker DB role
 php yii starters                      # one-off: emails every user the launch announcement — do not run casually
 
 vendor/bin/codecept run               # all test suites
@@ -69,6 +71,15 @@ comments/posts. The foreign keys that would cascade a DELETE to posts/comments a
 **Endless lists.** `widgets/InfiniteList` renders the first batch of a `components/feed/FeedSource` and `web/js/infinite-scroll.js` loads the next ones from an action that returns `InfiniteList::respond()` (JSON `{html, count, next}`; query params `utana` = cursor, `osszes=1` = all the rest). The cursor is opaque, owned by the source (`UserObservationsSource` uses a keyset). Options: `first`, `maxLoads`, `loadAll`, `preload` (px before the end where loading starts); the action sets the size of the next batches. Used by the profile (`/profil/<id>/eszlelesek`) and the related observations (`/eszleles/<id>/kapcsolodok`, `RelatedObservationsSource`, offset cursor).
 
 **News feed ("Hírek", `/hirek`).** Chronological feed of `news_items` rows; each kind of item is a `components/news/NewsType` subclass listed in `NewsTypes::TYPES` with its view in `views/news/types/_<key>.php` (usually wrapping `//news/_compact` or `//news/_card`). `components/feed/NewsSource` feeds an `InfiniteList` for members; guests get the first few items and a login CTA, the batch action is members only. Items without a commentable subject of their own (welcome, badges: `NewsType::acceptsComments()`) are comment targets themselves (`comments.news_item_id`), so `news/rebuild` keeps the items that have comments. Behind the `news` flag (on since the release, 2026-11-29); admins see it while it is off (`Features::isVisible()`). Plan, decisions and status: `README-hirek.md`.
+
+**Citizen science ("Tudomány", `/admin/tudomany`, admins only).** Plate solving of the deep sky images by a Python
+worker in Docker (`science/`, astrometry.net), the only container on the production host. Same DB, `science` schema
+(owned by the Yii migrations, the worker never changes it, connects as the `science_worker` role). The queue is
+`science.jobs`: `Science::onImageUploaded()` inserts the job in the upload's transaction (in a savepoint, a failure
+never stops an upload), a trigger NOTIFYs the worker at commit. Results in `science.plate_solutions` (one row per
+original image, `hint_in_field` flags likely wrong identifications), heartbeat in `science.workers`, worker messages
+in `science.log`. Deploy: `science/deploy.sh` after `git pull && php yii migrate`. Setup, design and how to add a
+job kind: `README-tudomany.md`.
 
 **Feature flags.** `components/Features::isEnabled()` reads `params['features']` (`config/params.php`). The observing plans ("Észlelési tervek") are built but switched off there; see `README-eszlelesi-tervek.md`.
 

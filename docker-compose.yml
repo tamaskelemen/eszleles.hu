@@ -24,6 +24,23 @@ services:
     #  - ~/mysql:/var/lib/mysql
     networks:
       - my-network
+  # the citizen science worker, see README-tudomany.md (production: science/docker-compose.yml)
+  science:
+    build: ./science
+    restart: unless-stopped
+    environment:
+      - SCIENCE_DB_DSN=host=db dbname=eszleles user=science_worker password=science
+      - SCIENCE_WORKER_NAME=local
+      - SCIENCE_VERSION=dev
+    volumes:
+      - ./web/uploads:/uploads:ro
+      # science/download-index.sh science/index
+      - ./science/index:/index:ro
+    stop_grace_period: 30s
+    depends_on:
+      - db
+    networks:
+      - my-network
   memcached:
     container_name: memcached
     image: memcached:latest

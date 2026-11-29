@@ -50,6 +50,14 @@ $this->registerMetaTag([
         <?php if (!Yii::$app->user->isGuest && Yii::$app->user->identity->isModerator()) { ?>
             <?= Html::a('Azonosítás szerkesztése', ['/admin/identify', 'id' => $model->id], ['class' => 'btn btn-outline']) ?>
         <?php } ?>
+        <?php if ($model->image && in_array($model->type, \app\components\science\Science::TYPES, true)
+            && !Yii::$app->user->isGuest && Yii::$app->user->identity->isAdmin()) {
+            // the citizen science pipeline, admins only for now (README-tudomany.md)
+            $solution = \app\models\science\PlateSolution::findOne($model->image->id);
+            $label = $solution === null ? 'Lemezmegoldás: még nincs' : ($solution->isSolved() ? 'Lemezmegoldás ✓' : 'Lemezmegoldás ✗');
+            ?>
+            <?= Html::a($label, ['/science/image', 'id' => $model->image->id], ['class' => 'btn btn-outline']) ?>
+        <?php } ?>
     </header>
 
     <?= $this->render('gallery.php', ['model' => $model]) ?>

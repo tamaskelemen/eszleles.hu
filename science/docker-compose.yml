@@ -1,0 +1,27 @@
+# The science worker on the server (production), see README-tudomany.md:
+#   science/deploy.sh                 build and (re)start it, after a git pull
+#   docker compose -f science/docker-compose.yml logs -f
+# The local development stack has its own service in the docker-compose.yml of the project root.
+services:
+  science:
+    build: .
+    image: eszleles-science
+    restart: unless-stopped
+    # the Postgres of the host on localhost, no ports of its own
+    network_mode: host
+    env_file: .env
+    environment:
+      - SCIENCE_VERSION=${SCIENCE_VERSION:-unknown}
+    volumes:
+      - ${SCIENCE_UPLOADS_HOST_DIR:-/var/www/html/eszleleshu/web/uploads}:/uploads:ro
+      - ${SCIENCE_INDEX_HOST_DIR:-/srv/astrometry-index}:/index:ro
+    # leave the half of the server to the site
+    cpus: 2
+    mem_limit: 3g
+    # the running search is killed and its job put back in the queue
+    stop_grace_period: 30s
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "5"

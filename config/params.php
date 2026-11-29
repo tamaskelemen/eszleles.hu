@@ -15,6 +15,8 @@ $params = [
         'observingPlans' => false,
         // "Hírek": released 2026-11-29; only admins see it while it is false, see README-hirek.md
         'news' => true,
+        // the new deep sky uploads are queued for plate solving, see README-tudomany.md; the admin area works without it
+        'science' => true,
     ],
 
 ];

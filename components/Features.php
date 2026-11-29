@@ -15,6 +15,9 @@ class Features
     /** The news feed ("Hírek"), moderators and admins see it while it is off, see README-hirek.md */
     const NEWS = 'news';
 
+    /** Queueing the new uploads for the citizen science pipeline (plate solving), see README-tudomany.md */
+    const SCIENCE = 'science';
+
     /**
      * @param string $feature one of the constants
      * @return bool

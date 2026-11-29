@@ -39,3 +39,7 @@ config/db_local.php
 /config/smtp.php
 /config/params_local.php
 /config/social.php
+
+# the science worker, see README-tudomany.md
+/science/.env
+/science/index

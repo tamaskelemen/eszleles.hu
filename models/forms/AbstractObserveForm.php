@@ -4,6 +4,7 @@ namespace app\models\forms;
 
 use app\components\Flash;
 use app\models\Activity;
+use app\components\science\Science;
 use app\models\Image;
 use app\models\ImageVersion;
 use app\models\Observe;
@@ -110,6 +111,9 @@ class AbstractObserveForm extends Model
                 } catch (\Exception $e) {
                     Yii::error($e, __METHOD__);
                 }
+
+                // the plate solving of the citizen science pipeline, see README-tudomany.md
+                Science::onImageUploaded($image);
 
                 $transaction->commit();
             } catch (\Exception $e) {
