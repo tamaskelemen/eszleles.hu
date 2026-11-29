@@ -4478,6 +4478,17 @@ html[data-night] .location-map .leaflet-tile-pane {
     padding: 1.25rem;
 }
 
+/* the admin's announcements stand out of the feed: red frame, a thicker red edge on the left, a faint red tint */
+.news-item--announcement {
+    border-color: var(--lamp);
+    border-left-width: 4px;
+    background-image: linear-gradient(rgba(255, 106, 77, .07), rgba(255, 106, 77, .07));
+}
+
+.news-item--announcement .news-item__footer {
+    border-top-color: rgba(255, 106, 77, .35);
+}
+
 .news-item__header {
     display: flex;
     align-items: center;
