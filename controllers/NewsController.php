@@ -5,6 +5,7 @@ namespace app\controllers;
 use app\components\Features;
 use app\components\feed\NewsSource;
 use app\components\news\FeedComments;
+use app\components\news\NewsTypes;
 use app\models\CommentSearch;
 use app\models\forms\CommentForm;
 use app\models\Notification;
@@ -30,7 +31,7 @@ class NewsController extends Controller
     const BATCH = 10;
 
     /** Guests see this many items, then the login invitation */
-    const GUEST_COUNT = 5;
+    const GUEST_COUNT = 8;
 
     /**
      * {@inheritdoc}
@@ -73,18 +74,22 @@ class NewsController extends Controller
     }
 
     /**
+     * @param string|null $szuro filters of the left column, slugs of NewsTypes::getFilters() separated by commas;
+     * guests see them disabled, so they get everything
      * @return string
      */
-    public function actionIndex()
+    public function actionIndex($szuro = null)
     {
         $user = Yii::$app->user;
-        $source = new NewsSource($user->getId());
+        $filters = $user->isGuest ? [] : NewsTypes::parseFilters($szuro);
+        $source = NewsSource::withFilters($user->getId(), $filters);
 
         if ($user->isGuest) {
             $page = $source->fetch(null, self::GUEST_COUNT);
 
             return $this->render('index', [
                 'source' => $source,
+                'filters' => $filters,
                 'guestItems' => $page->items,
                 'guestHasMore' => $page->next !== null,
             ]);
@@ -92,13 +97,14 @@ class NewsController extends Controller
 
         return $this->render('index', [
             'source' => $source,
+            'filters' => $filters,
             'list' => [
                 'source' => $source,
-                'url' => ['/news/items'],
+                'url' => $filters ? ['/news/items', 'szuro' => implode(',', $filters)] : ['/news/items'],
                 'first' => self::FIRST,
                 'preload' => 600,
                 'remember' => true,
-                'emptyText' => 'Még nincs hír.',
+                'emptyText' => $filters ? 'Nincs ilyen hír.' : 'Még nincs hír.',
                 'listOptions' => ['class' => 'news-feed'],
                 'itemOptions' => ['class' => 'news-feed__item'],
             ],
@@ -145,14 +151,15 @@ class NewsController extends Controller
      * The next batch of the feed, see InfiniteList.
      *
      * @param string|null $utana cursor of the batch
+     * @param string|null $szuro filters, as on the page
      * @return array
      */
-    public function actionItems($utana = null)
+    public function actionItems($utana = null, $szuro = null)
     {
         Yii::$app->response->format = Response::FORMAT_JSON;
 
         return InfiniteList::respond(
-            new NewsSource(Yii::$app->user->getId()),
+            NewsSource::withFilters(Yii::$app->user->getId(), NewsTypes::parseFilters($szuro)),
             $utana,
             self::BATCH,
             ['class' => 'news-feed__item']

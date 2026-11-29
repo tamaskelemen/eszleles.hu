@@ -34,7 +34,7 @@ Release can happen after phase 3 or 4, when the feed has enough variety. Later p
   `components/Features.php`, `'news' => false` in `config/params.php`. Flag off → only admins (`User::isAdmin()`) see
   the navbar item and can open the pages (others get 404). Release = set the flag to true.
 - **Chronological only**, newest first. Endless scrolling with the existing `InfiniteList`/`FeedSource`.
-- **Guests can open `/hirek`** but see only the first ~5 items, no endless scrolling. The last one or two fade out
+- **Guests can open `/hirek`** but see only the first ~5 items (8 since 2026-11-29, teaser height 56rem), no endless scrolling. The last one or two fade out
   under a gradient overlay with a login CTA (e.g. "Jelentkezz be, hogy lásd a közösség összes hírét" + Belépés /
   Regisztráció). Enforce it **on the server**: no cursor is rendered for guests and the batch endpoint refuses guests
   — CSS hiding alone would leak the content. Idea not yet decided: celestial events could be fully visible to guests.
@@ -53,7 +53,9 @@ Release can happen after phase 3 or 4, when the feed has enough variety. Later p
 - **Every item type has its own look.** Small events are compact one-liners **with an icon or small image** (avatar,
   observation thumbnail, badge icon, moon phase icon, Font Awesome icon, or an image attached by the admin); posts and
   announcements are big cards. A type can get a fully custom layout later.
-- **Filters later**, by group: e.g. only announcements, only celestial events, combinations allowed.
+- **Filters** (built 2026-11-29): a left column that stays on the screen while scrolling (a row of chips on phones),
+  combinations allowed, "Minden hír" clears them. Guests see it greyed out with a login hint and always get the
+  whole feed. See "Filters" below.
 - Back navigation must restore the loaded items and scroll position on Hírek, via **sessionStorage** (opt-in option of
   `InfiniteList`), **not** a URL query param (the user rejected a `?db=` version before).
 - All UI text Hungarian.
@@ -434,3 +436,18 @@ Comment items are recorded from phase 1 (as `is_personal`), so history exists wh
   now only moon phases; the rest is added by the admin.
 - Should celestial events be fully visible to guests beyond the first ~5 items?
 - Exact guest teaser count and CTA text.
+
+## Filters
+
+Built 2026-11-29 at the user's request (also a first step towards a wider feed column later).
+
+- `NewsTypes::getFilters()`: slug → label, FA 4 icon, type keys. Finer than the groups: Észlelések, Égi események,
+  Közlemények, Blog, Új tagok, Jelvények. The personal comment items go with what they are on (observation comments
+  → Észlelések, post comments → Blog). A new type must be added to a filter, or it shows only under "Minden hír".
+- URL: `/hirek?szuro=eszlelesek,blog`; `NewsTypes::parseFilters()` keeps the known slugs only. Each filter link
+  toggles itself, so the page reloads with the new set (server side, works with the Back restore, which is keyed by
+  the URL). The batch URL of the `InfiniteList` carries `szuro` too (`NewsSource::withFilters()`).
+- Guests: `views/news/_filters.php` with `disabled` → spans instead of links, greyed, "Lépj be, hogy szűrhesd a
+  híreket."; the controller ignores `szuro` for them.
+- Layout: `.news-layout` grid (13rem column + feed up to 44rem) in `views/news/index.php`, the column is
+  `position: sticky` under the navbar; below `lg` it turns into a horizontally scrolling chip row above the feed.

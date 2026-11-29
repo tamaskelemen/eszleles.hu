@@ -4690,7 +4690,7 @@ html[data-night] .location-map .leaflet-tile-pane {
 }
 
 .news-teaser--more {
-    max-height: 32rem;
+    max-height: 56rem;
     overflow: hidden;
 }
 
@@ -5043,4 +5043,147 @@ html[data-night] .location-map .leaflet-tile-pane {
 
 .account-deactivate p {
     color: var(--muted);
+}
+
+/* Hírek: the filters in a left column that stays on the screen, views/news/_filters.php; a row of chips on phones */
+.news-layout {
+    display: grid;
+    grid-template-columns: 13rem minmax(0, 44rem);
+    gap: 2rem;
+    align-items: start;
+}
+
+.news-layout__side {
+    position: sticky;
+    top: 5.5rem; /* under the sticky navbar */
+    max-height: calc(100vh - 6.5rem);
+    overflow-y: auto;
+}
+
+.news-filters__title {
+    margin: 0 0 .5rem;
+    padding-left: .75rem;
+    color: var(--muted);
+    font-family: var(--display);
+    font-size: .875rem;
+    font-weight: 600;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+}
+
+.news-filters__list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.news-filters__list li + li {
+    margin-top: .125rem;
+}
+
+.news-filters__link {
+    display: flex;
+    align-items: center;
+    gap: .625rem;
+    padding: .5rem .75rem;
+    border-left: 3px solid transparent;
+    border-radius: var(--radius);
+    color: var(--muted);
+    text-decoration: none;
+}
+
+a.news-filters__link:hover,
+a.news-filters__link:focus {
+    background-color: var(--field);
+    color: var(--text);
+    text-decoration: none;
+}
+
+.news-filters__link.is-active {
+    border-left-color: var(--lamp);
+    background-color: var(--field);
+    color: var(--text);
+    font-weight: 600;
+}
+
+.news-filters__icon {
+    width: 1.125rem;
+    text-align: center;
+}
+
+.news-filters__label {
+    flex: 1 1 auto;
+}
+
+.news-filters__check {
+    visibility: hidden;
+    color: var(--lamp);
+    font-size: .875rem;
+}
+
+.news-filters__link.is-active .news-filters__check {
+    visibility: visible;
+}
+
+/* guests see what they could filter, greyed out */
+.news-filters--disabled .news-filters__list {
+    opacity: .45;
+    cursor: not-allowed;
+    user-select: none;
+}
+
+.news-filters__hint {
+    margin: .75rem 0 0;
+    padding-left: .75rem;
+    color: var(--muted);
+    font-size: .875rem;
+}
+
+@media (max-width: 991.98px) {
+    .news-layout {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 1rem;
+    }
+
+    .news-layout__side {
+        position: static;
+        max-height: none;
+        overflow: visible;
+    }
+
+    .news-filters__title {
+        display: none;
+    }
+
+    .news-filters__list {
+        display: flex;
+        gap: .5rem;
+        margin: 0 -16px;
+        padding: 0 16px .25rem;
+        overflow-x: auto;
+        scrollbar-width: none;
+    }
+
+    .news-filters__list li + li {
+        margin-top: 0;
+    }
+
+    .news-filters__link {
+        padding: .375rem .75rem;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        white-space: nowrap;
+    }
+
+    .news-filters__link.is-active {
+        border-color: var(--lamp);
+    }
+
+    .news-filters__check {
+        display: none;
+    }
+
+    .news-filters__hint {
+        padding-left: 0;
+    }
 }

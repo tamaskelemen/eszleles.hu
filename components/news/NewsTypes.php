@@ -45,6 +45,77 @@ class NewsTypes
     }
 
     /**
+     * The filters of the left column of Hírek, indexed by their URL slug (`/hirek?szuro=eszlelesek,blog`). Several
+     * can be on at once; none means everything. The personal comment items go with the filter of what they are on.
+     *
+     * @return array[] ['label' => string, 'icon' => Font Awesome name, 'types' => NewsType keys]
+     */
+    public static function getFilters()
+    {
+        return [
+            'eszlelesek' => [
+                'label' => 'Észlelések',
+                'icon' => 'camera',
+                'types' => [types\ObservationUpload::KEY, types\ObservationComment::KEY],
+            ],
+            'egi-esemenyek' => [
+                'label' => 'Égi események',
+                'icon' => 'moon-o',
+                'types' => [types\MoonPhase::KEY, types\SkyEventWarning::KEY, types\SkyEventNow::KEY],
+            ],
+            'kozlemenyek' => [
+                'label' => 'Közlemények',
+                'icon' => 'bullhorn',
+                'types' => [types\Announcement::KEY],
+            ],
+            'blog' => [
+                'label' => 'Blog',
+                'icon' => 'pencil',
+                'types' => [types\BlogPost::KEY, types\PostComment::KEY],
+            ],
+            'uj-tagok' => [
+                'label' => 'Új tagok',
+                'icon' => 'user-plus',
+                'types' => [types\NewMember::KEY],
+            ],
+            'jelvenyek' => [
+                'label' => 'Jelvények',
+                'icon' => 'trophy',
+                'types' => [types\BadgeEarned::KEY],
+            ],
+        ];
+    }
+
+    /**
+     * @param string|string[]|null $value the `szuro` query parameter: slugs separated by commas
+     * @return string[] the known slugs in it, in the order of getFilters()
+     */
+    public static function parseFilters($value)
+    {
+        if (is_array($value)) {
+            $value = implode(',', array_filter($value, 'is_string'));
+        }
+        $asked = is_string($value) ? explode(',', $value) : [];
+
+        return array_values(array_intersect(array_keys(self::getFilters()), $asked));
+    }
+
+    /**
+     * @param string[] $slugs filters from parseFilters()
+     * @return string[] keys of the types they show
+     */
+    public static function keysOfFilters(array $slugs)
+    {
+        $filters = self::getFilters();
+        $keys = [];
+        foreach ($slugs as $slug) {
+            $keys = array_merge($keys, $filters[$slug]['types'] ?? []);
+        }
+
+        return array_values(array_unique($keys));
+    }
+
+    /**
      * @return NewsType[] indexed by key
      */
     public static function getAll()

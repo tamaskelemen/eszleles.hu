@@ -53,6 +53,23 @@ class NewsSource implements FeedSource
     }
 
     /**
+     * The feed of Hírek with the filters of its left column.
+     *
+     * @param int|null $viewerId the visitor, null for a guest
+     * @param string[] $filters slugs from NewsTypes::parseFilters(), empty for all
+     * @return self
+     */
+    public static function withFilters($viewerId, array $filters)
+    {
+        $source = new self($viewerId);
+        if ($filters) {
+            $source->types = NewsTypes::keysOfFilters($filters);
+        }
+
+        return $source;
+    }
+
+    /**
      * @inheritdoc
      */
     public function fetch($cursor, $limit)
