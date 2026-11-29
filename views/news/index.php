@@ -53,7 +53,7 @@ if (isset($list)) {
                     <div class="news-cta__body">
                         <h2 class="news-cta__title">Lépj be, hogy lásd az összes hírt!</h2>
                         <p class="news-cta__text">
-                            Maradj naprakész az égbolt eseményeivel, pörgesd végig az összes észlelést, és kérdezz bátran a közösségtől!
+                            Maradj naprakész az égbolt eseményeivel, pörgesd végig az összes csillagászat észlelést, és kérdezz bátran a közösségtől!
                         </p>
                         <div class="news-cta__actions">
                             <?= Html::a('Belépés', ['/site/login'], ['class' => 'btn btn-primary btn-lg']) ?>
