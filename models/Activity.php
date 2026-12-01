@@ -16,6 +16,7 @@ use Yii;
  * @property int|null $post_id the post it is about
  * @property int|null $comment_id the comment it is about
  * @property int|null $news_item_id the news item it is about (likes of earned badges), it may be deleted since
+ * @property int|null $knowledge_article_id the article of the knowledge base it is about
  * @property int|null $target_user_id whom an admin's action is about (e.g. a reactivated account)
  * @property string|null $ip
  * @property string|null $user_agent
@@ -25,6 +26,7 @@ use Yii;
  * @property Post|null $post also a deleted one
  * @property Comment|null $comment also a deleted one
  * @property NewsItem|null $newsItem
+ * @property KnowledgeArticle|null $knowledgeArticle also a deleted one
  * @property User|null $targetUser
  * @property User $user
  */
@@ -58,6 +60,9 @@ class Activity extends \yii\db\ActiveRecord
     const TYPE_LOCATION_DELETE = 'location_delete';
     const TYPE_LIKE = 'like';
     const TYPE_UNLIKE = 'unlike';
+    const TYPE_KNOWLEDGE_CREATE = 'knowledge_create';
+    const TYPE_KNOWLEDGE_UPDATE = 'knowledge_update';
+    const TYPE_KNOWLEDGE_DELETE = 'knowledge_delete';
 
     const USER_AGENT_LENGTH = 255;
 
@@ -76,7 +81,7 @@ class Activity extends \yii\db\ActiveRecord
     {
         return [
             [['user_id', 'type'], 'required'],
-            [['user_id', 'observation_id', 'post_id', 'comment_id', 'news_item_id', 'target_user_id'], 'integer'],
+            [['user_id', 'observation_id', 'post_id', 'comment_id', 'news_item_id', 'knowledge_article_id', 'target_user_id'], 'integer'],
             [['type'], 'in', 'range' => array_keys(self::getAllTypes())],
             [['ip'], 'string', 'max' => 45],
             [['user_agent'], 'string', 'max' => self::USER_AGENT_LENGTH],
@@ -133,6 +138,9 @@ class Activity extends \yii\db\ActiveRecord
             self::TYPE_LOCATION_DELETE => 'Helyszín törlése',
             self::TYPE_LIKE => 'Tetszik jelölés',
             self::TYPE_UNLIKE => 'Tetszik visszavonása',
+            self::TYPE_KNOWLEDGE_CREATE => 'Tudástár cikk írása',
+            self::TYPE_KNOWLEDGE_UPDATE => 'Tudástár cikk módosítása',
+            self::TYPE_KNOWLEDGE_DELETE => 'Tudástár cikk törlése',
         ];
     }
 
@@ -144,7 +152,7 @@ class Activity extends \yii\db\ActiveRecord
      * @param int $userId
      * @param string $type
      * @param int|null $observationId the observation the activity is about, if there is any
-     * @param array $targets what else it is about: `post_id`, `comment_id`, `news_item_id`, `target_user_id` (whom an admin's action
+     * @param array $targets what else it is about: `post_id`, `comment_id`, `news_item_id`, `knowledge_article_id`, `target_user_id` (whom an admin's action
      * is about; left out if it is the user)
      */
     public static function log($userId, $type, $observationId = null, array $targets = [])
@@ -159,6 +167,7 @@ class Activity extends \yii\db\ActiveRecord
             $activity->post_id = $targets['post_id'] ?? null;
             $activity->comment_id = $targets['comment_id'] ?? null;
             $activity->news_item_id = $targets['news_item_id'] ?? null;
+            $activity->knowledge_article_id = $targets['knowledge_article_id'] ?? null;
             $targetUserId = $targets['target_user_id'] ?? null;
             $activity->target_user_id = $targetUserId !== null && (int)$targetUserId !== (int)$userId ? $targetUserId : null;
             // none in the console
@@ -214,6 +223,14 @@ class Activity extends \yii\db\ActiveRecord
     public function getNewsItem()
     {
         return $this->hasOne(NewsItem::class, ['id' => 'news_item_id']);
+    }
+
+    /**
+     * @return \yii\db\ActiveQuery|KnowledgeArticlesQuery
+     */
+    public function getKnowledgeArticle()
+    {
+        return $this->hasOne(KnowledgeArticle::class, ['id' => 'knowledge_article_id'])->withDeleted();
     }
 
     /**

@@ -3,6 +3,8 @@ namespace app\commands;
 
 use app\components\Helper;
 use app\models\Observe;
+use app\models\KnowledgeArticle;
+use app\models\KnowledgeCategory;
 use app\models\Post;
 use \XMLWriter;
 use yii\console\Controller;
@@ -65,6 +67,28 @@ class SitemapController extends Controller
             $xml->text(date('Y-m-d', strtotime($post->updated_at)));
             $xml->endElement();
 
+            $xml->endElement();
+        }
+
+        // the knowledge base
+        $urls = [\Yii::$app->params['homeUrl'] . '/tudastar' => null];
+        foreach (KnowledgeCategory::find()->select(['slug', 'updated_at'])->each(500) as $category) {
+            $urls[\Yii::$app->params['homeUrl'] . '/tudastar/' . $category->slug] = $category->updated_at;
+        }
+        foreach (KnowledgeArticle::find()->select(['id', 'slug', 'updated_at'])->each(500) as $article) {
+            $urls[\Yii::$app->params['homeUrl'] . '/tudastar/' . $article->id . '-' . $article->slug] = $article->updated_at;
+        }
+
+        foreach ($urls as $url => $updatedAt) {
+            $xml->startElement('url');
+            $xml->startElement('loc');
+            $xml->text($url);
+            $xml->endElement();
+            if ($updatedAt !== null) {
+                $xml->startElement('lastmod');
+                $xml->text(date('Y-m-d', strtotime($updatedAt)));
+                $xml->endElement();
+            }
             $xml->endElement();
         }
 

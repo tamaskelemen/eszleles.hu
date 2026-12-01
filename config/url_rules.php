@@ -43,6 +43,21 @@ return [
     'bejegyzes/<id:\d+>-<slug:[a-z0-9-]+>' => '/post/view',
     'bejegyzes/<id:\d+>' => '/post/view',
 
+    'tudastar' => '/knowledge/index',
+    'tudastar/uj' => '/knowledge/create',
+    'tudastar/kategoriak' => '/knowledge/categories',
+    'tudastar/kategoriak/uj' => '/knowledge/category-create',
+    'tudastar/kategoriak/<id:\d+>' => '/knowledge/category-update',
+    'POST tudastar/kategoriak/<id:\d+>/torles' => '/knowledge/category-delete',
+    'tudastar/cikk/<id:\d+>/modositas' => '/knowledge/update',
+    'POST tudastar/cikk/<id:\d+>/torles' => '/knowledge/delete',
+    'tudastar/cikk/<id:\d+>/elozmenyek' => '/knowledge/history',
+    'tudastar/valtozat/<id:\d+>' => '/knowledge/revision',
+    'POST tudastar/valtozat/<id:\d+>/visszaallitas' => '/knowledge/restore',
+    'tudastar/<id:\d+>-<slug:[a-z0-9-]+>' => '/knowledge/view',
+    'tudastar/<id:\d+>' => '/knowledge/view',
+    'tudastar/<slug:[a-z][a-z0-9-]*>' => '/knowledge/category',
+
     'ertesitesek' => '/notification/index',
     'ertesitesek/mind-olvasott' => '/notification/mark-all-seen',
 

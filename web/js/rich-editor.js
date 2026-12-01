@@ -4,6 +4,8 @@
  * (Post::purify()), links typed in the text become clickable there.
  *
  * Pasted text loses its formatting (Word, web pages), only the text and its line breaks stay.
+ *
+ * <textarea data-rich-editor="headings"> has heading buttons too (the knowledge base, KnowledgeArticle::ALLOWED_HTML).
  */
 (function richEditor() {
     'use strict';
@@ -15,6 +17,13 @@
         {command: 'insertOrderedList', icon: 'fa-list-ol', label: 'Számozott lista'},
         {command: 'createLink', icon: 'fa-link', label: 'Link'},
         {command: 'unlink', icon: 'fa-chain-broken', label: 'Link törlése'}
+    ];
+
+    var HEADING_BUTTONS = [
+        {command: 'formatBlock', value: 'h2', text: 'H2', label: 'Fejezetcím (a tartalomjegyzékbe kerül)'},
+        {command: 'formatBlock', value: 'h3', text: 'H3', label: 'Alcím'},
+        {command: 'formatBlock', value: 'p', icon: 'fa-paragraph', label: 'Sima bekezdés'},
+        {command: 'formatBlock', value: 'blockquote', icon: 'fa-quote-right', label: 'Idézet, kiemelt megjegyzés'}
     ];
 
     function init(textarea) {
@@ -46,15 +55,23 @@
         }
         box.innerHTML = textarea.value;
 
-        BUTTONS.forEach(function addButton(definition) {
+        var buttons = textarea.dataset.richEditor === 'headings' ? BUTTONS.concat(HEADING_BUTTONS) : BUTTONS;
+        buttons.forEach(function addButton(definition) {
             var button = document.createElement('button');
             button.type = 'button';
             button.className = 'rich-editor__button';
             button.title = definition.label;
             button.setAttribute('aria-label', definition.label);
             button.dataset.command = definition.command;
-            button.innerHTML = '<i class="fa ' + definition.icon + '" aria-hidden="true"></i>';
-            if (definition.command !== 'createLink' && definition.command !== 'unlink') {
+            if (definition.value) {
+                button.dataset.value = definition.value;
+            }
+            button.innerHTML = definition.icon
+                ? '<i class="fa ' + definition.icon + '" aria-hidden="true"></i>'
+                : '<span class="rich-editor__text" aria-hidden="true">' + definition.text + '</span>';
+            if (definition.command === 'formatBlock') {
+                button.setAttribute('aria-pressed', 'false');
+            } else if (definition.command !== 'createLink' && definition.command !== 'unlink') {
                 button.setAttribute('aria-pressed', 'false');
             }
             toolbar.appendChild(button);
@@ -83,7 +100,9 @@
             toolbar.querySelectorAll('[aria-pressed]').forEach(function update(button) {
                 var isOn = false;
                 try {
-                    isOn = document.queryCommandState(button.dataset.command);
+                    isOn = button.dataset.command === 'formatBlock'
+                        ? document.queryCommandValue('formatBlock').toLowerCase() === button.dataset.value
+                        : document.queryCommandState(button.dataset.command);
                 } catch (e) {
                     // not supported, stays off
                 }
@@ -118,6 +137,9 @@
                 } else {
                     document.execCommand('createLink', false, url);
                 }
+            } else if (button.dataset.command === 'formatBlock') {
+                // the brackets are needed by some browsers
+                document.execCommand('formatBlock', false, '<' + button.dataset.value + '>');
             } else {
                 document.execCommand(button.dataset.command, false, null);
             }

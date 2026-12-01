@@ -5383,3 +5383,133 @@ a.news-filters__link:focus {
 .gm-compare { font-size: .85rem; }
 .gm-compare tbody tr { cursor: pointer; }
 .gm-compare th { font-weight: 600; white-space: nowrap; }
+
+/* ---------- knowledge base (Tudástár), views/knowledge ---------- */
+
+.knowledge-search {
+    display: flex;
+    gap: .5rem;
+    max-width: 36rem;
+    margin-bottom: 2rem;
+}
+
+.knowledge-aside .knowledge-search {
+    flex-direction: column;
+    margin-top: 2rem;
+}
+
+.knowledge-editor-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .5rem;
+    margin-bottom: 1.5rem;
+}
+
+.knowledge-categories {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+    gap: 1.5rem;
+}
+
+.knowledge-category-card {
+    padding: 1.25rem;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background-color: var(--field);
+}
+
+.knowledge-list {
+    margin: 0;
+    padding-left: 1.1rem;
+}
+
+.knowledge-list li {
+    margin-bottom: .35rem;
+}
+
+.knowledge-list .is-current {
+    color: var(--lamp);
+    font-weight: 600;
+}
+
+.knowledge-aside {
+    margin-top: 2rem;
+}
+
+@media (min-width: 992px) {
+    .knowledge-aside {
+        margin-top: 0;
+    }
+
+    .knowledge-article + .knowledge-aside {
+        position: sticky;
+        top: 80px;
+        align-self: flex-start;
+    }
+}
+
+.knowledge-results {
+    padding: 0;
+    list-style: none;
+}
+
+.knowledge-results li {
+    padding: 1rem 0;
+    border-bottom: 1px solid var(--line);
+}
+
+.knowledge-results h2 {
+    margin-bottom: .25rem;
+}
+
+.knowledge-results p {
+    margin: .25rem 0 0;
+    color: var(--muted);
+}
+
+.knowledge-article__meta {
+    color: var(--muted);
+    font-size: .875rem;
+}
+
+.knowledge-toc {
+    display: inline-block;
+    margin-bottom: 1.5rem;
+    padding: 1rem 1.5rem 1rem 1rem;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background-color: var(--field);
+}
+
+.knowledge-toc ol {
+    margin: 0;
+    padding-left: 1.25rem;
+}
+
+.knowledge-body {
+    line-height: 1.7;
+}
+
+.knowledge-body h2,
+.knowledge-body h3 {
+    margin-top: 2rem;
+    scroll-margin-top: 80px;
+}
+
+.knowledge-body blockquote,
+.rich-editor__box blockquote {
+    margin: 1rem 0;
+    padding: .75rem 1rem;
+    border-left: 3px solid var(--lamp);
+    background-color: var(--field);
+}
+
+.knowledge-body blockquote > :last-child {
+    margin-bottom: 0;
+}
+
+.rich-editor__text {
+    font-weight: 700;
+    font-size: .8rem;
+}

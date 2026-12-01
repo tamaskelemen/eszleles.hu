@@ -5,7 +5,7 @@ use yii\helpers\Html;
 use yii\helpers\StringHelper;
 
 /**
- * What an activity is about: the observation, the post, the news item, the comment (deleted ones too) and the user an admin's action
+ * What an activity is about: the observation, the post, the news item, the knowledge base article, the comment (deleted ones too) and the user an admin's action
  * is about.
  */
 
@@ -43,6 +43,17 @@ if ($model->news_item_id !== null) {
         ? '<span class="text-muted">Hír (#' . $model->news_item_id . ')</span>'
         : Html::a(Html::encode($item->getCommentTitle()), ['/news/view', 'id' => $item->id])
             . '<br><small class="text-muted">' . Html::encode($item->getNewsType() !== null ? $item->getNewsType()->getLabel() : 'Hír') . '</small>';
+}
+
+if ($model->knowledge_article_id !== null) {
+    $article = $model->knowledgeArticle;
+    if ($article === null) {
+        $lines[] = '<span class="text-muted">Tudástár cikk (#' . $model->knowledge_article_id . ')</span>';
+    } else {
+        $title = Html::encode($article->title);
+        $lines[] = ($article->isDeleted() ? $title . $deleted : Html::a($title, $article->getUrl()))
+            . '<br><small class="text-muted">Tudástár</small>';
+    }
 }
 
 if ($model->comment_id !== null && $model->comment !== null) {

@@ -244,6 +244,7 @@ $sunTimes = [
             <li><?= Html::a('Célok', Url::toRoute("/site/about")) ?></li>
             <li><?= Html::a('Közlemények', Url::toRoute("/post/announcements")) ?></li>
             <li><?= Html::a('Gyakran ismételt kérdések', Url::toRoute("/site/faq")) ?></li>
+            <li><?= Html::a('Tudástár', Url::toRoute("/knowledge/index")) ?></li>
             <li><?= Html::a('Hibabejelentő', Url::toRoute("/bug-report/create"), ['target' => '_blank']) ?></li>
             <li><?= Html::a('Adatvédelmi nyilatkozat', Url::to("/eula.pdf"), ['target' => '_blank']) ?></li>
             <li><button type="button" class="footer-link" id="cookie-settings">Süti beállítások</button></li>

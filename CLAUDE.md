@@ -99,6 +99,16 @@ reliability level). Topics are `Topic` subclasses in `Discoveries::TOPICS` with 
 (`GalaxyMorphologyController`). Shape is measured on the isophote of the catalog ellipse's area, because the images
 are stretched JPEGs of different depth. Decisions, method, phases: `README-felfedezesek.md`.
 
+**Knowledge base ("Tudástár", `/tudastar`).** Articles in categories, written in the browser by moderators and admins
+(`KnowledgeArticle::canEdit()`; only admins delete: soft delete, `canDelete()`). `KnowledgeController`, views in
+`views/knowledge`. The body is HTML from `web/js/rich-editor.js` with `data-rich-editor="headings"` (H2/H3/blockquote,
+`KnowledgeArticle::ALLOWED_HTML`); the H2s make the table of contents (`getBodyWithContents()`). Every save that changes
+the category, title, summary or body adds a `knowledge_revisions` row (the latest is the current text); "Előzmények"
+shows them and restoring saves an old one as a new revision. URLs: article `/tudastar/<id>-<slug>` (wrong slug → 301),
+category `/tudastar/<slug>` (always starts with a letter, `KnowledgeCategory::RESERVED_SLUGS`). Search is accent- and
+case-insensitive `LIKE` in SQL (`KnowledgeArticlesQuery::search()`). A category can only be deleted while it has no
+articles, deleted ones included. Linked from the footer only.
+
 **Feature flags.** `components/Features::isEnabled()` reads `params['features']` (`config/params.php`). The observing plans ("Észlelési tervek") are built but switched off there; see `README-eszlelesi-tervek.md`.
 
 **Email confirmation.** Users registered with a password (or with an external account that gave no address) can not log in until they click the link of the confirmation email (`components/EmailConfirmation`, `users.email_confirmed_at`/`email_confirm_token`, routes `/email-megerosites/...`). A password reset login confirms the address too; admins can confirm by hand on `/admin/user`. Google addresses are verified ones only (`config/auth_clients.php`).
