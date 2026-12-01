@@ -83,14 +83,31 @@ $sunTimes = [
     <?php $this->head() ?>
 
     <?php if (YII_ENV != 'dev') { ?>
-    <!-- Global site tag (gtag.js) - Google Analytics -->
-    <script async src="https://www.googletagmanager.com/gtag/js?id=G-60MRD9RYES"></script>
+    <!-- Google Analytics, loaded only after the visitor accepted the cookies (web/js/cookie-consent.js) -->
     <script>
-        window.dataLayer = window.dataLayer || [];
-        function gtag(){dataLayer.push(arguments);}
-        gtag('js', new Date());
+        window.GA_ID = 'G-60MRD9RYES';
+        window.loadAnalytics = function () {
+            if (window.analyticsLoaded) {
+                return;
+            }
+            window.analyticsLoaded = true;
+            window['ga-disable-' + window.GA_ID] = false;
 
-        gtag('config', 'G-60MRD9RYES');
+            var script = document.createElement('script');
+            script.async = true;
+            script.src = 'https://www.googletagmanager.com/gtag/js?id=' + window.GA_ID;
+            document.head.appendChild(script);
+
+            window.dataLayer = window.dataLayer || [];
+            window.gtag = function () { dataLayer.push(arguments); };
+            gtag('js', new Date());
+            gtag('config', window.GA_ID);
+        };
+        try {
+            if (localStorage.getItem('cookie-consent') === 'granted') {
+                window.loadAnalytics();
+            }
+        } catch (e) {}
     </script>
     <?php } ?>
 </head>
@@ -229,12 +246,27 @@ $sunTimes = [
             <li><?= Html::a('Gyakran ismételt kérdések', Url::toRoute("/site/faq")) ?></li>
             <li><?= Html::a('Hibabejelentő', Url::toRoute("/bug-report/create"), ['target' => '_blank']) ?></li>
             <li><?= Html::a('Adatvédelmi nyilatkozat', Url::to("/eula.pdf"), ['target' => '_blank']) ?></li>
+            <li><button type="button" class="footer-link" id="cookie-settings">Süti beállítások</button></li>
         </ul>
         <div>
             &copy; <?= Html::encode(Yii::$app->name) ?> <?= date('Y') ?> - Üzemelteti a <?= Html::a('Vega Csillagászati Egyesület', 'http://vcse.hu', ['target' => '_blank']) ?>
         </div>
     </div>
 </footer>
+
+<section class="cookie-consent" id="cookie-consent" role="dialog" aria-live="polite" aria-label="Sütik" hidden>
+    <div class="container">
+        <p>
+            Az oldal működéséhez szükséges sütiket (bejelentkezés, biztonság) mindig használjuk.
+            Statisztikai célú sütiket csak a hozzájárulásoddal használunk.
+            <?= Html::a('Adatvédelmi nyilatkozat', Url::to("/eula.pdf"), ['target' => '_blank']) ?>
+        </p>
+        <div class="cookie-consent-buttons">
+            <button type="button" class="btn btn-outline-secondary" data-consent="denied">Elutasítom</button>
+            <button type="button" class="btn btn-primary" data-consent="granted">Elfogadom</button>
+        </div>
+    </div>
+</section>
 <?php $this->endBody() ?>
 </body>
 </html>

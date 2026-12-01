@@ -2951,6 +2951,55 @@ time[data-toggle] {
     gap: .5rem 2rem;
 }
 
+/* ---------- cookie banner ---------- */
+.footer .footer-link {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--text);
+    font: inherit;
+    cursor: pointer;
+}
+
+.footer .footer-link:hover {
+    text-decoration: underline;
+}
+
+.cookie-consent {
+    position: fixed;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 1040;
+    padding: 1rem 0;
+    background-color: var(--field-raised);
+    border-top: 1px solid var(--line-strong);
+    color: var(--text);
+    box-shadow: 0 -4px 16px rgba(0, 0, 0, .4);
+}
+
+.cookie-consent[hidden] {
+    display: none;
+}
+
+.cookie-consent .container {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 1rem 2rem;
+}
+
+.cookie-consent p {
+    flex: 1 1 24rem;
+    margin: 0;
+    font-size: .9375rem;
+}
+
+.cookie-consent-buttons {
+    display: flex;
+    gap: .75rem;
+}
+
 @media (prefers-reduced-motion: reduce) {
     *,
     *::before,
