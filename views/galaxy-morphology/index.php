@@ -4,14 +4,19 @@ use app\components\discoveries\galaxy\GalaxyMorphology;
 use app\models\SkyObject;
 use yii\helpers\Html;
 use yii\helpers\Url;
+use yii\widgets\LinkPager;
 
 /* @var $this yii\web\View */
-/* @var $rows array[] sky_object_id, images, best_score, best_id (analysis) */
+/* @var $dataProvider yii\data\ActiveDataProvider rows: sky_object_id, images, best_score, best_id (analysis) */
+/* @var $search string the searched name */
+/* @var $matches string[][] the catalog numbers the search found the galaxies by, by object id */
 /* @var $objects SkyObject[] by id */
 /* @var $pictures string[] the cut-out of the galaxy from its best image, by analysis id */
 /* @var $pending int waiting or running measurements */
 
 $topic = new GalaxyMorphology();
+$rows = $dataProvider->getModels();
+$pagination = $dataProvider->getPagination();
 $this->title = $topic->getTitle() . ' – Felfedezések';
 $this->params['breadcrumbs'][] = ['label' => 'Felfedezések', 'url' => ['/discovery/index']];
 $this->params['breadcrumbs'][] = $topic->getTitle();
@@ -32,8 +37,25 @@ $this->params['breadcrumbs'][] = $topic->getTitle();
         <?php } ?>
     </p>
 
+    <form class="form-inline mb-3" method="get" action="<?= Url::to(['/galaxy-morphology/index']) ?>">
+        <input class="form-control mr-2 mb-2" type="search" name="kereses" value="<?= Html::encode($search) ?>"
+               placeholder="pl. M 31, NGC 891, UGC 1234, Andromeda" aria-label="Galaxis keresése" style="min-width: 18rem">
+        <button class="btn btn-primary mr-2 mb-2" type="submit"><i class="fa fa-search" aria-hidden="true"></i> Keresés</button>
+        <?php if ($search !== '') { ?>
+            <a class="btn btn-link mb-2" href="<?= Url::to(['/galaxy-morphology/index']) ?>">Összes galaxis</a>
+        <?php } ?>
+    </form>
+
     <?php if (!$rows) { ?>
-        <div class="alert alert-secondary">Még nincs mért galaxis.</div>
+        <div class="alert alert-secondary">
+            <?= $search === '' ? 'Még nincs mért galaxis.'
+                : 'Nincs mért galaxis ezzel a névvel: <strong>' . Html::encode($search) . '</strong>' ?>
+        </div>
+    <?php } else { ?>
+        <p class="small text-muted">
+            <b><?= Yii::$app->formatter->asInteger($dataProvider->getTotalCount()) ?></b> galaxis<?= $search !== '' ? ' a keresésre' : '' ?>,
+            <?= $pagination->getOffset() + 1 ?>–<?= $pagination->getOffset() + count($rows) ?> látható
+        </p>
     <?php } ?>
 
     <div class="row">
@@ -47,6 +69,10 @@ $this->params['breadcrumbs'][] = $topic->getTitle();
                     <img class="card-img-top galaxy-card__image" src="<?= Html::encode($pictures[$row['best_id']] ?? '') ?>" alt="" loading="lazy">
                     <div class="card-body p-2">
                         <h2 class="h6 mb-1"><?= Html::encode(($object->messier ? "M {$object->messier} · " : '') . $object->name) ?></h2>
+                        <?php $other = array_diff($matches[$object->id] ?? [], [$object->name, 'M ' . $object->messier]);
+                        if ($other) { ?>
+                            <div class="small"><?= Html::encode(implode(', ', array_slice($other, 0, 3))) ?></div>
+                        <?php } ?>
                         <?php if ($object->common_name) { ?>
                             <div class="small text-muted"><?= Html::encode($object->common_name) ?></div>
                         <?php } ?>
@@ -56,4 +82,6 @@ $this->params['breadcrumbs'][] = $topic->getTitle();
             </div>
         <?php } ?>
     </div>
+
+    <?= LinkPager::widget(['pagination' => $pagination]) ?>
 </div>

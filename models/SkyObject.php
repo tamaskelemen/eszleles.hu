@@ -281,6 +281,26 @@ class SkyObject extends \yii\db\ActiveRecord
     }
 
     /**
+     * The LIKE pattern of the aliases a searched text means: the beginning of a catalog number in any catalog ("ngc891",
+     * "UGC 1234", "m31") or a part of a nickname ("Andromeda").
+     *
+     * @param string $text
+     * @return string[]|null [alias key of the text, LIKE pattern], null for an empty text
+     */
+    public static function aliasPattern($text)
+    {
+        $alias = SkyMatcher::designationKey($text);
+
+        if ($alias !== null) {
+            return [$alias, $alias . '%'];
+        }
+
+        $alias = SkyMatcher::nicknameKey($text);
+
+        return $alias === '' ? null : [$alias, '%' . $alias . '%'];
+    }
+
+    /**
      * Finds objects by the beginning of a catalog number or by a part of a nickname.
      *
      * @param string $text
@@ -288,15 +308,9 @@ class SkyObject extends \yii\db\ActiveRecord
      */
     public static function search($text)
     {
-        $alias = SkyMatcher::designationKey($text);
-        $pattern = $alias . '%';
+        $pattern = self::aliasPattern($text);
 
-        if ($alias === null) {
-            $alias = SkyMatcher::nicknameKey($text);
-            $pattern = '%' . $alias . '%';
-        }
-
-        if ($alias === '') {
+        if ($pattern === null) {
             return [];
         }
 
@@ -304,7 +318,7 @@ class SkyObject extends \yii\db\ActiveRecord
             ->select('alias')
             ->distinct()
             ->from('sky_object_aliases')
-            ->where(['like', 'alias', $pattern, false])
+            ->where(['like', 'alias', $pattern[1], false])
             ->limit(200)
             ->column();
 

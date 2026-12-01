@@ -12,6 +12,7 @@ use app\models\science\Analysis;
 use app\models\science\Job;
 use app\models\SkyObject;
 use Yii;
+use yii\data\ActiveDataProvider;
 use yii\db\Expression;
 use yii\db\Query;
 use yii\filters\VerbFilter;
@@ -40,12 +41,18 @@ class GalaxyMorphologyController extends Controller
         ];
     }
 
+    const PAGE_SIZE = 24;
+
     /**
-     * The galaxies with at least one measured image, the most images first.
+     * The galaxies with at least one measured image, the most images first, paginated. `kereses` finds a galaxy by any
+     * of its catalog numbers or by its nickname (SkyObject::aliasPattern()); the exact designation comes first.
      */
-    public function actionIndex()
+    public function actionIndex(string $kereses = '')
     {
-        $rows = (new Query())
+        $search = trim($kereses);
+        $pattern = $search === '' ? null : SkyObject::aliasPattern($search);
+
+        $query = (new Query())
             ->select([
                 'sky_object_id' => 'a.sky_object_id',
                 'images' => 'count(*)',
@@ -57,9 +64,33 @@ class GalaxyMorphologyController extends Controller
             ->innerJoin(['i' => Image::tableName()], 'i.id = a.image_id')
             ->innerJoin(['o' => Observe::tableName()], 'o.id = i.observe_id AND o.deleted_at IS NULL')
             ->where(['a.module' => Analysis::MODULE_GALAXY_MORPHOLOGY, 'a.status' => Analysis::STATUS_MEASURED])
-            ->groupBy('a.sky_object_id')
-            ->orderBy(['images' => SORT_DESC, 'best_score' => SORT_DESC])
-            ->all();
+            ->groupBy('a.sky_object_id');
+
+        $order = ['images' => SORT_DESC, 'best_score' => SORT_DESC, 'sky_object_id' => SORT_ASC];
+
+        if ($search !== '') {
+            if ($pattern === null) {
+                $query->andWhere('false');
+            } else {
+                $query->andWhere(['a.sky_object_id' => (new Query())
+                    ->select('sky_object_id')
+                    ->from('sky_object_aliases')
+                    ->where(['like', 'alias', $pattern[1], false])]);
+                // the object of exactly this designation (or nickname) first
+                $query->addSelect(['exact' => new Expression(
+                    'EXISTS (SELECT 1 FROM sky_object_aliases x WHERE x.sky_object_id = a.sky_object_id AND x.alias = :alias)',
+                    [':alias' => $pattern[0]]
+                )]);
+                $order = ['exact' => SORT_DESC] + $order;
+            }
+        }
+
+        $dataProvider = new ActiveDataProvider([
+            'query' => $query->orderBy($order),
+            'pagination' => ['pageSize' => self::PAGE_SIZE],
+            'sort' => false,
+        ]);
+        $rows = $dataProvider->getModels();
 
         $objects = SkyObject::find()->where(['id' => array_column($rows, 'sky_object_id')])->indexBy('id')->all();
         $best = Analysis::find()
@@ -75,12 +106,41 @@ class GalaxyMorphologyController extends Controller
         }
 
         return $this->render('index', [
-            'rows' => $rows,
+            'dataProvider' => $dataProvider,
+            'search' => $search,
+            'matches' => $pattern && $rows ? $this->matchedDesignations($rows, $pattern[1]) : [],
             'objects' => $objects,
             'pictures' => $pictures,
             'pending' => Job::find()->where(['kind' => Job::KIND_GALAXY_MORPHOLOGY,
                 'status' => [Job::STATUS_QUEUED, Job::STATUS_RUNNING]])->count(),
         ]);
+    }
+
+    /**
+     * The catalog numbers the search found the galaxies by, to show the one searched for when the card shows another.
+     * @param array[] $rows of the list
+     * @param string $pattern LIKE pattern of the aliases
+     * @return string[][] designations ("UGC 1234") by object id, nicknames are left out
+     */
+    private function matchedDesignations(array $rows, string $pattern): array
+    {
+        $aliases = (new Query())
+            ->select(['sky_object_id', 'alias'])
+            ->from('sky_object_aliases')
+            ->where(['sky_object_id' => array_column($rows, 'sky_object_id')])
+            ->andWhere(['like', 'alias', $pattern, false])
+            ->orderBy(['alias' => SORT_ASC])
+            ->all();
+
+        $matches = [];
+        foreach ($aliases as $alias) {
+            $designation = SkyObject::formatDesignation($alias['alias']);
+            if ($designation !== null) {
+                $matches[$alias['sky_object_id']][] = $designation;
+            }
+        }
+
+        return $matches;
     }
 
     /**
