@@ -64,6 +64,7 @@ return [
     'felfedezesek' => '/discovery/index',
     'felfedezesek/galaxismorfologia' => '/galaxy-morphology/index',
     'felfedezesek/galaxismorfologia/<id:\d+>' => '/galaxy-morphology/view',
+    'felfedezesek/galaxismorfologia/kivagas/<id:\d+>' => '/galaxy-morphology/crop',
     'POST felfedezesek/galaxismorfologia/<id:\d+>/ujrameres' => '/galaxy-morphology/remeasure',
     'POST felfedezesek/galaxismorfologia/hianyzok' => '/galaxy-morphology/enqueue',
     'admin/tudomany' => '/science/index',

@@ -6,9 +6,9 @@ use yii\helpers\Html;
 use yii\helpers\Url;
 
 /* @var $this yii\web\View */
-/* @var $rows array[] sky_object_id, images, best_score, best_image_id */
+/* @var $rows array[] sky_object_id, images, best_score, best_id (analysis) */
 /* @var $objects SkyObject[] by id */
-/* @var $previews string[] by image id */
+/* @var $pictures string[] the cut-out of the galaxy from its best image, by analysis id */
 /* @var $pending int waiting or running measurements */
 
 $topic = new GalaxyMorphology();
@@ -44,7 +44,7 @@ $this->params['breadcrumbs'][] = $topic->getTitle();
             } ?>
             <div class="col-6 col-md-4 col-lg-3 mb-4">
                 <a class="card galaxy-card h-100" href="<?= Url::to(['/galaxy-morphology/view', 'id' => $object->id]) ?>">
-                    <img class="card-img-top galaxy-card__image" src="<?= Html::encode($previews[$row['best_image_id']] ?? '') ?>" alt="" loading="lazy">
+                    <img class="card-img-top galaxy-card__image" src="<?= Html::encode($pictures[$row['best_id']] ?? '') ?>" alt="" loading="lazy">
                     <div class="card-body p-2">
                         <h2 class="h6 mb-1"><?= Html::encode(($object->messier ? "M {$object->messier} · " : '') . $object->name) ?></h2>
                         <?php if ($object->common_name) { ?>

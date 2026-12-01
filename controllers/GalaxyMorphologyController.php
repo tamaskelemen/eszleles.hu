@@ -2,6 +2,7 @@
 namespace app\controllers;
 
 use app\components\discoveries\AdminOnly;
+use app\components\discoveries\galaxy\Crop;
 use app\components\discoveries\galaxy\Measures;
 use app\components\Flash;
 use app\components\science\Science;
@@ -14,6 +15,7 @@ use Yii;
 use yii\db\Expression;
 use yii\db\Query;
 use yii\filters\VerbFilter;
+use yii\helpers\Url;
 use yii\web\Controller;
 use yii\web\NotFoundHttpException;
 
@@ -48,8 +50,8 @@ class GalaxyMorphologyController extends Controller
                 'sky_object_id' => 'a.sky_object_id',
                 'images' => 'count(*)',
                 'best_score' => 'max(a.quality_score)',
-                // the image of the best score
-                'best_image_id' => new Expression('(array_agg(a.image_id ORDER BY a.quality_score DESC NULLS LAST))[1]'),
+                // the measurement of the best score
+                'best_id' => new Expression('(array_agg(a.id ORDER BY a.quality_score DESC NULLS LAST))[1]'),
             ])
             ->from(['a' => Analysis::tableName()])
             ->innerJoin(['i' => Image::tableName()], 'i.id = a.image_id')
@@ -60,11 +62,22 @@ class GalaxyMorphologyController extends Controller
             ->all();
 
         $objects = SkyObject::find()->where(['id' => array_column($rows, 'sky_object_id')])->indexBy('id')->all();
+        $best = Analysis::find()
+            ->select(['id', 'image_id', 'analysed_at'])
+            ->where(['id' => array_column($rows, 'best_id')])
+            ->indexBy('id')
+            ->all();
+
+        // the cut-out of the galaxy: made by the crop action on its first view
+        $pictures = [];
+        foreach ($best as $id => $analysis) {
+            $pictures[$id] = Crop::exists($analysis) ? Crop::path($analysis) : Url::to(['crop', 'id' => $id]);
+        }
 
         return $this->render('index', [
             'rows' => $rows,
             'objects' => $objects,
-            'previews' => Science::previewPaths(array_column($rows, 'best_image_id')),
+            'pictures' => $pictures,
             'pending' => Job::find()->where(['kind' => Job::KIND_GALAXY_MORPHOLOGY,
                 'status' => [Job::STATUS_QUEUED, Job::STATUS_RUNNING]])->count(),
         ]);
@@ -151,6 +164,25 @@ class GalaxyMorphologyController extends Controller
             : Flash::addWarning('A mérés már a sorban van.');
 
         return $this->redirect(['view', 'id' => $id]);
+    }
+
+    /**
+     * The picture of a galaxy on the list (Crop): makes it and redirects to it, or to the thumbnail of the image if it
+     * can not be made.
+     */
+    public function actionCrop(int $id)
+    {
+        $analysis = Analysis::find()->where(['id' => $id, 'status' => Analysis::STATUS_MEASURED])->with('image')->one();
+
+        if ($analysis === null) {
+            throw new NotFoundHttpException('A keresett oldal nem található');
+        }
+
+        if (Crop::create($analysis)) {
+            return $this->redirect(Crop::path($analysis));
+        }
+
+        return $this->redirect(Science::previewPaths([$analysis->image_id])[$analysis->image_id] ?? $analysis->image->path);
     }
 
     /**
