@@ -1,6 +1,7 @@
 # Tudomány – the citizen science pipeline
 
-The uploaded images are processed for science. **Phase 1: plate solving** of the deep sky images
+The uploaded images are processed for science. What is measured after the plate solving is in README-felfedezesek.md
+(Felfedezések: galaxy morphology). **Phase 1: plate solving** of the deep sky images
 (astrometry.net): where the image is on the sky, how big the field is, the pixel scale, the orientation, and whether
 the identified object is really in it. Everything is for the admins only for now (`/admin/tudomany`). The next phases
 (photometry, transients, text summaries) are decided after looking at these results.
@@ -122,6 +123,9 @@ When the whole site moves to Docker, the worker only needs its `SCIENCE_DB_DSN` 
 
 ## Adding a kind of job
 
-A `Job::KIND_*` constant with its label, a branch in `Runner.process()` of `science/worker/__main__.py` with its own
-module, its result table in a migration (the default privileges give the worker the rights), and its pages in
-`ScienceController`.
+The jobs are steps of a chain (`science/worker/steps.py`): a `Step` subclass in `STEPS` with its `kind`, and if it
+follows another step, `after`, `needs` (the results it follows) and `targets()` (one job per object of the image, or
+one for the whole image); the follow-ups are queued in the transaction that finishes the job. Plus a `Job::KIND_*`
+constant with its label, its result table in a migration (the default privileges give the worker the rights), or
+the generic `science.analyses`/`measurements` of the research topics (README-felfedezesek.md), and its pages.
+Galaxy morphology (README-felfedezesek.md) follows the plate solving this way.

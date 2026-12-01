@@ -35,6 +35,19 @@ class ScienceController extends Controller
     }
 
     /**
+     * Queues the galaxy measurements (Felfedezések, README-felfedezesek.md) of the solved images that have none yet.
+     * The worker queues them by itself after every new plate solving; this is for the images solved before.
+     * @param int $all 1: all of them again, e.g. after a new version of the measuring
+     */
+    public function actionGalaxies($all = 0)
+    {
+        $count = Science::enqueueGalaxies((bool)$all);
+        $this->stdout("$count measurement(s) queued.\n");
+
+        return ExitCode::OK;
+    }
+
+    /**
      * Gives the rights of the worker's database role (science_worker), e.g. after creating it.
      */
     public function actionGrant()

@@ -5,14 +5,16 @@ is one committed transaction.
 """
 
 import json
+import math
 import select
 from dataclasses import dataclass
-from typing import Optional
+from typing import List, Optional
 
 import psycopg2
 import psycopg2.extras
 
 from . import config
+from .galaxy import Galaxy, Result
 from .platesolve import Hint, Outcome, PIPELINE_VERSION
 
 CHANNEL = "science_jobs"
@@ -25,6 +27,8 @@ class Job:
     id: int
     kind: str
     image_id: Optional[int]
+    sky_object_id: Optional[int]
+    priority: int
     attempts: int
     max_attempts: int
     reason: str
@@ -118,22 +122,37 @@ class Db:
                 FOR UPDATE SKIP LOCKED
                 LIMIT 1
             )
-            RETURNING id, kind, image_id, attempts, max_attempts, reason
+            RETURNING id, kind, image_id, sky_object_id, priority, attempts, max_attempts, reason
             """,
             (config.NAME,),
             fetch="one",
         )
         return Job(**row) if row else None
 
-    def finish(self, job: Job, result: str, log: str, duration_ms: int):
-        self._execute(
-            """
-            UPDATE science.jobs SET status = 'done', result = %s, log = %s, error = NULL, finished_at = now(),
-                duration_ms = %s
-            WHERE id = %s
-            """,
-            (result, log, duration_ms, job.id),
-        )
+    def finish(self, job: Job, result: str, log: str, duration_ms: int, follow_ups=()):
+        """
+        :param follow_ups: (kind, sky_object_id) of the jobs of the same image to queue in the same transaction, with
+            the priority and reason of this one; one that is waiting or running already is left out
+        """
+        with self.conn:
+            with self.conn.cursor() as cur:
+                cur.execute(
+                    """
+                    UPDATE science.jobs SET status = 'done', result = %s, log = %s, error = NULL, finished_at = now(),
+                        duration_ms = %s
+                    WHERE id = %s
+                    """,
+                    (result, log, duration_ms, job.id),
+                )
+                for kind, sky_object_id in follow_ups:
+                    cur.execute(
+                        """
+                        INSERT INTO science.jobs (kind, image_id, sky_object_id, reason, priority)
+                        VALUES (%s, %s, %s, %s, %s)
+                        ON CONFLICT DO NOTHING
+                        """,
+                        (kind, job.image_id, sky_object_id, job.reason, job.priority),
+                    )
 
     def fail(self, job: Job, error: str, log: str, duration_ms: int) -> bool:
         """:return: whether it is tried again later"""
@@ -219,3 +238,88 @@ class Db:
             """,
             values,
         )
+
+    # --- the measuring steps
+
+    def plate_solution(self, image_id: int) -> Optional[dict]:
+        """the solved plate solution of an image: wcs, image_width, image_height, pixel_scale, ra, dec, radius"""
+        return self._execute(
+            """
+            SELECT wcs, image_width, image_height, pixel_scale, ra, dec, radius
+            FROM science.plate_solutions WHERE image_id = %s AND status = 'solved'
+            """,
+            (image_id,),
+            fetch="one",
+        )
+
+    def galaxy_targets(self, image_id: int) -> List[int]:
+        rows = self._execute("SELECT sky_object_id FROM science.galaxy_targets(%s)", (image_id,), fetch="all")
+        return [r["sky_object_id"] for r in rows]
+
+    GALAXY_COLUMNS = "id AS sky_object_id, name, ra, dec, size, min_axis, position_angle"
+
+    def galaxy(self, sky_object_id: int) -> Optional[Galaxy]:
+        row = self._execute(f"SELECT {self.GALAXY_COLUMNS} FROM sky_objects WHERE id = %s", (sky_object_id,), fetch="one")
+        return Galaxy(**row) if row else None
+
+    def galaxies_near(self, ra: float, dec: float, radius: float, except_id: int) -> List[Galaxy]:
+        """the catalogued galaxies within radius degrees"""
+        rows = self._execute(
+            f"""
+            SELECT {self.GALAXY_COLUMNS} FROM sky_objects
+            WHERE type = 'G' AND id <> %(id)s AND dec BETWEEN %(dec)s - %(r)s AND %(dec)s + %(r)s
+                AND degrees(acos(least(1, sin(radians(dec)) * sin(radians(%(dec)s))
+                    + cos(radians(dec)) * cos(radians(%(dec)s)) * cos(radians(ra - %(ra)s))))) <= %(r)s
+            """,
+            {"id": except_id, "ra": ra, "dec": dec, "r": radius},
+            fetch="all",
+        )
+        return [Galaxy(**r) for r in rows]
+
+    def save_analysis(self, module: str, job: Job, result: Result, version: int, duration_ms: int):
+        """the latest result of a measuring step of an image and object, with its measurements"""
+        with self.conn:
+            with self.conn.cursor() as cur:
+                cur.execute(
+                    """
+                    INSERT INTO science.analyses (module, image_id, sky_object_id, job_id, status, message, flags,
+                        quality_score, region, overlays, pipeline_version, duration_ms, analysed_at)
+                    VALUES (%(module)s, %(image_id)s, %(sky_object_id)s, %(job_id)s, %(status)s, %(message)s,
+                        %(flags)s, %(quality_score)s, %(region)s, %(overlays)s, %(version)s, %(duration_ms)s, now())
+                    ON CONFLICT (module, image_id, sky_object_id) DO UPDATE SET job_id = EXCLUDED.job_id,
+                        status = EXCLUDED.status, message = EXCLUDED.message, flags = EXCLUDED.flags,
+                        quality_score = EXCLUDED.quality_score, region = EXCLUDED.region,
+                        overlays = EXCLUDED.overlays, pipeline_version = EXCLUDED.pipeline_version,
+                        duration_ms = EXCLUDED.duration_ms, analysed_at = now()
+                    RETURNING id
+                    """,
+                    {
+                        "module": module, "image_id": job.image_id, "sky_object_id": job.sky_object_id,
+                        "job_id": job.id, "status": result.status, "message": result.message or None,
+                        "flags": json.dumps(result.flags), "quality_score": result.quality_score,
+                        "region": json.dumps(result.region) if result.region else None,
+                        "overlays": json.dumps(result.overlays) if result.overlays else None,
+                        "version": version, "duration_ms": duration_ms,
+                    },
+                )
+                analysis_id = cur.fetchone()[0]
+                cur.execute("DELETE FROM science.measurements WHERE analysis_id = %s", (analysis_id,))
+                rows = [(analysis_id, key, clean(value), clean(error))
+                        for key, (value, error) in result.values.items() if clean(value) is not None]
+                if rows:
+                    psycopg2.extras.execute_values(
+                        cur, "INSERT INTO science.measurements (analysis_id, key, value, error) VALUES %s", rows)
+
+    def delete_analysis(self, module: str, image_id: int, sky_object_id: int):
+        self._execute(
+            "DELETE FROM science.analyses WHERE module = %s AND image_id = %s AND sky_object_id = %s",
+            (module, image_id, sky_object_id),
+        )
+
+
+def clean(value) -> Optional[float]:
+    """a finite float or None"""
+    if value is None:
+        return None
+    value = float(value)
+    return value if math.isfinite(value) else None

@@ -5,6 +5,7 @@ namespace app\components\science;
 use app\components\Features;
 use app\models\Image;
 use app\models\Observe;
+use app\models\science\Analysis;
 use app\models\science\Job;
 use app\models\User;
 use Yii;
@@ -60,10 +61,11 @@ class Science
      * Queues a job, unless the same one is waiting or running already.
      * @return bool whether a new job was queued
      */
-    public static function enqueue(string $kind, int $imageId, string $reason, int $priority = Job::PRIORITY_UPLOAD, ?int $userId = null): bool
+    public static function enqueue(string $kind, int $imageId, string $reason, int $priority = Job::PRIORITY_UPLOAD, ?int $userId = null, ?int $skyObjectId = null): bool
     {
         $pending = Job::find()
-            ->where(['kind' => $kind, 'image_id' => $imageId, 'status' => [Job::STATUS_QUEUED, Job::STATUS_RUNNING]])
+            ->where(['kind' => $kind, 'image_id' => $imageId, 'sky_object_id' => $skyObjectId,
+                'status' => [Job::STATUS_QUEUED, Job::STATUS_RUNNING]])
             ->exists();
 
         if ($pending) {
@@ -73,6 +75,7 @@ class Science
         $job = new Job([
             'kind' => $kind,
             'image_id' => $imageId,
+            'sky_object_id' => $skyObjectId,
             'reason' => $reason,
             'priority' => $priority,
             'requested_by' => $userId,
@@ -130,6 +133,49 @@ class Science
                 ->andWhere(['j.kind' => Job::KIND_PLATE_SOLVE, 'j.status' => [Job::STATUS_QUEUED, Job::STATUS_RUNNING]])]);
 
         return self::insertJobs($query->column(), Job::REASON_RETRY, Job::PRIORITY_BACKFILL, $userId);
+    }
+
+    /**
+     * Queues the galaxy measurements of the solved images (`science.galaxy_targets()`, the same rule as the worker's
+     * after a plate solving) that have no result yet, or all of them. Waiting or running ones are left out.
+     * @param bool $all also the ones measured already (e.g. after a new version of the measuring)
+     * @return int the number of new jobs
+     */
+    public static function enqueueGalaxies(bool $all = false, string $reason = Job::REASON_BACKFILL, ?int $userId = null, ?int $skyObjectId = null): int
+    {
+        $images = self::imagesQuery()
+            ->innerJoin(['ps' => 'science.plate_solutions'], "ps.image_id = i.id AND ps.status = 'solved'");
+
+        $query = (new Query())
+            ->select(['image_id' => 'i.id', 't.sky_object_id'])
+            ->from(['i' => $images])
+            ->innerJoin(['t' => new Expression('LATERAL science.galaxy_targets(i.id)')], 'true')
+            ->where(['not exists', (new Query())
+                ->from(['j' => Job::tableName()])
+                ->where('j.image_id = i.id AND j.sky_object_id = t.sky_object_id')
+                ->andWhere(['j.kind' => Job::KIND_GALAXY_MORPHOLOGY, 'j.status' => [Job::STATUS_QUEUED, Job::STATUS_RUNNING]])])
+            ->andFilterWhere(['t.sky_object_id' => $skyObjectId])
+            ->orderBy(['i.id' => SORT_DESC]);
+
+        if (!$all) {
+            $query->andWhere(['not exists', (new Query())
+                ->from(['a' => Analysis::tableName()])
+                ->where('a.image_id = i.id AND a.sky_object_id = t.sky_object_id')
+                ->andWhere(['a.module' => Analysis::MODULE_GALAXY_MORPHOLOGY])]);
+        }
+
+        $rows = array_map(function ($row) use ($reason, $userId) {
+            return [Job::KIND_GALAXY_MORPHOLOGY, (int)$row['image_id'], (int)$row['sky_object_id'], $reason,
+                Job::PRIORITY_BACKFILL, $userId];
+        }, $query->all());
+
+        foreach (array_chunk($rows, 500) as $chunk) {
+            Yii::$app->db->createCommand()
+                ->batchInsert(Job::tableName(), ['kind', 'image_id', 'sky_object_id', 'reason', 'priority', 'requested_by'], $chunk)
+                ->execute();
+        }
+
+        return count($rows);
     }
 
     /**

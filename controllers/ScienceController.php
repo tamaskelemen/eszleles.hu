@@ -5,6 +5,7 @@ use app\components\Flash;
 use app\components\science\Science;
 use app\models\Image;
 use app\models\Observe;
+use app\models\science\Analysis;
 use app\models\science\Job;
 use app\models\science\LogEntry;
 use app\models\science\PlateSolution;
@@ -151,7 +152,7 @@ class ScienceController extends Controller
      */
     public function actionJobs($status = null, $reason = null, $kind = null)
     {
-        $query = Job::find()->with(['image', 'plateSolution'])->orderBy(['id' => SORT_DESC]);
+        $query = Job::find()->with(['image', 'plateSolution', 'skyObject'])->orderBy(['id' => SORT_DESC]);
         $query->andFilterWhere(['status' => $status, 'reason' => $reason, 'kind' => $kind]);
 
         $dataProvider = new ActiveDataProvider(['query' => $query, 'pagination' => ['pageSize' => 50], 'sort' => false]);
@@ -170,7 +171,7 @@ class ScienceController extends Controller
 
     public function actionJob(int $id)
     {
-        $job = Job::find()->where(['id' => $id])->with(['image', 'requester'])->one();
+        $job = Job::find()->where(['id' => $id])->with(['image', 'requester', 'skyObject'])->one();
 
         if ($job === null) {
             throw new NotFoundHttpException('A keresett oldal nem található');
@@ -232,7 +233,8 @@ class ScienceController extends Controller
             'image' => $image,
             'observation' => $observation,
             'solution' => PlateSolution::find()->where(['image_id' => $id])->with('hintSkyObject')->one(),
-            'jobs' => Job::find()->where(['image_id' => $id])->orderBy(['id' => SORT_DESC])->all(),
+            'jobs' => Job::find()->where(['image_id' => $id])->with('skyObject')->orderBy(['id' => SORT_DESC])->all(),
+            'analyses' => Analysis::find()->where(['image_id' => $id])->with('skyObject')->orderBy(['quality_score' => SORT_DESC])->all(),
             'preview' => Science::previewPaths([$id])[$id] ?? $image->path,
         ]);
     }

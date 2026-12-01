@@ -20,6 +20,8 @@ php yii news/moon [months] [since]    # add the moon phases ahead to Hírek (ide
 php yii news/rebuild [YYYY-MM-DD]     # rebuild the Hírek upload/comment items from the data (idempotent)
 php yii science/enqueue               # queue the plate solving of the deep sky images without a result (idempotent)
 php yii science/grant                 # (re)grant the rights of the science_worker DB role
+php yii science/galaxies [1]          # queue the galaxy measurements of the solved images without one (1: all again)
+php yii sky/position-angles           # set sky_objects.position_angle from OpenNGC (the full sky/import does it too)
 php yii starters                      # one-off: emails every user the launch announcement — do not run casually
 
 vendor/bin/codecept run               # all test suites
@@ -87,6 +89,15 @@ never stops an upload), a trigger NOTIFYs the worker at commit. Results in `scie
 original image, `hint_in_field` flags likely wrong identifications), heartbeat in `science.workers`, worker messages
 in `science.log`. Deploy: `science/deploy.sh` after `git pull && php yii migrate`. Setup, design and how to add a
 job kind: `README-tudomany.md`.
+
+**Felfedezések (research topics, `/felfedezesek`, admins only).** What the pipeline measures after the plate solving,
+compared across observers. The worker's jobs are a chain of steps (`science/worker/steps.py`: a solved plate solving
+queues one `galaxy_morphology` job per catalogued galaxy on the image, `science.galaxy_targets()`); results are generic:
+`science.analyses` (per module, image, object: status, quality score, flags, viewer layers) and `science.measurements`
+(key, value, error), the keys are defined in `components/discoveries/galaxy/Measures` (label, unit, category,
+reliability level). Topics are `Topic` subclasses in `Discoveries::TOPICS` with their own controller
+(`GalaxyMorphologyController`). Shape is measured on the isophote of the catalog ellipse's area, because the images
+are stretched JPEGs of different depth. Decisions, method, phases: `README-felfedezesek.md`.
 
 **Feature flags.** `components/Features::isEnabled()` reads `params['features']` (`config/params.php`). The observing plans ("Észlelési tervek") are built but switched off there; see `README-eszlelesi-tervek.md`.
 

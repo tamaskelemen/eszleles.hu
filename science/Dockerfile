@@ -6,6 +6,7 @@ RUN apt-get update \
     && apt-get install -y --no-install-recommends \
         astrometry.net \
         python3 python3-numpy python3-astropy python3-pil python3-psycopg2 \
+        python3-scipy python3-skimage python3-photutils \
         tini \
     && rm -rf /var/lib/apt/lists/* \
     && dpkg-query -W -f='${Version}' astrometry.net > /solver-version

@@ -12,6 +12,7 @@ use app\assets\FontAwesomeAsset;
 use app\models\Observe;
 use app\components\Astro;
 use app\components\Features;
+use app\components\discoveries\Discoveries;
 use app\components\recommender\Context;
 
 FontAwesomeAsset::register($this);
@@ -134,6 +135,12 @@ $sunTimes = [
                 <li class="nav-item <?= in_array($route, ['program/index', 'program/view', 'plan/view', 'plan/create', 'plan/update']) ? 'active' : '' ?>">
                     <a class="nav-link" href="<?= Url::toRoute('/program/index')?>">Észlelőprogram</a>
                 </li>
+
+                <?php if (Discoveries::isVisible()) { ?>
+                    <li class="nav-item <?= in_array(Yii::$app->controller->id, ['discovery', 'galaxy-morphology']) ? 'active' : '' ?>">
+                        <a class="nav-link" href="<?= Url::toRoute('/discovery/index')?>">Felfedezések <span class="nav-beta">Admin</span></a>
+                    </li>
+                <?php } ?>
             </ul>
 
             <ul class="navbar-nav navbar-actions">

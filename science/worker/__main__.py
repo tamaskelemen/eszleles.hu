@@ -16,7 +16,8 @@ import psycopg2
 
 from . import config
 from .db import Db, Job
-from .platesolve import Interrupted, solve, solver_version
+from .platesolve import Interrupted, solver_version
+from .steps import STEPS, Context, PlateSolve, follow_ups
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s", stream=sys.stdout)
 log = logging.getLogger("science")
@@ -42,6 +43,7 @@ class Runner:
     def __init__(self, db: Db):
         self.db = db
         self.solver_version = solver_version()
+        PlateSolve.solver_version = self.solver_version
         self.last_beat = 0.0
 
     def beat(self, state="busy", job_id=None, force=False):
@@ -70,7 +72,8 @@ class Runner:
         self.db.log("info", "stopped")
 
     def process(self, job: Job):
-        log.info("job %s: %s of image %s (attempt %s)", job.id, job.kind, job.image_id, job.attempts)
+        log.info("job %s: %s of image %s%s (attempt %s)", job.id, job.kind, job.image_id,
+                 f", object {job.sky_object_id}" if job.sky_object_id else "", job.attempts)
         self.beat("busy", job.id, force=True)
         started = time.monotonic()
         lines = []
@@ -79,12 +82,18 @@ class Runner:
             return int((time.monotonic() - started) * 1000)
 
         try:
-            if job.kind == "plate_solve":
-                result = self.plate_solve(job, lines)
-            else:
+            step = STEPS.get(job.kind)
+            if step is None:
                 raise ValueError(f"unknown kind of job: {job.kind}")
 
-            self.db.finish(job, result, self.text(lines), duration())
+            context = Context(db=self.db, beat=lambda: self.beat("busy", job.id), stopping=lambda: stopping,
+                              image_file=image_file, lines=lines)
+            result = step.run(context, job)
+            jobs = follow_ups(self.db, job, result)
+            if jobs:
+                lines.append("queued: " + ", ".join(f"{kind}{f' (object {o})' if o else ''}" for kind, o in jobs))
+
+            self.db.finish(job, result, self.text(lines), duration(), jobs)
             log.info("job %s: %s in %.1fs", job.id, result, duration() / 1000)
         except Interrupted:
             self.db.requeue(job, self.text(lines))
@@ -94,27 +103,6 @@ class Runner:
             # the connection may be gone: then the job is put back by recover() after the reconnect
             retry = self.db.fail(job, f"{type(e).__name__}: {e}", self.text(lines), duration())
             log.warning("job %s failed%s: %s", job.id, ", tried again later" if retry else "", e)
-
-    def plate_solve(self, job: Job, lines) -> str:
-        image = self.db.image(job.image_id) if job.image_id else None
-
-        if image is None:
-            lines.append("the image is not in the database any more")
-            return "skipped"
-        if image.observation_deleted:
-            lines.append(f"observation {image.observe_id} is deleted")
-            return "skipped"
-
-        hint = self.db.hint(image.observe_id)
-        lines.append(f"observation {image.observe_id} ({image.type}), identified object: "
-                     + (f"{hint.name} ({hint.ra:.4f} {hint.dec:+.4f})" if hint else "none"))
-
-        started = time.monotonic()
-        # solve() writes its output into `lines`, so it is kept also when it is interrupted or crashes
-        outcome = solve(image_file(image.path), hint, lambda: self.beat("busy", job.id), lambda: stopping, lines)
-        self.db.save_plate_solution(job, outcome, self.solver_version, int((time.monotonic() - started) * 1000))
-
-        return outcome.status
 
     @staticmethod
     def text(lines) -> str:

@@ -3,6 +3,7 @@
 namespace app\models\science;
 
 use app\models\Image;
+use app\models\SkyObject;
 use app\models\User;
 use yii\db\ActiveRecord;
 
@@ -13,6 +14,7 @@ use yii\db\ActiveRecord;
  * @property int $id
  * @property string $kind
  * @property int|null $image_id
+ * @property int|null $sky_object_id the object of the image the job is about (a galaxy measurement)
  * @property string $status
  * @property int $priority smaller is sooner
  * @property string $reason
@@ -32,10 +34,13 @@ use yii\db\ActiveRecord;
  * @property Image|null $image
  * @property User|null $requester
  * @property PlateSolution|null $plateSolution
+ * @property SkyObject|null $skyObject
  */
 class Job extends ActiveRecord
 {
     const KIND_PLATE_SOLVE = 'plate_solve';
+    /** one galaxy of a solved image, queued by the worker after the plate solving, see README-felfedezesek.md */
+    const KIND_GALAXY_MORPHOLOGY = 'galaxy_morphology';
 
     const STATUS_QUEUED = 'queued';
     const STATUS_RUNNING = 'running';
@@ -65,7 +70,7 @@ class Job extends ActiveRecord
     {
         return [
             [['kind', 'reason'], 'required'],
-            [['image_id', 'priority', 'requested_by'], 'integer'],
+            [['image_id', 'sky_object_id', 'priority', 'requested_by'], 'integer'],
         ];
     }
 
@@ -73,6 +78,7 @@ class Job extends ActiveRecord
     {
         return [
             self::KIND_PLATE_SOLVE => 'Plate solving',
+            self::KIND_GALAXY_MORPHOLOGY => 'Galaxismorfológia',
         ];
     }
 
@@ -134,6 +140,11 @@ class Job extends ActiveRecord
     public function getPlateSolution()
     {
         return $this->hasOne(PlateSolution::class, ['image_id' => 'image_id']);
+    }
+
+    public function getSkyObject()
+    {
+        return $this->hasOne(SkyObject::class, ['id' => 'sky_object_id']);
     }
 
     public function canBeCancelled(): bool

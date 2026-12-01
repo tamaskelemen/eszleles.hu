@@ -5279,3 +5279,57 @@ a.news-filters__link:focus {
 .notification__like {
     color: var(--lamp);
 }
+
+/* Felfedezések (README-felfedezesek.md) */
+.discoveries-topic { color: inherit; transition: box-shadow .15s; }
+.discoveries-topic:hover { color: inherit; text-decoration: none; box-shadow: 0 .25rem 1rem rgba(0, 0, 0, .15); }
+.discoveries-topic--soon { border-style: dashed; }
+.galaxy-card { color: inherit; overflow: hidden; }
+.galaxy-card:hover { color: inherit; text-decoration: none; box-shadow: 0 .25rem 1rem rgba(0, 0, 0, .15); }
+.galaxy-card__image { aspect-ratio: 4 / 3; object-fit: cover; background: #111; }
+
+.gm-page { max-width: 1600px; }
+.gm-viewer { background: #0b0d12; border-radius: 6px; overflow: hidden; }
+.gm-viewer__toolbar { display: flex; align-items: center; justify-content: space-between; gap: .5rem; padding: .5rem; flex-wrap: wrap; }
+.gm-viewer__hint { color: #8a93a6; font-size: .8rem; }
+.gm-viewer__stage { position: relative; height: min(70vh, 720px); min-height: 320px; }
+.gm-viewer__svg { display: block; width: 100%; height: 100%; cursor: grab; touch-action: none; }
+.gm-viewer__svg.is-dragging { cursor: grabbing; }
+.gm-viewer__layers { display: flex; flex-wrap: wrap; gap: .25rem 1rem; padding: .5rem .75rem; color: #d5d9e2; font-size: .85rem; }
+.gm-viewer__layer { margin: 0; cursor: pointer; }
+.gm-viewer__layer::before { content: ""; display: inline-block; width: .7rem; height: .7rem; border-radius: 2px; margin-right: .3rem; vertical-align: -1px; background: var(--swatch, transparent); }
+.gm-viewer__layer--mask { --swatch: #4fc3f7; }
+.gm-viewer__layer--contours { --swatch: #9575cd; }
+.gm-viewer__layer--ellipse { --swatch: #ff5252; }
+.gm-viewer__layer--center { --swatch: #ffffff; }
+.gm-viewer__layer--catalog { --swatch: #ffd740; }
+.gm-viewer__layer--stars { --swatch: #69f0ae; }
+.gm-viewer__layer--sources { --swatch: #ff9100; }
+.gm-viewer__layer--neighbors { --swatch: #f06292; }
+
+.gm-layer * { vector-effect: non-scaling-stroke; fill: none; }
+.gm-layer--mask path { fill: rgba(79, 195, 247, .18); stroke: #4fc3f7; stroke-width: 2; }
+.gm-layer--contours path { stroke: #9575cd; stroke-width: 1; opacity: .85; }
+.gm-layer--ellipse ellipse { stroke: #ff5252; stroke-width: 2; }
+.gm-layer--ellipse .gm-axis-major { stroke: #ff5252; stroke-width: 2; }
+.gm-layer--ellipse .gm-axis-minor { stroke: #ff5252; stroke-width: 1.5; stroke-dasharray: 6 4; }
+.gm-layer--center line { stroke: #fff; stroke-width: 2; }
+.gm-layer--catalog path { stroke: #ffd740; stroke-width: 1.5; stroke-dasharray: 8 5; }
+.gm-layer--catalog circle { fill: #ffd740; }
+.gm-layer--stars circle { stroke: #69f0ae; stroke-width: 1.5; }
+.gm-layer--sources circle { fill: #ff9100; }
+.gm-layer--neighbors circle { stroke: #f06292; stroke-width: 2; }
+.gm-layer--neighbors text { fill: #f06292; font-family: inherit; }
+
+.gm-score { font-size: 1rem; vertical-align: middle; }
+.gm-flags { list-style: none; padding: 0; margin: .5rem 0; font-size: .85rem; }
+.gm-flags li { margin-bottom: .2rem; }
+.gm-tabs .nav-link { padding: .4rem .6rem; font-size: .85rem; }
+.gm-tab-content { border: 1px solid #dee2e6; border-top: 0; }
+.gm-measures { margin: 0; font-size: .875rem; }
+.gm-measures th { font-weight: 500; cursor: help; }
+.gm-measures thead th { cursor: default; font-weight: 600; border-top: 0; }
+.gm-level { font-size: .65rem; vertical-align: 1px; }
+.gm-compare { font-size: .85rem; }
+.gm-compare tbody tr { cursor: pointer; }
+.gm-compare th { font-weight: 600; white-space: nowrap; }

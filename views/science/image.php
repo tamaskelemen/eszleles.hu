@@ -12,6 +12,7 @@ use yii\helpers\Json;
 /* @var $observation Observe|null */
 /* @var $solution PlateSolution|null */
 /* @var $jobs Job[] */
+/* @var $analyses \app\models\science\Analysis[] */
 /* @var $preview string */
 
 $this->title = 'Tudomány – kép #' . $image->id;
@@ -130,6 +131,20 @@ if ($solution && $solution->isSolved()) {
                 <pre class="science-output"><?= Html::encode($solution->wcs) ?></pre>
             </details>
         <?php } ?>
+    <?php } ?>
+
+    <?php if ($analyses) { ?>
+        <h3 class="h5">Galaxisok a képen</h3>
+        <ul>
+            <?php foreach ($analyses as $analysis) { /* @var $analysis \app\models\science\Analysis */ ?>
+                <li>
+                    <?= Html::a(Html::encode($analysis->skyObject->name), ['/galaxy-morphology/view', 'id' => $analysis->sky_object_id, 'kep' => $analysis->id]) ?>:
+                    <?= $analysis->isMeasured()
+                        ? 'mérve, ' . round($analysis->quality_score) . ' pont'
+                        : Html::encode('sikertelen: ' . $analysis->message) ?>
+                </li>
+            <?php } ?>
+        </ul>
     <?php } ?>
 
     <h3 class="h5">Feladatai</h3>

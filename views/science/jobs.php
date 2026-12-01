@@ -55,7 +55,10 @@ $filter = function (string $param, array $labels, $current) use ($status, $reaso
             <tbody>
             <?php foreach ($dataProvider->getModels() as $job) { /* @var $job Job */ ?>
                 <tr>
-                    <td><?= Html::a('#' . $job->id, ['/science/job', 'id' => $job->id]) ?></td>
+                    <td>
+                        <?= Html::a('#' . $job->id, ['/science/job', 'id' => $job->id]) ?>
+                        <small class="d-block text-muted text-nowrap"><?= Html::encode($job->getKindLabel()) ?><?= $job->skyObject ? ': ' . Html::encode($job->skyObject->name) : '' ?></small>
+                    </td>
                     <td><?= $this->render('_image', ['imageId' => $job->image_id, 'previews' => $previews, 'observations' => $observations]) ?></td>
                     <td>
                         <?= $this->render('_status', ['job' => $job]) ?>

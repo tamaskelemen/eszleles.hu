@@ -113,6 +113,23 @@ class SkyController extends Controller
     }
 
     /**
+     * Sets only the position angles of the OpenNGC objects (the full import does it too), e.g. after the migration
+     * that added the column. It can be run again any time.
+     */
+    public function actionPositionAngles()
+    {
+        $count = 0;
+
+        foreach ($this->readCatalog() as $name => $row) {
+            $count += SkyObject::updateAll(['position_angle' => self::parseNumber($row['PosAng'])], ['name' => $name]);
+        }
+
+        $this->stdout("$count objects updated.\n");
+
+        return ExitCode::OK;
+    }
+
+    /**
      * Finds the objects by the titles of the deep sky observations. Without --save it only writes a report of them.
      * What the uploaders and the admins have decided does not change.
      */
@@ -252,6 +269,7 @@ class SkyController extends Controller
                 'ra' => 15 * self::parseSexagesimal($row['RA']),
                 'dec' => self::parseSexagesimal($row['Dec']),
                 'size' => self::parseNumber($row['MajAx']),
+                'position_angle' => self::parseNumber($row['PosAng']),
             ] + self::brightnessColumns(
                 // the V magnitude is closer to what the eye sees
                 self::parseNumber($row['V-Mag']) ?? self::parseNumber($row['B-Mag']),

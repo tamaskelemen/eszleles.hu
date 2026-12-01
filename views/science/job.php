@@ -25,7 +25,11 @@ $time = function ($value) use ($f) {
                 <button class="btn btn-sm btn-outline-danger" type="submit">Törlés a sorból</button>
                 <?= Html::endForm() ?>
             <?php } ?>
-            <?php if ($job->image_id) { ?>
+            <?php if ($job->image_id && $job->kind === Job::KIND_GALAXY_MORPHOLOGY && $job->sky_object_id) { ?>
+                <?= Html::beginForm(['/galaxy-morphology/remeasure', 'id' => $job->sky_object_id, 'kep' => $job->image_id], 'post') ?>
+                <button class="btn btn-sm btn-outline-primary" type="submit">Újramérés</button>
+                <?= Html::endForm() ?>
+            <?php } elseif ($job->image_id) { ?>
                 <?= Html::beginForm(['/science/rerun', 'id' => $job->image_id], 'post') ?>
                 <button class="btn btn-sm btn-outline-primary" type="submit">Kép újrafuttatása</button>
                 <?= Html::endForm() ?>
@@ -45,6 +49,14 @@ $time = function ($value) use ($f) {
                 <?php } ?>
             <?php } else { ?>–<?php } ?>
         </dd>
+        <?php if ($job->skyObject) { ?>
+            <dt class="col-sm-3">Objektum</dt>
+            <dd class="col-sm-9">
+                <?= $job->kind === Job::KIND_GALAXY_MORPHOLOGY
+                    ? Html::a(Html::encode($job->skyObject->name), ['/galaxy-morphology/view', 'id' => $job->sky_object_id])
+                    : Html::encode($job->skyObject->name) ?>
+            </dd>
+        <?php } ?>
         <dt class="col-sm-3">Ok</dt>
         <dd class="col-sm-9">
             <?= Html::encode($job->getReasonLabel()) ?>

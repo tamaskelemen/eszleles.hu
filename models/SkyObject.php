@@ -21,6 +21,7 @@ use yii\helpers\Url;
  * @property double $dec declination in degrees (J2000)
  * @property double|null $size major axis in arc minutes
  * @property double|null $min_axis minor axis in arc minutes
+ * @property double|null $position_angle of the major axis, degrees east of north (OpenNGC)
  * @property double|null $magnitude visual (or blue, if that is the only one) magnitude
  * @property double|null $surface_brightness mag/arcsec², from the catalog or estimated by estimateSurfaceBrightness()
  * @property string[] $catalogs prefixes of the designations, e.g. ["M", "NGC"]
