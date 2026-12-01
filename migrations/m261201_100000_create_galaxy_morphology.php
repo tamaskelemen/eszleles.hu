@@ -4,7 +4,7 @@ use app\components\science\Science;
 use yii\db\Migration;
 
 /**
- * Felfedezések, galaxy morphology, phase 1 (README-felfedezesek.md):
+ * Műhely, galaxy morphology, phase 1 (README-muhely.md):
  *
  * - `sky_objects.position_angle`: of the major axis, east of north, from OpenNGC (`php yii sky/position-angles`).
  * - `science.jobs.sky_object_id`: the object a job is about (a galaxy measurement is per image and galaxy); at most

@@ -5,7 +5,7 @@ namespace app\components\discoveries;
 use yii\web\NotFoundHttpException;
 
 /**
- * For the controllers of Felfedezések: while it is for admins only, the others get a 404 (as on /admin/tudomany).
+ * For the controllers of Műhely: while it is for admins only, the others get a 404 (as on /admin/tudomany).
  */
 trait AdminOnly
 {

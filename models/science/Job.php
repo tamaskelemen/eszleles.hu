@@ -39,7 +39,7 @@ use yii\db\ActiveRecord;
 class Job extends ActiveRecord
 {
     const KIND_PLATE_SOLVE = 'plate_solve';
-    /** one galaxy of a solved image, queued by the worker after the plate solving, see README-felfedezesek.md */
+    /** one galaxy of a solved image, queued by the worker after the plate solving, see README-muhely.md */
     const KIND_GALAXY_MORPHOLOGY = 'galaxy_morphology';
 
     const STATUS_QUEUED = 'queued';

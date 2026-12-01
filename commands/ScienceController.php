@@ -35,7 +35,7 @@ class ScienceController extends Controller
     }
 
     /**
-     * Queues the galaxy measurements (Felfedezések, README-felfedezesek.md) of the solved images that have none yet.
+     * Queues the galaxy measurements (Műhely, README-muhely.md) of the solved images that have none yet.
      * The worker queues them by itself after every new plate solving; this is for the images solved before.
      * @param int $all 1: all of them again, e.g. after a new version of the measuring
      */

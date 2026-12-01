@@ -155,7 +155,7 @@ $sunTimes = [
 
                 <?php if (Discoveries::isVisible()) { ?>
                     <li class="nav-item <?= in_array(Yii::$app->controller->id, ['discovery', 'galaxy-morphology']) ? 'active' : '' ?>">
-                        <a class="nav-link" href="<?= Url::toRoute('/discovery/index')?>">Felfedezések <span class="nav-beta">Admin</span></a>
+                        <a class="nav-link" href="<?= Url::toRoute('/discovery/index')?>">Műhely <span class="nav-beta">Admin</span></a>
                     </li>
                 <?php } ?>
             </ul>

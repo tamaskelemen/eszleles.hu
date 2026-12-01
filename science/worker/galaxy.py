@@ -1,4 +1,4 @@
-"""Galaxy morphology of one image, phase 1 (README-felfedezesek.md): where the galaxy is, how elongated it is, which
+"""Galaxy morphology of one image, phase 1 (README-muhely.md): where the galaxy is, how elongated it is, which
 way it points, how far the image reaches into its outskirts, and how good the image is for measuring it.
 
 The images are stretched, processed JPEGs/PNGs: the brightness is not linear and the depth is different on every

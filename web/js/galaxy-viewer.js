@@ -1,5 +1,5 @@
 /**
- * The image viewer of Felfedezések / Galaxismorfológia (views/galaxy-morphology/_viewer.php): the image with the
+ * The image viewer of Műhely / Galaxismorfológia (views/galaxy-morphology/_viewer.php): the image with the
  * layers of the measurement drawn as SVG from the overlays of the worker (science/worker/galaxy.py). Coordinates are
  * the pixels of the original image, its top left corner is 0, 0. Wheel zooms, dragging moves.
  */

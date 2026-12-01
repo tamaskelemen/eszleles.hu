@@ -23,7 +23,7 @@ use yii\helpers\Url;
 
 $title = ($object->messier ? "M {$object->messier} · " : '') . $object->name;
 $this->title = $title . ' – Galaxismorfológia';
-$this->params['breadcrumbs'][] = ['label' => 'Felfedezések', 'url' => ['/discovery/index']];
+$this->params['breadcrumbs'][] = ['label' => 'Műhely', 'url' => ['/discovery/index']];
 $this->params['breadcrumbs'][] = ['label' => 'Galaxismorfológia', 'url' => ['/galaxy-morphology/index']];
 $this->params['breadcrumbs'][] = $title;
 

@@ -17,8 +17,8 @@ use yii\widgets\LinkPager;
 $topic = new GalaxyMorphology();
 $rows = $dataProvider->getModels();
 $pagination = $dataProvider->getPagination();
-$this->title = $topic->getTitle() . ' – Felfedezések';
-$this->params['breadcrumbs'][] = ['label' => 'Felfedezések', 'url' => ['/discovery/index']];
+$this->title = $topic->getTitle() . ' – Műhely';
+$this->params['breadcrumbs'][] = ['label' => 'Műhely', 'url' => ['/discovery/index']];
 $this->params['breadcrumbs'][] = $topic->getTitle();
 ?>
 <div class="container discoveries pt-2 pb-5">

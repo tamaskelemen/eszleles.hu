@@ -6,7 +6,7 @@ use app\components\discoveries\Discoveries;
 use yii\web\Controller;
 
 /**
- * Felfedezések (`/felfedezesek`): the list of the research topics, see README-felfedezesek.md. Every topic has its
+ * Műhely (`/muhely`): the list of the research topics, see README-muhely.md. Every topic has its
  * own controller (e.g. GalaxyMorphologyController).
  */
 class DiscoveryController extends Controller

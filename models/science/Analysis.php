@@ -8,7 +8,7 @@ use yii\db\ActiveRecord;
 
 /**
  * The latest result of a measuring step of the pipeline for one object of one image (`science.analyses`), written by
- * the Python worker, see README-felfedezesek.md. The numbers are in `science.measurements`.
+ * the Python worker, see README-muhely.md. The numbers are in `science.measurements`.
  *
  * @property int $id
  * @property string $module e.g. galaxy_morphology

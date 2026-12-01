@@ -90,14 +90,14 @@ original image, `hint_in_field` flags likely wrong identifications), heartbeat i
 in `science.log`. Deploy: `science/deploy.sh` after `git pull && php yii migrate`. Setup, design and how to add a
 job kind: `README-tudomany.md`.
 
-**Felfedezések (research topics, `/felfedezesek`, admins only).** What the pipeline measures after the plate solving,
+**Műhely (research topics, `/muhely`, admins only).** What the pipeline measures after the plate solving,
 compared across observers. The worker's jobs are a chain of steps (`science/worker/steps.py`: a solved plate solving
 queues one `galaxy_morphology` job per catalogued galaxy on the image, `science.galaxy_targets()`); results are generic:
 `science.analyses` (per module, image, object: status, quality score, flags, viewer layers) and `science.measurements`
 (key, value, error), the keys are defined in `components/discoveries/galaxy/Measures` (label, unit, category,
 reliability level). Topics are `Topic` subclasses in `Discoveries::TOPICS` with their own controller
 (`GalaxyMorphologyController`). Shape is measured on the isophote of the catalog ellipse's area, because the images
-are stretched JPEGs of different depth. Decisions, method, phases: `README-felfedezesek.md`.
+are stretched JPEGs of different depth. Decisions, method, phases: `README-muhely.md`.
 
 **Knowledge base ("Tudástár", `/tudastar`).** Articles in categories, written in the browser by moderators and admins
 (`KnowledgeArticle::canEdit()`; only admins delete: soft delete, `canDelete()`). `KnowledgeController`, views in

@@ -1,4 +1,4 @@
-"""The steps of the pipeline (README-tudomany.md, README-felfedezesek.md): every kind of job is a Step.
+"""The steps of the pipeline (README-tudomany.md, README-muhely.md): every kind of job is a Step.
 
 A step may follow another one: when a job of `after` is done with a result in `needs`, the jobs of the step are
 queued for the same image in the same transaction, one per object `targets()` gives (or one without an object). So

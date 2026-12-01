@@ -1,7 +1,7 @@
-# Felfedezések – research topics on the plate-solved images
+# Műhely – research topics on the plate-solved images
 
 What the citizen science pipeline (README-tudomany.md) measures in the images, one topic at a time, compared across
-the images of different observers. **Admins only** for now: the "Felfedezések" item of the navbar, `/felfedezesek`
+the images of different observers. **Admins only** for now: the "Műhely" item of the navbar, `/muhely`
 (`Discoveries::isVisible()`; everyone else gets a 404).
 
 The first topic is **galaxy morphology**. Transients (novae, supernovae), photometry and others come later as more
@@ -80,9 +80,9 @@ docker compose exec science python3 -m worker.try_galaxy <image id> ["NGC 5194" 
 
 ### The pages (`GalaxyMorphologyController`, `views/galaxy-morphology/`)
 
-- `/felfedezesek/galaxismorfologia`: the measured galaxies, the most images first, each with its best image.
+- `/muhely/galaxismorfologia`: the measured galaxies, the most images first, each with its best image.
   "Hiányzó mérések sorba" queues the solved images that have no measurement yet.
-- `/felfedezesek/galaxismorfologia/<sky object id>`: the best image (or `?kep=<analysis id>`) in the **layer viewer**
+- `/muhely/galaxismorfologia/<sky object id>`: the best image (or `?kep=<analysis id>`) in the **layer viewer**
   (`web/js/galaxy-viewer.js`, SVG over the image in the original's pixels, wheel to zoom and drag to move). Layers:
   galaxy mask, isophotes, ellipse and axes, center, catalog ellipse, measured stars, detected sources, separated
   neighbors. Next to it are the measures of the image in the three categories (intrinsic morphology, photometric
@@ -116,4 +116,4 @@ instead). The 2σ extent of a very deep image picks up background structure (IFN
    `science.analyses`/`measurements` with its own `module`.
 2. A `Job::KIND_*` constant with its label.
 3. A `Topic` subclass listed in `Discoveries::TOPICS`, with its controller (using the `AdminOnly` trait), views and
-   routes under `felfedezesek/…`.
+   routes under `muhely/…`.

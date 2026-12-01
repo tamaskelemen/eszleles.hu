@@ -7,8 +7,8 @@ use app\models\User;
 use Yii;
 
 /**
- * Felfedezések (`/felfedezesek`): what the citizen science pipeline finds in the images, one page per research topic.
- * Admins only for now. See README-felfedezesek.md.
+ * Műhely (`/muhely`): what the citizen science pipeline finds in the images, one page per research topic.
+ * Admins only for now. See README-muhely.md.
  */
 class Discoveries
 {
@@ -25,7 +25,7 @@ class Discoveries
         }, self::TOPICS);
     }
 
-    /** whether the visitor can see Felfedezések */
+    /** whether the visitor can see Műhely */
     public static function isVisible(): bool
     {
         /** @var User|null $user */

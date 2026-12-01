@@ -21,8 +21,8 @@ use yii\web\Controller;
 use yii\web\NotFoundHttpException;
 
 /**
- * Felfedezések / Galaxismorfológia (`/felfedezesek/galaxismorfologia`): the measured galaxies, and a page per galaxy
- * with its best image, the layers of the measurement and the comparison of its images. See README-felfedezesek.md.
+ * Műhely / Galaxismorfológia (`/muhely/galaxismorfologia`): the measured galaxies, and a page per galaxy
+ * with its best image, the layers of the measurement and the comparison of its images. See README-muhely.md.
  */
 class GalaxyMorphologyController extends Controller
 {

@@ -3,7 +3,7 @@
 namespace app\components\discoveries;
 
 /**
- * A research topic of Felfedezések (README-felfedezesek.md): galaxy morphology now, transients and photometry later.
+ * A research topic of Műhely (README-muhely.md): galaxy morphology now, transients and photometry later.
  * A topic is this class (listed in Discoveries::TOPICS), its own controller and views, and its measuring step in the
  * worker (`science/worker/steps.py`).
  */
