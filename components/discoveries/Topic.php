@@ -24,6 +24,12 @@ abstract class Topic
         return 'fa-flask';
     }
 
+    /** @return string|null the picture on top of its card on the list of topics (path under web/) */
+    public function getImage(): ?string
+    {
+        return null;
+    }
+
     /** @return string|null a short line with numbers, e.g. "12 galaxis, 48 kép" */
     public function getSummary(): ?string
     {

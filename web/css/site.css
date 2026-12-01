@@ -5333,6 +5333,7 @@ a.news-filters__link:focus {
 .discoveries-topic { color: inherit; transition: box-shadow .15s; }
 .discoveries-topic:hover { color: inherit; text-decoration: none; box-shadow: 0 .25rem 1rem rgba(0, 0, 0, .15); }
 .discoveries-topic--soon { border-style: dashed; }
+.discoveries-topic__image { aspect-ratio: 16 / 10; object-fit: cover; background: #000; }
 .galaxy-card { color: inherit; overflow: hidden; }
 .galaxy-card:hover { color: inherit; text-decoration: none; box-shadow: 0 .25rem 1rem rgba(0, 0, 0, .15); }
 .galaxy-card__image { aspect-ratio: 4 / 3; object-fit: cover; background: #111; }

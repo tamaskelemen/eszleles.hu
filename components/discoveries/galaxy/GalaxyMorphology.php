@@ -33,6 +33,12 @@ class GalaxyMorphology extends Topic
         return 'fa-circle-o-notch';
     }
 
+    public function getImage(): ?string
+    {
+        // M 51 with the layers of its measurement
+        return '/pictures/discoveries/galaxy-morphology.jpg';
+    }
+
     public function getSummary(): ?string
     {
         $row = (new Query())

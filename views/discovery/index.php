@@ -22,8 +22,11 @@ $this->params['breadcrumbs'][] = $this->title;
         <?php foreach ($topics as $topic) { ?>
             <div class="col-md-6 col-lg-4 mb-4">
                 <a class="card discoveries-topic h-100" href="<?= Url::to($topic->getUrl()) ?>">
+                    <?php if ($topic->getImage()) { ?>
+                        <img class="card-img-top discoveries-topic__image" src="<?= Html::encode($topic->getImage()) ?>" alt="" loading="lazy">
+                    <?php } ?>
                     <div class="card-body">
-                        <h2 class="h4 card-title"><i class="fa <?= $topic->getIcon() ?>" aria-hidden="true"></i> <?= Html::encode($topic->getTitle()) ?></h2>
+                        <h2 class="h4 card-title"><?php if (!$topic->getImage()) { ?><i class="fa <?= $topic->getIcon() ?>" aria-hidden="true"></i> <?php } ?><?= Html::encode($topic->getTitle()) ?></h2>
                         <p class="card-text"><?= Html::encode($topic->getDescription()) ?></p>
                         <?php if ($topic->getSummary()) { ?>
                             <p class="card-text text-muted small mb-0"><?= Html::encode($topic->getSummary()) ?></p>
