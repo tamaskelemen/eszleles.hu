@@ -32,7 +32,7 @@ $row = function (VariableMeasurement $m) use ($decimal, $flagLabels) {
         array_diff($m->flags ?: [], ['time_estimated']));
     ob_start(); ?>
     <tr class="<?= $m->isDoubtful() ? 'is-doubtful' : '' ?>">
-        <td><?= Html::a(Html::encode($m->star->name), $m->star->getVsxUrl(), ['target' => '_blank', 'rel' => 'noopener']) ?></td>
+        <td><?= Html::a(Html::encode($m->star->name), $m->star->getUrl()) ?> <?= Html::a('<i class="fa fa-external-link" aria-hidden="true"></i>', $m->star->getVsxUrl(), ['class' => 'small text-muted', 'title' => 'VSX', 'target' => '_blank', 'rel' => 'noopener']) ?></td>
         <td><?= Html::encode($m->star->var_type ?? '') ?></td>
         <td class="text-right text-nowrap"><strong><?= Html::encode($m->getValueLabel()) ?></strong></td>
         <td class="text-right"><?= $m->snr !== null && $m->snr > 0 ? $decimal($m->snr, 0) : '' ?></td>
@@ -105,7 +105,7 @@ $row = function (VariableMeasurement $m) use ($decimal, $flagLabels) {
                 <table class="table table-sm fits-phot__table">
                     <thead>
                     <tr>
-                        <th>Csillag (VSX)</th>
+                        <th>Csillag</th>
                         <th>Típus</th>
                         <th class="text-right"><?= Html::encode($file->phot_band) ?></th>
                         <th class="text-right">S/N</th>

@@ -90,6 +90,7 @@ return [
     'muhely/valtozocsillagok/feltoltes/<id:\d+>/allapot' => '/variable-star/status',
     'POST muhely/valtozocsillagok/feltoltes/<id:\d+>/torles' => '/variable-star/delete',
     'muhely/valtozocsillagok/elonezet/<id:\d+>' => '/variable-star/preview',
+    'muhely/valtozocsillagok/csillag/<id:\d+>' => '/variable-star/star',
     'admin/tudomany' => '/science/index',
     'admin/tudomany/feladatok' => '/science/jobs',
     'admin/tudomany/feladat/<id:\d+>' => '/science/job',

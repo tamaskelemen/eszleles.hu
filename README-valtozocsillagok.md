@@ -3,7 +3,8 @@
 The second feature of Műhely (README-muhely.md). An admin uploads FITS files, and everything else is automatic: plate
 solving, a linearity check, and the brightness of **every known variable star in the field**, measured against Gaia
 comparison stars. The results build light curves across uploads. Status: **phase 2 built** (2026-12-02): upload,
-header, plate solving, linearity test, photometry of the VSX stars, preview, delete; the light curve page is phase 3.
+header, plate solving, linearity test, photometry of the VSX stars, preview, delete; **phase 3 built** (2026-12-02):
+the light curve page of each star.
 
 The pilot measurements behind it (AS Cyg on JPEGs, NGC 2392 on a FITS) are in `valtozo-egbolt-pilot-as-cyg.md`.
 
@@ -80,8 +81,8 @@ Details:
   (`Feltöltve → Plate solving → Linearitás → Fotometria → Kész`).
 - `/muhely/valtozocsillagok/feltoltes/<id>`: one upload: preview, the measured stars table, linearity, limiting
   magnitude, FWHM.
-- `/muhely/valtozocsillagok/<star>`: the light curve of a star from every upload, measured and estimated marked
-  apart, with the VSX period folding when there is one.
+- `/muhely/valtozocsillagok/csillag/<id>` (`science.variable_stars.id`): the light curve of a star from every upload,
+  measured and estimated marked apart, with the VSX period folding when there is one.
 
 ## Built (phase 1)
 
@@ -135,7 +136,7 @@ Details:
 1. ✅ Upload (chunked, 500 MB, admins), header reading and privacy filtering, plate solving with hints, preview,
    delete. Pages: list and upload page.
 2. ✅ Linearity check (+ Siril HISTORY inversion), photometry of the VSX variables, measurements table.
-3. Light curve page, folding, upper limits.
+3. ✅ Light curve page, folding, upper limits.
 4. Later: the JPEG archive (rank-based "becsült" values of the deep sky observations), AAVSO export, everyone can
    upload, then transients (SkyBoT/MPC, TNS).
 
@@ -178,6 +179,24 @@ Details:
 - Tested: ASIAIR IC 417 stack (72 × 30 s, ASI294MC, 0.22″/px): linear, slope 1.000 ± 0.006, scatter 0.07 mag, 57
   comparison stars, limit V 16.2, 72 of 105 VSX stars measured; the unflagged ones agree with the VSX V ranges within
   ~0.05–0.1 mag. Seestar S50 raw frame (M51, IRCUT, 10 s): linear, ~20 comparison stars, limit ~13.3.
+
+## Built (phase 3)
+
+- `/muhely/valtozocsillagok/csillag/<id>` (`VariableStarController::actionStar()`, `views/variable-star/star.php`): the
+  VSX data (type, range, period, epoch), the counts (values, upper limits, unmeasurable, nights, uploads), the measured
+  range per band, the light curve and every measurement (newest first, JD, value, band, S/N, comparison count, flags,
+  link to the upload). The star names of the list and of the upload page link here (VSX is the small icon beside).
+- The chart is SVG drawn on the server (no chart library on the site): `components/discoveries/variable/LightCurve`
+  computes the scales and ticks, `views/variable-star/_light-curve.php` draws them. Bright is up; colour by band
+  (`LightCurve::BAND_COLORS`); filled circle = measured, hollow = estimated, faded = doubtful
+  (`VariableMeasurement::DOUBTFUL`), ▽ with an arrow = upper limit; error bars; the VSX range as a dashed band when it
+  falls in the chart. The time axis picks its tick step from the span (minutes for a night, dates for months). Upper
+  limits more than 1 mag (`LIMIT_REACH`) fainter than the faintest value are drawn on the bottom edge (their title
+  says so). Measurements without a value (saturated, too uncertain) are only in the table. Hovering a point shows its
+  details (`<title>`), clicking opens its upload.
+- Folding: with a VSX period and at least two values; phase 0 is the VSX epoch, or the first measurement when VSX has
+  none (said under the chart); two cycles. The Idő / Fázis switch and the Felső határok / Kétes / Becsült checkboxes
+  are pure CSS (`:has()`), both charts are in the page.
 
 ## Phase 2: the method, from the pilots (2026-12-01/02)
 

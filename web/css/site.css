@@ -5560,3 +5560,38 @@ a.news-filters__link:focus {
 .fits-phot__table { font-size: .875rem; }
 .fits-phot__table tr.is-doubtful td { color: var(--muted); }
 .fits-phot__hidden td { color: var(--muted); }
+
+/* Műhely / Változócsillagok: the light curve of a star (views/variable-star/star.php, _light-curve.php) */
+.light-curve-box { max-width: 960px; }
+.light-curve-box__controls { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem 0; margin-bottom: .5rem; }
+.light-curve-box__controls input[type="checkbox"] { vertical-align: -1px; }
+.light-curve-box__radio { position: absolute; opacity: 0; pointer-events: none; }
+.light-curve-box__radio:checked + label { background: var(--field-raised); color: var(--text); border-color: var(--line-strong); }
+.light-curve-box__radio:focus-visible + label { outline: 2px solid var(--lamp); }
+.light-curve-box__phase,
+.light-curve-box__phase-note { display: none; }
+.light-curve-box:has(#lc-axis-phase:checked) .light-curve-box__phase { display: block; }
+.light-curve-box:has(#lc-axis-phase:checked) .light-curve-box__phase-note { display: inline; }
+.light-curve-box:has(#lc-axis-phase:checked) .light-curve-box__time { display: none; }
+.light-curve-box:has(#lc-limits:not(:checked)) .light-curve__point.is-limit,
+.light-curve-box:has(#lc-doubtful:not(:checked)) .light-curve__point.is-doubtful,
+.light-curve-box:has(#lc-estimated:not(:checked)) .light-curve__point.is-estimated { display: none; }
+.light-curve-box__legend { margin-top: .35rem; }
+.light-curve-box__key { margin-left: .5rem; }
+.light-curve-box__faded { opacity: .45; }
+.light-curve-box__range { display: inline-block; width: 1.4rem; height: .7rem; vertical-align: -1px; background: rgba(255, 255, 255, .07); border-top: 1px dashed var(--line-strong); border-bottom: 1px dashed var(--line-strong); }
+.light-curve { display: block; width: 100%; height: auto; background: var(--sky-deep); border: 1px solid var(--line); border-radius: var(--radius); }
+.light-curve__grid line { stroke: var(--line); stroke-width: 1; opacity: .6; }
+.light-curve__frame { fill: none; stroke: var(--line-strong); }
+.light-curve__label { fill: var(--muted); font-size: 12px; font-family: var(--body); }
+.light-curve__range { fill: rgba(255, 255, 255, .05); stroke: var(--line-strong); stroke-dasharray: 4 4; }
+.light-curve__point circle,
+.light-curve__point path { fill: currentColor; stroke: currentColor; stroke-width: 1.5; }
+.light-curve__point .light-curve__arrow { fill: none; }
+.light-curve__point .light-curve__bar { stroke: currentColor; stroke-width: 1.2; opacity: .7; }
+.light-curve__point.is-estimated circle,
+.light-curve__point.is-limit path { fill: var(--sky-deep); }
+.light-curve__point.is-doubtful { opacity: .45; }
+.light-curve__point.is-limit { opacity: .7; }
+.light-curve__point:hover circle,
+.light-curve__point:hover path { stroke: #fff; }

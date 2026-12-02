@@ -247,6 +247,24 @@ class VariableStarController extends Controller
     }
 
     /**
+     * One star: its light curve from every upload (folded by the VSX period when there is one) and its measurements.
+     */
+    public function actionStar(int $id)
+    {
+        $star = VariableStar::findOne($id);
+        if ($star === null) {
+            throw new NotFoundHttpException('A csillag nem található.');
+        }
+        $measurements = VariableMeasurement::find()
+            ->where(['variable_star_id' => $id])
+            ->with('file')
+            ->orderBy(['jd' => SORT_ASC, 'id' => SORT_ASC])
+            ->all();
+
+        return $this->render('star', ['star' => $star, 'measurements' => $measurements]);
+    }
+
+    /**
      * Deletes an upload: its rows, the files still waiting, the previews (the jobs go with the files).
      */
     public function actionDelete(int $id)

@@ -97,7 +97,7 @@ $uploads = $dataProvider->getModels();
             <table class="table table-sm">
                 <thead>
                 <tr>
-                    <th>Csillag (VSX)</th>
+                    <th>Csillag</th>
                     <th>Típus</th>
                     <th class="text-right">Mérések</th>
                     <th>Utolsó mérés (UT)</th>
@@ -112,7 +112,7 @@ $uploads = $dataProvider->getModels();
                     /** @var app\models\science\VariableMeasurement $last */
                     $last = $item['last']; ?>
                     <tr>
-                        <td><?= Html::a(Html::encode($star->name), $star->getVsxUrl(), ['target' => '_blank', 'rel' => 'noopener']) ?></td>
+                        <td><?= Html::a(Html::encode($star->name), $star->getUrl()) ?> <?= Html::a('<i class="fa fa-external-link" aria-hidden="true"></i>', $star->getVsxUrl(), ['class' => 'small text-muted', 'title' => 'VSX', 'target' => '_blank', 'rel' => 'noopener']) ?></td>
                         <td><?= Html::encode($star->var_type ?? '') ?></td>
                         <td class="text-right"><?= $item['count'] ?> <small class="text-muted">(<?= $item['nights'] ?> éjszaka)</small></td>
                         <td class="text-nowrap">

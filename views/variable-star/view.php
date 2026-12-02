@@ -3,6 +3,7 @@
 use app\components\discoveries\variable\VariableStars;
 use app\models\science\FitsFile;
 use app\models\science\FitsUpload;
+use app\models\science\VariableStar;
 use yii\helpers\Html;
 use yii\helpers\Url;
 
@@ -29,22 +30,6 @@ $photometered = count(array_filter($files, function (FitsFile $file) {
 $decimal = function ($value, int $digits) use ($f) {
     return $value === null ? '–' : $f->asDecimal($value, $digits);
 };
-$ra = function ($degrees) {
-    $hours = $degrees / 15;
-    $h = floor($hours);
-    $m = floor(($hours - $h) * 60);
-    $s = (($hours - $h) * 60 - $m) * 60;
-    return sprintf('%02dh %02dm %04.1fs', $h, $m, $s);
-};
-$dec = function ($degrees) {
-    $sign = $degrees < 0 ? '−' : '+';
-    $a = abs($degrees);
-    $d = floor($a);
-    $m = floor(($a - $d) * 60);
-    $s = (($a - $d) * 60 - $m) * 60;
-    return sprintf('%s%02d° %02d′ %02.0f″', $sign, $d, $m, $s);
-};
-
 if ($pending) {
     // reload when the worker gets further
     $statusUrl = Url::to(['status', 'id' => $upload->id]);
@@ -80,7 +65,7 @@ JS);
         <dd class="col-sm-9">
             <?= Html::encode($upload->target ?? '–') ?>
             <?php if ($upload->target && $upload->target_ra !== null) { ?>
-                <small class="text-muted">(<?= $ra($upload->target_ra) ?> <?= $dec($upload->target_dec) ?>)</small>
+                <small class="text-muted">(<?= VariableStar::formatRa($upload->target_ra) ?> <?= VariableStar::formatDec($upload->target_dec) ?>)</small>
             <?php } elseif ($upload->target) { ?>
                 <small class="text-muted">(a feldolgozó keresi meg a VSX-ben)</small>
             <?php } ?>
@@ -159,7 +144,7 @@ JS);
                             </dd>
                             <?php if ($file->isSolved()) { ?>
                                 <dt>Középpont</dt>
-                                <dd><?= $ra($file->ra) ?> <?= $dec($file->dec) ?></dd>
+                                <dd><?= VariableStar::formatRa($file->ra) ?> <?= VariableStar::formatDec($file->dec) ?></dd>
                                 <dt>Látómező</dt>
                                 <dd>
                                     <?= $decimal($file->field_width * 60, 1) ?>′ × <?= $decimal($file->field_height * 60, 1) ?>′,
@@ -176,7 +161,7 @@ JS);
                                 <dd><?= Html::encode(FitsFile::getSolveHintLabels()[$file->solve_hint] ?? $file->solve_hint) ?></dd>
                             <?php } elseif ($file->header_ra !== null) { ?>
                                 <dt>Fejléc pozíció</dt>
-                                <dd><?= $ra($file->header_ra) ?> <?= $dec($file->header_dec) ?></dd>
+                                <dd><?= VariableStar::formatRa($file->header_ra) ?> <?= VariableStar::formatDec($file->header_dec) ?></dd>
                             <?php } ?>
                         </dl>
                     <?php } ?>

@@ -109,7 +109,8 @@ header/target hints, photometry of the VSX variables against Gaia (`photometry.p
 `science.variable_measurements`; no catalogue → the job waits, keeping the FITS, up to 24 h), an auto-stretched
 preview, then **the FITS file is deleted** (only results and previews stay, in
 `params['scienceFitsDir']`, mounted read-write as /fits). Not an observation type. Plan, phases, setup:
-`README-valtozocsillagok.md`.
+`README-valtozocsillagok.md`. Each star's light curve (time or folded by the VSX period, upper limits) is on
+`/muhely/valtozocsillagok/csillag/<id>`, an SVG drawn on the server (`components/discoveries/variable/LightCurve`).
 
 **Knowledge base ("Tudástár", `/tudastar`).** Articles in categories, written in the browser by moderators and admins
 (`KnowledgeArticle::canEdit()`; only admins delete: soft delete, `canDelete()`). `KnowledgeController`, views in

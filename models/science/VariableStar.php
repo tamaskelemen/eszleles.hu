@@ -57,4 +57,31 @@ class VariableStar extends ActiveRecord
         }
         return $text . ($this->max_band ? ' ' . $this->max_band : '');
     }
+
+    /** "05h 26m 33.2s" */
+    public static function formatRa(float $degrees): string
+    {
+        $hours = $degrees / 15;
+        $h = floor($hours);
+        $m = floor(($hours - $h) * 60);
+        $s = (($hours - $h) * 60 - $m) * 60;
+        return sprintf('%02dh %02dm %04.1fs', $h, $m, $s);
+    }
+
+    /** "+34° 12′ 05″" */
+    public static function formatDec(float $degrees): string
+    {
+        $sign = $degrees < 0 ? '−' : '+';
+        $a = abs($degrees);
+        $d = floor($a);
+        $m = floor(($a - $d) * 60);
+        $s = (($a - $d) * 60 - $m) * 60;
+        return sprintf('%s%02d° %02d′ %02.0f″', $sign, $d, $m, $s);
+    }
+
+    /** the page of the star (its light curve) */
+    public function getUrl(): array
+    {
+        return ['/variable-star/star', 'id' => $this->id];
+    }
 }
