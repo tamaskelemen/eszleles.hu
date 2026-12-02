@@ -34,6 +34,9 @@ Tests are the stock Yii template tests (login/contact/user) and `config/test_db.
 
 ## Local config (gitignored, required)
 
+Setting up a new machine step by step (config files, folders, DB role, migrations, index files): the "New machine
+checklist" of `README.md`.
+
 - `config/db_local.php` — merged over `config/db.php` in `config/web.php`; template in `sample/db_local.php`.
 - `config/smtp.php` — mailer transport, required by both web and console config; template in `sample/smtp.php`.
 

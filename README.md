@@ -54,6 +54,54 @@ Check the extensions with `php -m`, and for the web server's PHP with `phpinfo()
 The Docker image (`yiisoftware/yii2-php:8.3-apache`) already has all of them.
 
 
+NEW MACHINE CHECKLIST (local development with Docker)
+-----------------------------------------------------
+
+`docker compose up` starts the containers, but these steps are not done by it. In this order:
+
+1. **Local config files** (gitignored, from `sample/`):
+
+       cp sample/db_local.php config/db_local.php   # then set: pgsql:host=db;dbname=eszleles, keltom / admin
+       cp sample/smtp.php config/smtp.php           # required by both the web and the console config
+       cp sample/params_local.php config/params_local.php   # optional: local feature flags
+       cp sample/social.php config/social.php       # optional: Google/Facebook login keys
+
+2. **Folders** that must be writable by the containers. On macOS (Docker Desktop) Docker creates a missing mounted
+   folder writable for everyone; **on Linux it creates it as root**, so make them first:
+
+       mkdir -p runtime/science-fits/incoming runtime/science-fits/previews runtime/science-fits/catalogs \
+                web/uploads/thumbnails web/uploads/medium
+       chmod -R 0777 runtime web/uploads web/assets
+
+3. **Containers and PHP dependencies:**
+
+       docker compose up -d db php memcached
+       docker compose run --rm php composer install
+
+4. **Database.** It starts empty (the data of an existing machine is in its `my-db` Docker volume: copy it with
+   `pg_dump` / `psql` if you need it). Make the worker's role before migrating, the migrations grant its rights:
+
+       docker compose exec db psql -U keltom -d eszleles -c "CREATE ROLE science_worker LOGIN PASSWORD 'science'"
+       docker compose exec php php yii migrate --interactive=0
+       docker compose exec php php yii seed          # optional: deep sky observations from seed/megfigyelesek.csv
+
+   Made the role later? `php yii science/grant`.
+
+5. **The science worker** (plate solving, Műhely): the astrometry.net index files (~0.7 GB, not in git), then the
+   container:
+
+       science/download-index.sh science/index 4107 4108 4109 4110 4111 4112 4113 4114 4115 4116 4117 4118 4119 5206
+       docker compose up -d --build science
+       docker compose logs -f science
+
+   Add `5205 5204 5203` to the index list for fields smaller than ~20′ (long focal lengths). More:
+   `README-tudomany.md`, FITS uploads: `README-valtozocsillagok.md`.
+
+6. **Browse** http://localhost (or any name pointing to it, e.g. `127.0.0.1 obs.test` in `/etc/hosts`: the home URL
+   follows the host).
+   Uploaded images (`web/uploads`) are not in git either; without them the observations have no pictures.
+
+
 INSTALLATION
 ------------
 
