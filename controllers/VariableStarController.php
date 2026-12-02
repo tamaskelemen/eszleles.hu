@@ -75,8 +75,12 @@ class VariableStarController extends Controller
             $c['solved'] = ($c['solved'] ?? 0) + (int)$row['solved'];
             $c['bytes'] = ($c['bytes'] ?? 0) + (int)$row['bytes'];
             $c['thumbnail'] = $c['thumbnail'] ?? ($row['thumbnail'] ? (int)$row['thumbnail'] : null);
-            $c['first'] = min(array_filter([$c['first'] ?? null, $row['first']])) ?: null;
-            $c['last'] = max(array_filter([$c['last'] ?? null, $row['last']])) ?: null;
+            // a group without times (files still uploading or failed before the header) has null here; min() and
+            // max() of an empty array throw on PHP 8
+            $times = array_filter([$c['first'] ?? null, $row['first']]);
+            $c['first'] = $times ? min($times) : null;
+            $times = array_filter([$c['last'] ?? null, $row['last']]);
+            $c['last'] = $times ? max($times) : null;
             unset($c);
         }
 
