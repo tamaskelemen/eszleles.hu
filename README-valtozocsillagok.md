@@ -120,6 +120,56 @@ Details:
 4. Later: the JPEG archive (rank-based "becsült" values of the deep sky observations), AAVSO export, everyone can
    upload, then transients (SkyBoT/MPC, TNS).
 
+## Phase 2: the method, from the pilots (2026-12-01/02)
+
+What was tried by hand before building (the scripts were throwaway, the numbers are these). Everything runs inside the
+`fits_file` job, after the plate solving and before the delete, on the same arrays (`FitsData.luminance` / `.rgb`,
+FITS order, already turned over when the solution was mirrored, so the stored WCS fits them; a raw colour frame is
+2×2 binned: R, mean of the two G, B).
+
+- **Comparison stars: Gaia DR3** from VizieR (`I/355/gaiadr3`: `Source, RA_ICRS, DE_ICRS, Gmag, BP-RP, VarFlag`),
+  CDS was down for days, the CfA mirror (`vizier.cfa.harvard.edu/viz-bin/asu-tsv`) worked; note the TSV rows start with
+  a space. Kept: inside the frame (margin ≥ 2 apertures), not `VarFlag = VARIABLE`, has BP−RP, no Gaia neighbour within
+  2.5 apertures that is less than 3 mag fainter, no saturated pixel in the aperture, away from extended objects.
+- **Johnson V from Gaia** (Riello et al. 2021): `G − V = −0.02704 + 0.01424·c − 0.2156·c² + 0.01426·c³`, c = BP−RP.
+  Fit `V = a + b·m_inst + k·(BP−RP)` with 3σ (MAD) clipping, 5 rounds.
+- **Aperture photometry:** centroid within one FWHM of the WCS position; background = sigma-clipped median of an annulus
+  2.5–4 apertures; FWHM from second moments of isolated mid-bright stars. **Aperture 0.7 × FWHM** gave the best S/N on
+  the NGC 2392 stack (1.0 and 1.5 × FWHM left only 3–4 stars above S/N 10).
+- **Noise: measure it, don't compute it.** Debayering and stacking correlate neighbouring pixels, so σ_annulus·√N is far
+  too optimistic. Use the scatter (MAD) of ~300 random empty-sky apertures (no Gaia star within 4 apertures), same
+  aperture and annulus. Error of a star = 1.0857 · noise / flux.
+- **Linearity test:** slope b of the fit above. NGC 2392 (ZWO ASI294MC Pro, LX200, 15×10 s, Siril-stretched): as saved
+  b = 1.24 (scatter 0.14); after inverting the stretch b = **1.03–1.05**, scatter **0.04 mag** (green channel, 10 stars,
+  V 12.4–14.9), as the noise predicted (0.07). The JPEG of the same image: b = 1.18, scatter 0.04: tight but not linear.
+  Accept as linear ("mért") at 0.95 ≤ b ≤ 1.05; then fix b = 1 and fit only the zero point and the colour term.
+- **Inverting Siril's stretch:** `HISTORY Histogram Transf. (mid=m, lo=l, hi=h)` is x' = (x − l)/(h − l) clipped, then
+  MTF(m, x') = (m − 1)x' / ((2m − 1)x' − m). Its inverse is MTF(1 − m, y), then x = x'·(h − l) + l. Undo the lines in
+  reverse order on data/65535. (Verified numerically; the order of the two lines made no difference there.) Values
+  clipped to 0 by the stretch (0.66% of pixels there) are lost. Other writers (PixInsight, …) may record nothing: then
+  only the slope test decides.
+- **Noise is the real limit:** 150 s through f/10 gave only ~10 stars with S/N > 10. Expect the Seestar's 10 s raw frames
+  to be shallow too; stacks will matter.
+- **JPEG estimates ("becsült", phase 4):** rank-based, a cubic `G(m_inst)` fitted to all comparison stars, error =
+  robust scatter of the comparison stars within ±0.75 of the target's m_inst; rejected above ±0.7. AS Cyg (Mira by the
+  Veil Nebula, BP−RP 4.5) on 18 archive JPEGs: 5 clean, correlation 0.99 with ZTF g, slope 0.54 (our band ≠ g), scatter
+  0.11; the colour term made it worse (no red comparison stars). Details in Hungarian: `valtozo-egbolt-pilot-as-cyg.md`
+  (local, untracked).
+- **Validation data:** ZTF light curves from IRSA work without a login
+  (`irsa.ipac.caltech.edu/cgi-bin/ZTF/nph_light_curves?POS=CIRCLE ra dec 0.0008&BANDNAME=g&FORMAT=csv`, keep
+  `catflags = 0`; bright stars saturate in r). AAVSO's site blocks scripts (Cloudflare).
+- **How many stars to expect** (production archive, 842 solved JPEGs, VSX within the field circle): 431 long-period
+  variables (M, SR, L) on ≥ 3 nights, 516 young stars (mostly the Orion Nebula), 24 eruptive. Raw VSX counts are
+  dominated by flare/spotted stars (UV, BY, ROT) and old supernovae (SN*, N*): filter by type.
+
+## State (2026-12-02)
+
+- Phase 1 is on master (c422525), **not yet deployed** (see Setup). Tested locally: 3 Seestar frames and the NGC 2392
+  stack solved in 7–11 s each; the galaxy morphology results are unchanged (same 24 values after a re-measure).
+- Test files (local only, never commit): Seestar S50 raw frames in `tests/regi_seestar_light_framek.zip` (2.9 GB, 1141
+  frames, 15 targets); the NGC 2392 stack in the owner's Pictures folder. More Seestar/ASIAIR files promised.
+- Local leftovers: test uploads 2–6 (delete them on the page), a few orphan previews in `runtime/science-fits/previews`.
+
 ## Open questions
 
 - Which FITS writers to support first: the owner will add Seestar and ASIAIR test files (do their headers have the
