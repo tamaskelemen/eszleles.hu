@@ -104,9 +104,28 @@ Details:
 ## Setup on the server
 
 1. `git pull && php yii migrate` (the worker's rights come with the migration).
-2. The FITS directory, writable by the app (www-data) and the worker (uid 10001):
-   `mkdir -p runtime/science-fits/incoming runtime/science-fits/previews && chmod -R 0777 runtime/science-fits`
-   (or set `SCIENCE_FITS_HOST_DIR` in `science/.env` to another place, and `params['scienceFitsDir']` to match).
+2. The FITS directory and its folders, writable by both the app (www-data) and the worker (uid 10001 in the
+   container), so `0777` (the app and the worker are different users and the app's umask would take the write right
+   away). Default place: `runtime/science-fits` of the app (`params['scienceFitsDir']`, mounted as `/fits` in the
+   worker by `science/docker-compose.yml` through `SCIENCE_FITS_HOST_DIR`, default
+   `/var/www/html/eszleleshu/runtime/science-fits`):
+
+   | Folder | Written by | What is in it |
+   |---|---|---|
+   | `runtime/science-fits/` | – | the root, must exist before the worker starts (else Docker creates it as root) |
+   | `runtime/science-fits/incoming/` | app (chunks), worker (deletes) | `<upload id>/<file id>.<ext>`: the uploaded FITS files until processed |
+   | `runtime/science-fits/previews/` | worker | `<file id>.jpg` (1280 px) and `<file id>_t.jpg` (360 px), served by the app |
+   | `runtime/science-fits/catalogs/` | worker | the Gaia and VSX answers cached as JSON for 30 days (phase 2) |
+
+   ```bash
+   cd /var/www/html/eszleleshu
+   mkdir -p runtime/science-fits/incoming runtime/science-fits/previews runtime/science-fits/catalogs
+   chmod -R 0777 runtime/science-fits
+   ```
+
+   The app makes `incoming/` and `previews/` itself and the worker `catalogs/`, but only when it has the right to
+   write the parent, so create them by hand. To keep the files elsewhere (they can reach 500 MB per upload while
+   waiting), set `SCIENCE_FITS_HOST_DIR` in `science/.env` and `params['scienceFitsDir']` to the same path.
 3. `science/deploy.sh` (the new mount of `science/docker-compose.yml`).
 4. PHP: a chunk is 4 MB, so `post_max_size` must be at least ~5 MB (the default 8 MB is fine).
 5. Optional: a daily `php yii science/fits-cleanup` in cron.
