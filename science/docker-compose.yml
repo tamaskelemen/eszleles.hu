@@ -14,6 +14,9 @@ services:
       - SCIENCE_VERSION=${SCIENCE_VERSION:-unknown}
     volumes:
       - ${SCIENCE_UPLOADS_HOST_DIR:-/var/www/html/eszleleshu/web/uploads}:/uploads:ro
+      # the FITS uploads of Műhely / Változócsillagok, read-write (the worker deletes them, writes the previews);
+      # the app writes them as www-data, so the directory must be writable by both (README-valtozocsillagok.md)
+      - ${SCIENCE_FITS_HOST_DIR:-/var/www/html/eszleleshu/runtime/science-fits}:/fits
       - ${SCIENCE_INDEX_HOST_DIR:-/srv/astrometry-index}:/index:ro
     # leave the half of the server to the site
     cpus: 2

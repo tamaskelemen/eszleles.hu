@@ -85,32 +85,57 @@ def solve(path: str, hint: Optional[Hint], tick: Callable[[], None], stopping: C
 
         attempts = []
         if hint is not None:
-            attempts.append(("around " + hint.name, ["--ra", f"{hint.ra:.6f}", "--dec", f"{hint.dec:.6f}",
-                                                     "--radius", str(config.HINT_RADIUS)], config.CPU_LIMIT_HINTED))
+            attempts.append(Attempt("around " + hint.name, ["--ra", f"{hint.ra:.6f}", "--dec", f"{hint.dec:.6f}",
+                                                           "--radius", str(config.HINT_RADIUS)], config.CPU_LIMIT_HINTED))
         else:
             log.append("no identified object, blind search only")
-        attempts.append(("blind", [], config.CPU_LIMIT_BLIND))
+        attempts.append(Attempt("blind", [], config.CPU_LIMIT_BLIND))
 
-        for label, extra, cpu_limit in attempts:
-            wcs_path = os.path.join(tmp, "solution.wcs")
-            log.append(f"--- search {label} (cpu limit {cpu_limit}s)")
-            output = run_solve_field(fits_path, tmp, wcs_path, downsample, cpu_limit, extra, tick, stopping)
-            log.append(output)
-
-            if os.path.exists(wcs_path):
-                outcome.status = "solved"
-                outcome.hint_used = bool(extra)
-                match = re.search(r"solved with index (\S+?)\.?$", output, re.MULTILINE)
-                outcome.values = measure(wcs_path, width, height, hint)
-                outcome.values["index_name"] = os.path.basename(match.group(1))[:64] if match else None
-                log.append(f"solved: {summary(outcome.values)}")
-                return outcome
-
-            log.append(f"--- not solved ({label})")
+        found = search(fits_path, tmp, width, height, downsample, attempts, tick, stopping, log)
+        if found is not None:
+            attempt, wcs_path, index_name = found
+            outcome.status = "solved"
+            outcome.hint_used = bool(attempt.extra)
+            outcome.values = measure(wcs_path, width, height, hint)
+            outcome.values["index_name"] = index_name
+            log.append(f"solved: {summary(outcome.values)}")
+            return outcome
 
     if hint is not None:
         outcome.values = {"hint_in_field": None, "hint_offset": None}
     return outcome
+
+
+@dataclass
+class Attempt:
+    label: str
+    extra: List[str]  # more arguments of solve-field (where to look)
+    cpu_limit: int
+    scale: Optional[tuple] = None  # (low, high) in arcsec per pixel of the searched image, instead of the wide range
+
+
+def search(fits_path: str, tmp: str, width: int, height: int, downsample: int, attempts: List[Attempt],
+           tick: Callable[[], None], stopping: Callable[[], bool], log: List[str]):
+    """
+    Runs the attempts one after the other until one solves.
+    :return: (the attempt that solved, the path of its .wcs file, the name of the index), or None
+    """
+    for attempt in attempts:
+        wcs_path = os.path.join(tmp, "solution.wcs")
+        if os.path.exists(wcs_path):
+            os.remove(wcs_path)
+        log.append(f"--- search {attempt.label} (cpu limit {attempt.cpu_limit}s"
+                   + (f", {attempt.scale[0]:.2f}–{attempt.scale[1]:.2f}″/px" if attempt.scale else "") + ")")
+        output = run_solve_field(fits_path, tmp, wcs_path, downsample, attempt.cpu_limit, attempt.extra, tick,
+                                 stopping, attempt.scale)
+        log.append(output)
+
+        if os.path.exists(wcs_path):
+            match = re.search(r"solved with index (\S+?)\.?$", output, re.MULTILINE)
+            return attempt, wcs_path, os.path.basename(match.group(1))[:64] if match else None
+
+        log.append(f"--- not solved ({attempt.label})")
+    return None
 
 
 def to_fits(path: str, fits_path: str):
@@ -128,14 +153,19 @@ def to_fits(path: str, fits_path: str):
     return width, height
 
 
-def run_solve_field(fits_path, tmp, wcs_path, downsample, cpu_limit, extra, tick, stopping) -> str:
+def run_solve_field(fits_path, tmp, wcs_path, downsample, cpu_limit, extra, tick, stopping, scale=None) -> str:
+    """:param scale: (low, high) arcsec per pixel of the full size image; by default the field width is 0.1°–30°"""
+    if scale:
+        scale_args = ["--scale-units", "arcsecperpix", "--scale-low", f"{scale[0]:.4f}", "--scale-high", f"{scale[1]:.4f}"]
+    else:
+        scale_args = ["--scale-units", "degwidth", "--scale-low", str(config.SCALE_LOW), "--scale-high", str(config.SCALE_HIGH)]
     command = [
         "solve-field", fits_path,
         "--config", ASTROMETRY_CONFIG,
         "--dir", tmp, "--temp-dir", tmp,
         "--overwrite", "--no-plots", "--crpix-center",
         "--downsample", str(downsample),
-        "--scale-units", "degwidth", "--scale-low", str(config.SCALE_LOW), "--scale-high", str(config.SCALE_HIGH),
+        *scale_args,
         "--cpulimit", str(cpu_limit),
         "--wcs", wcs_path,
         "--new-fits", "none", "--corr", "none", "--rdls", "none", "--match", "none", "--index-xyls", "none",

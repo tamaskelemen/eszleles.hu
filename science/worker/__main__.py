@@ -72,7 +72,8 @@ class Runner:
         self.db.log("info", "stopped")
 
     def process(self, job: Job):
-        log.info("job %s: %s of image %s%s (attempt %s)", job.id, job.kind, job.image_id,
+        subject = f"FITS file {job.fits_file_id}" if job.fits_file_id else f"image {job.image_id}"
+        log.info("job %s: %s of %s%s (attempt %s)", job.id, job.kind, subject,
                  f", object {job.sky_object_id}" if job.sky_object_id else "", job.attempts)
         self.beat("busy", job.id, force=True)
         started = time.monotonic()

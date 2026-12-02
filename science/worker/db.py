@@ -32,6 +32,7 @@ class Job:
     attempts: int
     max_attempts: int
     reason: str
+    fits_file_id: Optional[int] = None
 
 
 @dataclass
@@ -122,7 +123,7 @@ class Db:
                 FOR UPDATE SKIP LOCKED
                 LIMIT 1
             )
-            RETURNING id, kind, image_id, sky_object_id, priority, attempts, max_attempts, reason
+            RETURNING id, kind, image_id, sky_object_id, priority, attempts, max_attempts, reason, fits_file_id
             """,
             (config.NAME,),
             fetch="one",
@@ -315,6 +316,44 @@ class Db:
             "DELETE FROM science.analyses WHERE module = %s AND image_id = %s AND sky_object_id = %s",
             (module, image_id, sky_object_id),
         )
+
+
+    # --- FITS uploads (Műhely / Változócsillagok)
+
+    def fits_file(self, file_id: int) -> Optional[dict]:
+        return self._execute(
+            """
+            SELECT f.id, f.upload_id, f.original_name, f.size_bytes, f.path, u.target, u.target_ra, u.target_dec
+            FROM science.fits_files f JOIN science.fits_uploads u ON u.id = f.upload_id
+            WHERE f.id = %s
+            """,
+            (file_id,),
+            fetch="one",
+        )
+
+    # the columns the worker writes; anything else is a programming error
+    FITS_FILE_COLUMNS = {
+        "status", "stage", "message", "header", "date_obs", "mid_time", "mid_time_exact", "exposure", "stack_count",
+        "instrument", "telescope", "filter", "bayer_pattern", "data_kind", "width", "height", "binning",
+        "header_scale", "header_ra", "header_dec", "solve_status", "solve_hint", "ra", "dec", "field_width",
+        "field_height", "radius", "pixel_scale", "orientation", "mirrored", "corners", "wcs", "index_name",
+        "preview_path", "thumbnail_path", "path", "fits_deleted_at", "pipeline_version", "duration_ms", "processed_at",
+    }
+
+    def update_fits_file(self, file_id: int, values: dict):
+        unknown = set(values) - self.FITS_FILE_COLUMNS
+        if unknown:
+            raise ValueError(f"unknown columns of science.fits_files: {unknown}")
+        if not values:
+            return
+        self._execute(
+            f"UPDATE science.fits_files SET {', '.join(f'{c} = %({c})s' for c in values)} WHERE id = %(id)s",
+            {**values, "id": file_id},
+        )
+
+    def set_upload_target(self, upload_id: int, ra: float, dec: float):
+        self._execute("UPDATE science.fits_uploads SET target_ra = %s, target_dec = %s WHERE id = %s",
+                      (ra, dec, upload_id))
 
 
 def clean(value) -> Optional[float]:

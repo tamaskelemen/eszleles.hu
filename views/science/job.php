@@ -49,6 +49,14 @@ $time = function ($value) use ($f) {
                 <?php } ?>
             <?php } else { ?>–<?php } ?>
         </dd>
+        <?php if ($job->fits_file_id) { ?>
+            <dt class="col-sm-3">FITS fájl</dt>
+            <dd class="col-sm-9">
+                <?= $job->fitsFile
+                    ? Html::a(Html::encode($job->fitsFile->original_name), ['/variable-star/view', 'id' => $job->fitsFile->upload_id])
+                    : 'törölt feltöltés' ?>
+            </dd>
+        <?php } ?>
         <?php if ($job->skyObject) { ?>
             <dt class="col-sm-3">Objektum</dt>
             <dd class="col-sm-9">

@@ -42,7 +42,7 @@ $jobTable = function (array $jobs) use ($previews, $observations, $f) {
         <tbody>
         <?php foreach ($jobs as $job) { ?>
             <tr>
-                <td><?= $this->render('_image', ['imageId' => $job->image_id, 'previews' => $previews, 'observations' => $observations]) ?></td>
+                <td><?= $this->render('_image', ['imageId' => $job->image_id, 'previews' => $previews, 'observations' => $observations, 'job' => $job]) ?></td>
                 <td>
                     <?= $this->render('_status', ['job' => $job]) ?>
                     <small class="d-block text-muted"><?= $f->asRelativeTime($job->finished_at ?: $job->started_at ?: $job->created_at) ?></small>

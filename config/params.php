@@ -18,6 +18,9 @@ $params = [
         // the new deep sky uploads are queued for plate solving, see README-tudomany.md; the admin area works without it
         'science' => true,
     ],
+    // the FITS uploads of Műhely / Változócsillagok until the worker processes them, and their previews; mounted
+    // read-write into the worker as /fits, see README-valtozocsillagok.md
+    'scienceFitsDir' => '@runtime/science-fits',
 
 ];
 

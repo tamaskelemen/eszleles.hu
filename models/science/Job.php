@@ -15,6 +15,7 @@ use yii\db\ActiveRecord;
  * @property string $kind
  * @property int|null $image_id
  * @property int|null $sky_object_id the object of the image the job is about (a galaxy measurement)
+ * @property int|null $fits_file_id the uploaded FITS file of Műhely / Változócsillagok the job is about
  * @property string $status
  * @property int $priority smaller is sooner
  * @property string $reason
@@ -35,12 +36,15 @@ use yii\db\ActiveRecord;
  * @property User|null $requester
  * @property PlateSolution|null $plateSolution
  * @property SkyObject|null $skyObject
+ * @property FitsFile|null $fitsFile
  */
 class Job extends ActiveRecord
 {
     const KIND_PLATE_SOLVE = 'plate_solve';
     /** one galaxy of a solved image, queued by the worker after the plate solving, see README-muhely.md */
     const KIND_GALAXY_MORPHOLOGY = 'galaxy_morphology';
+    /** an uploaded FITS file of Műhely / Változócsillagok, see README-valtozocsillagok.md */
+    const KIND_FITS_FILE = 'fits_file';
 
     const STATUS_QUEUED = 'queued';
     const STATUS_RUNNING = 'running';
@@ -70,7 +74,7 @@ class Job extends ActiveRecord
     {
         return [
             [['kind', 'reason'], 'required'],
-            [['image_id', 'sky_object_id', 'priority', 'requested_by'], 'integer'],
+            [['image_id', 'sky_object_id', 'fits_file_id', 'priority', 'requested_by'], 'integer'],
         ];
     }
 
@@ -79,6 +83,7 @@ class Job extends ActiveRecord
         return [
             self::KIND_PLATE_SOLVE => 'Plate solving',
             self::KIND_GALAXY_MORPHOLOGY => 'Galaxismorfológia',
+            self::KIND_FITS_FILE => 'FITS-feldolgozás',
         ];
     }
 
@@ -147,8 +152,14 @@ class Job extends ActiveRecord
         return $this->hasOne(SkyObject::class, ['id' => 'sky_object_id']);
     }
 
+    public function getFitsFile()
+    {
+        return $this->hasOne(FitsFile::class, ['id' => 'fits_file_id']);
+    }
+
     public function canBeCancelled(): bool
     {
-        return $this->status === self::STATUS_QUEUED;
+        // a FITS file would stay in the upload directory: its upload is deleted instead
+        return $this->status === self::STATUS_QUEUED && $this->fits_file_id === null;
     }
 }

@@ -4,8 +4,8 @@ What the citizen science pipeline (README-tudomany.md) measures in the images, o
 the images of different observers. **Admins only** for now: the "Műhely" item of the navbar, `/muhely`
 (`Discoveries::isVisible()`; everyone else gets a 404).
 
-The first topic is **galaxy morphology**. Transients (novae, supernovae), photometry and others come later as more
-topics.
+The first topic is **galaxy morphology**. The second is **Változócsillagok** (FITS uploads, variable star photometry),
+see README-valtozocsillagok.md. Transients (novae, supernovae) and others come later as more topics.
 
 ## Decisions (2026-12-01)
 

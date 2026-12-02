@@ -1,6 +1,7 @@
 <?php
 namespace app\commands;
 
+use app\components\science\FitsStorage;
 use app\components\science\Science;
 use Yii;
 use yii\console\Controller;
@@ -43,6 +44,18 @@ class ScienceController extends Controller
     {
         $count = Science::enqueueGalaxies((bool)$all);
         $this->stdout("$count measurement(s) queued.\n");
+
+        return ExitCode::OK;
+    }
+
+    /**
+     * Deletes the FITS files of the uploads left half way (the browser was closed during the upload) a day ago or
+     * earlier (Műhely / Változócsillagok, README-valtozocsillagok.md). The list of the uploads does it too.
+     */
+    public function actionFitsCleanup()
+    {
+        $count = FitsStorage::cleanupAbandoned();
+        $this->stdout("$count abandoned file(s) deleted.\n");
 
         return ExitCode::OK;
     }

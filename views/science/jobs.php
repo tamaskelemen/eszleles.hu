@@ -59,7 +59,7 @@ $filter = function (string $param, array $labels, $current) use ($status, $reaso
                         <?= Html::a('#' . $job->id, ['/science/job', 'id' => $job->id]) ?>
                         <small class="d-block text-muted text-nowrap"><?= Html::encode($job->getKindLabel()) ?><?= $job->skyObject ? ': ' . Html::encode($job->skyObject->name) : '' ?></small>
                     </td>
-                    <td><?= $this->render('_image', ['imageId' => $job->image_id, 'previews' => $previews, 'observations' => $observations]) ?></td>
+                    <td><?= $this->render('_image', ['imageId' => $job->image_id, 'previews' => $previews, 'observations' => $observations, 'job' => $job]) ?></td>
                     <td>
                         <?= $this->render('_status', ['job' => $job]) ?>
                         <?php if ($job->error) { ?>

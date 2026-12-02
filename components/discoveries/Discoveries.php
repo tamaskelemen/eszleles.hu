@@ -3,6 +3,7 @@
 namespace app\components\discoveries;
 
 use app\components\discoveries\galaxy\GalaxyMorphology;
+use app\components\discoveries\variable\VariableStars;
 use app\models\User;
 use Yii;
 
@@ -15,6 +16,7 @@ class Discoveries
     /** the topics, in the order of the list */
     const TOPICS = [
         GalaxyMorphology::class,
+        VariableStars::class,
     ];
 
     /** @return Topic[] */

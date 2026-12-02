@@ -15,6 +15,9 @@ HOST = socket.gethostname()
 
 # web/uploads of the app, mounted read-only; images.path is "/uploads/<file>"
 UPLOADS_DIR = os.environ.get("SCIENCE_UPLOADS_DIR", "/uploads")
+# the FITS uploads of Műhely / Változócsillagok (params['scienceFitsDir'] of the app), mounted read-write: the worker
+# deletes the processed files and writes the previews (previews/)
+FITS_DIR = os.environ.get("SCIENCE_FITS_DIR", "/fits")
 # the astrometry.net index files, see download-index.sh
 INDEX_DIR = os.environ.get("SCIENCE_INDEX_DIR", "/index")
 

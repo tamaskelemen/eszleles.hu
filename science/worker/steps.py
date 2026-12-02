@@ -9,7 +9,7 @@ import time
 from dataclasses import dataclass
 from typing import Callable, List, Optional, Tuple
 
-from . import galaxy
+from . import fitsjob, galaxy
 from .db import Db, Job
 from .platesolve import Interrupted, solve
 
@@ -114,7 +114,15 @@ class GalaxyMorphology(Step):
         return result.status
 
 
-STEPS = {step.kind: step for step in (PlateSolve(), GalaxyMorphology())}
+class FitsFile(Step):
+    """an uploaded FITS file of Műhely / Változócsillagok, everything in one job (the file is deleted after it)"""
+    kind = "fits_file"
+
+    def run(self, ctx: Context, job: Job) -> str:
+        return fitsjob.process(ctx, job)
+
+
+STEPS = {step.kind: step for step in (PlateSolve(), GalaxyMorphology(), FitsFile())}
 
 
 def follow_ups(db: Db, job: Job, result: str) -> List[Tuple[str, Optional[int]]]:

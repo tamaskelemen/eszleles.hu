@@ -5337,6 +5337,31 @@ a.news-filters__link:focus {
 .galaxy-card { color: inherit; overflow: hidden; }
 .galaxy-card:hover { color: inherit; text-decoration: none; box-shadow: 0 .25rem 1rem rgba(0, 0, 0, .15); }
 .galaxy-card__image { aspect-ratio: 4 / 3; object-fit: cover; background: #111; }
+/* Műhely / Változócsillagok (README-valtozocsillagok.md) */
+.fits-drop { display: flex; flex-direction: column; align-items: center; gap: .35rem; padding: 2rem 1rem; margin-bottom: 1rem; border: 2px dashed var(--line-strong); border-radius: var(--radius); text-align: center; cursor: pointer; transition: border-color .15s, background-color .15s; }
+.fits-drop:hover, .fits-drop--over { border-color: var(--lamp); background-color: var(--field); }
+.fits-drop input[type=file] { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.fits-drop__title { font-family: var(--display); font-size: 1.4rem; color: #fff; }
+.fits-drop__hint { font-size: .85rem; color: var(--muted); }
+.fits-summary { margin-bottom: .5rem; font-weight: 600; }
+.fits-list { max-height: 24rem; overflow-y: auto; margin-bottom: 1rem; }
+.fits-list__item { padding: .4rem 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+.fits-list__item--bad { opacity: .75; }
+.fits-progress { max-width: 40rem; margin-bottom: 1rem; }
+.fits-uploads__thumb { width: 72px; }
+.fits-uploads__thumb img { width: 64px; height: 64px; object-fit: cover; border-radius: var(--radius); background: #000; }
+.fits-file { display: flex; gap: 1rem; padding: .75rem 0; border-bottom: 1px solid var(--line); }
+.fits-file__preview { flex: 0 0 140px; }
+.fits-file__preview img { width: 140px; max-height: 200px; object-fit: contain; border-radius: var(--radius); background: #000; }
+.fits-file__body { flex: 1 1 auto; min-width: 0; }
+.fits-file__name { overflow-wrap: anywhere; }
+.fits-file__facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: .1rem .75rem; margin: .4rem 0 0; font-size: .9rem; }
+.fits-file__facts dt { font-weight: 500; color: var(--muted); }
+.fits-file__facts dd { margin: 0; }
+@media (max-width: 575px) {
+    .fits-file { flex-direction: column; }
+    .fits-file__preview, .fits-file__preview img { width: 100%; flex-basis: auto; }
+}
 
 .gm-page { max-width: 1600px; }
 .gm-viewer { background: #0b0d12; border-radius: 6px; overflow: hidden; }

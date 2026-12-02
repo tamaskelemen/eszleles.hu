@@ -99,6 +99,13 @@ reliability level). Topics are `Topic` subclasses in `Discoveries::TOPICS` with 
 (`GalaxyMorphologyController`). Shape is measured on the isophote of the catalog ellipse's area, because the images
 are stretched JPEGs of different depth. Decisions, method, phases: `README-muhely.md`.
 
+**Műhely / Változócsillagok (`/muhely/valtozocsillagok`, admins only).** FITS uploads (≤ 500 MB, chunked by
+`web/js/fits-upload.js`, `VariableStarController`, `FitsStorage`) processed by the worker's `fits_file` job
+(`science/worker/fitsjob.py`): kept header values only (never the site or serial numbers), plate solving with the
+header/target hints, an auto-stretched preview, then **the FITS file is deleted** (only results and previews stay, in
+`params['scienceFitsDir']`, mounted read-write as /fits). Not an observation type. Plan, phases, setup:
+`README-valtozocsillagok.md`.
+
 **Knowledge base ("Tudástár", `/tudastar`).** Articles in categories, written in the browser by moderators and admins
 (`KnowledgeArticle::canEdit()`; only admins delete: soft delete, `canDelete()`). `KnowledgeController`, views in
 `views/knowledge`. The body is HTML from `web/js/rich-editor.js` with `data-rich-editor="headings"` (H2/H3/blockquote,
