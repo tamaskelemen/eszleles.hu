@@ -16,7 +16,7 @@ import psycopg2
 
 from . import config
 from .db import Db, Job
-from .platesolve import Interrupted, solver_version
+from .platesolve import Interrupted, Postponed, solver_version
 from .steps import STEPS, Context, PlateSolve, follow_ups
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s", stream=sys.stdout)
@@ -99,6 +99,10 @@ class Runner:
         except Interrupted:
             self.db.requeue(job, self.text(lines))
             log.info("job %s: interrupted, back in the queue", job.id)
+        except Postponed as e:
+            lines.append(f"postponed: {e}")
+            self.db.postpone(job, self.text(lines), e.minutes)
+            log.info("job %s: postponed by %s minutes (%s)", job.id, e.minutes, e)
         except Exception as e:
             lines.append(traceback.format_exc())
             # the connection may be gone: then the job is put back by recover() after the reconnect

@@ -102,7 +102,9 @@ are stretched JPEGs of different depth. Decisions, method, phases: `README-muhel
 **Műhely / Változócsillagok (`/muhely/valtozocsillagok`, admins only).** FITS uploads (≤ 500 MB, chunked by
 `web/js/fits-upload.js`, `VariableStarController`, `FitsStorage`) processed by the worker's `fits_file` job
 (`science/worker/fitsjob.py`): kept header values only (never the site or serial numbers), plate solving with the
-header/target hints, an auto-stretched preview, then **the FITS file is deleted** (only results and previews stay, in
+header/target hints, photometry of the VSX variables against Gaia (`photometry.py`, `catalogs.py`; results in
+`science.variable_measurements`; no catalogue → the job waits, keeping the FITS, up to 24 h), an auto-stretched
+preview, then **the FITS file is deleted** (only results and previews stay, in
 `params['scienceFitsDir']`, mounted read-write as /fits). Not an observation type. Plan, phases, setup:
 `README-valtozocsillagok.md`.
 

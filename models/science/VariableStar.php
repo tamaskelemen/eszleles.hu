@@ -1,0 +1,60 @@
+<?php
+
+namespace app\models\science;
+
+use yii\db\ActiveRecord;
+
+/**
+ * A VSX variable star met in a FITS file of Műhely / Változócsillagok (`science.variable_stars`), written by the
+ * worker. See README-valtozocsillagok.md.
+ *
+ * @property int $id
+ * @property int $vsx_oid
+ * @property string $name
+ * @property string|null $var_type VSX type (M, SR, EA, …)
+ * @property double $ra
+ * @property double $dec
+ * @property double|null $max_mag the brightest magnitude in VSX
+ * @property string|null $max_band
+ * @property double|null $min_mag the faintest, or the amplitude when min_is_amplitude
+ * @property string|null $min_band
+ * @property bool $min_is_amplitude
+ * @property double|null $period days
+ * @property double|null $epoch JD
+ * @property string $updated_at
+ *
+ * @property VariableMeasurement[] $measurements
+ */
+class VariableStar extends ActiveRecord
+{
+    public static function tableName()
+    {
+        return 'science.variable_stars';
+    }
+
+    public function getMeasurements()
+    {
+        return $this->hasMany(VariableMeasurement::class, ['variable_star_id' => 'id']);
+    }
+
+    public function getVsxUrl(): string
+    {
+        return 'https://www.aavso.org/vsx/index.php?view=detail.top&oid=' . $this->vsx_oid;
+    }
+
+    /** the range of VSX, e.g. "12,8 – 15,6 V" or "13,4 (±0,06) G" */
+    public function getRangeLabel(): string
+    {
+        if ($this->max_mag === null) {
+            return '–';
+        }
+        $f = \Yii::$app->formatter;
+        $text = $f->asDecimal($this->max_mag, 2);
+        if ($this->min_mag !== null) {
+            $text .= $this->min_is_amplitude
+                ? ' (amplitúdó ' . $f->asDecimal($this->min_mag, 2) . ')'
+                : ' – ' . $f->asDecimal($this->min_mag, 2);
+        }
+        return $text . ($this->max_band ? ' ' . $this->max_band : '');
+    }
+}

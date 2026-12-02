@@ -55,9 +55,22 @@ use yii\db\ActiveRecord;
  * @property int|null $duration_ms
  * @property string|null $processed_at
  * @property string $created_at
+ * @property string|null $phot_status the photometry: measured (linear) / estimated (rank-based) / failed / skipped
+ * @property string|null $phot_band AAVSO code: TG, V, CV
+ * @property double|null $linearity_slope of instrumental magnitude against Gaia V
+ * @property double|null $linearity_slope_error
+ * @property double|null $linearity_scatter mag, of the comparison stars around the fit
+ * @property bool|null $stretch_inverted Siril's stretch (HISTORY) was undone
+ * @property double|null $fwhm pixels
+ * @property double|null $aperture radius, pixels
+ * @property double|null $limiting_mag at S/N 5
+ * @property int|null $comparison_count
+ * @property int|null $variable_count
+ * @property array|null $photometry the details: fit, noise, aperture, comparisons [gaia id, x, y, V, BP−RP, m, used]
  *
  * @property FitsUpload $upload
  * @property Job|null $lastJob
+ * @property VariableMeasurement[] $measurements
  */
 class FitsFile extends ActiveRecord
 {
@@ -85,6 +98,28 @@ class FitsFile extends ActiveRecord
         return $this->hasOne(Job::class, ['fits_file_id' => 'id'])->orderBy(['id' => SORT_DESC]);
     }
 
+    public function getMeasurements()
+    {
+        return $this->hasMany(VariableMeasurement::class, ['fits_file_id' => 'id']);
+    }
+
+    public static function getPhotStatusLabels(): array
+    {
+        return [
+            'measured' => 'mért',
+            'estimated' => 'becsült',
+            'failed' => 'nem sikerült',
+            'skipped' => 'kihagyva',
+        ];
+    }
+
+    const PHOT_STATUS_CLASSES = [
+        'measured' => 'success',
+        'estimated' => 'warning',
+        'failed' => 'danger',
+        'skipped' => 'secondary',
+    ];
+
     public static function getStatusLabels(): array
     {
         return [
@@ -110,6 +145,7 @@ class FitsFile extends ActiveRecord
         return [
             'header' => 'fejléc',
             'plate_solve' => 'plate solving',
+            'photometry' => 'fotometria',
             'preview' => 'előnézet',
         ];
     }

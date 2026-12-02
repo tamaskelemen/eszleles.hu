@@ -39,6 +39,15 @@ class Interrupted(Exception):
     """The worker is stopping, the job goes back to the queue."""
 
 
+class Postponed(Exception):
+    """Something the job needs is not available now (the catalogues): the job goes back to the queue for later, it
+    does not count as an attempt."""
+
+    def __init__(self, minutes: int, reason: str):
+        super().__init__(reason)
+        self.minutes = minutes
+
+
 @dataclass
 class Hint:
     sky_object_id: int

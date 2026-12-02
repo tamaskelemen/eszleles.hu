@@ -10,6 +10,7 @@ use yii\widgets\LinkPager;
 /* @var $this yii\web\View */
 /* @var $dataProvider yii\data\ActiveDataProvider of FitsUpload */
 /* @var $counts array[] by upload id: files, solved, bytes, thumbnail (file id), first, last, statuses */
+/* @var $stars array[] star (VariableStar), count, nights, last (VariableMeasurement) */
 
 $topic = new VariableStars();
 $this->title = $topic->getTitle() . ' – Műhely';
@@ -29,8 +30,9 @@ $uploads = $dataProvider->getModels();
     </div>
     <p class="text-muted">
         Tölts fel FITS fájlokat (egy stacket vagy egy éjszaka nyers képeit): a feldolgozó beolvassa a fejlécüket,
-        plate solvingolja őket és előnézetet készít. A változócsillagok fényességének mérése a következő lépés.
-        A FITS fájlokat a feldolgozás után töröljük, csak az eredmények és az előnézet maradnak.
+        plate solvingolja őket, és megméri a látómezőben lévő ismert (VSX) változócsillagok fényességét Gaia
+        összehasonlító csillagokhoz képest. A FITS fájlokat a feldolgozás után töröljük, csak az eredmények és az
+        előnézet maradnak.
     </p>
 
     <?php if (!$uploads) { ?>
@@ -87,5 +89,44 @@ $uploads = $dataProvider->getModels();
             </table>
         </div>
         <?= LinkPager::widget(['pagination' => $dataProvider->getPagination()]) ?>
+    <?php } ?>
+
+    <?php if ($stars) { ?>
+        <h2 class="h4 mt-4">Mért csillagok</h2>
+        <div class="table-responsive">
+            <table class="table table-sm">
+                <thead>
+                <tr>
+                    <th>Csillag (VSX)</th>
+                    <th>Típus</th>
+                    <th class="text-right">Mérések</th>
+                    <th>Utolsó mérés (UT)</th>
+                    <th class="text-right">Fényesség</th>
+                    <th>VSX tartomány</th>
+                </tr>
+                </thead>
+                <tbody>
+                <?php foreach ($stars as $item) {
+                    /** @var app\models\science\VariableStar $star */
+                    $star = $item['star'];
+                    /** @var app\models\science\VariableMeasurement $last */
+                    $last = $item['last']; ?>
+                    <tr>
+                        <td><?= Html::a(Html::encode($star->name), $star->getVsxUrl(), ['target' => '_blank', 'rel' => 'noopener']) ?></td>
+                        <td><?= Html::encode($star->var_type ?? '') ?></td>
+                        <td class="text-right"><?= $item['count'] ?> <small class="text-muted">(<?= $item['nights'] ?> éjszaka)</small></td>
+                        <td class="text-nowrap">
+                            <?= $last->jd !== null ? $utc->asDatetime((int)round(($last->jd - 2440587.5) * 86400), 'php:Y.m.d. H:i') : '–' ?>
+                            <?= Html::a('<i class="fa fa-external-link" aria-hidden="true"></i>', ['view', 'id' => $last->file->upload_id], ['class' => 'small', 'title' => 'A feltöltés']) ?>
+                        </td>
+                        <td class="text-right text-nowrap">
+                            <?= Html::encode($last->getValueLabel()) ?> <small class="text-muted"><?= Html::encode($last->band) ?><?= $last->method === 'estimated' ? ', becsült' : '' ?></small>
+                        </td>
+                        <td class="small text-muted text-nowrap"><?= Html::encode($star->getRangeLabel()) ?></td>
+                    </tr>
+                <?php } ?>
+                </tbody>
+            </table>
+        </div>
     <?php } ?>
 </div>

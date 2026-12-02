@@ -7,6 +7,8 @@ use app\components\science\FitsStorage;
 use app\models\science\FitsFile;
 use app\models\science\FitsUpload;
 use app\models\science\Job;
+use app\models\science\VariableMeasurement;
+use app\models\science\VariableStar;
 use app\models\SkyObject;
 use Yii;
 use yii\data\ActiveDataProvider;
@@ -78,7 +80,8 @@ class VariableStarController extends Controller
             unset($c);
         }
 
-        return $this->render('index', ['dataProvider' => $dataProvider, 'counts' => $counts]);
+        return $this->render('index', ['dataProvider' => $dataProvider, 'counts' => $counts,
+            'stars' => $this->measuredStars()]);
     }
 
     /** the form */
@@ -192,8 +195,16 @@ class VariableStarController extends Controller
     {
         $upload = $this->findUpload($id);
         $files = FitsFile::find()->where(['upload_id' => $id])->with('lastJob')->orderBy(['id' => SORT_ASC])->all();
+        $measurements = [];
+        $rows = VariableMeasurement::find()
+            ->where(['fits_file_id' => array_map(function (FitsFile $f) { return $f->id; }, $files)])
+            ->with('star')
+            ->all();
+        foreach ($rows as $row) {
+            $measurements[$row->fits_file_id][] = $row;
+        }
 
-        return $this->render('view', ['upload' => $upload, 'files' => $files]);
+        return $this->render('view', ['upload' => $upload, 'files' => $files, 'measurements' => $measurements]);
     }
 
     /**
@@ -269,6 +280,35 @@ class VariableStarController extends Controller
             $upload->target_ra = $object->ra;
             $upload->target_dec = $object->dec;
         }
+    }
+
+    /**
+     * The stars with a measured value (not only upper limits), the most measurements first, with their last value.
+     * @return array[] star (VariableStar), count, nights, last (VariableMeasurement)
+     */
+    private function measuredStars(int $limit = 30): array
+    {
+        $rows = (new Query())
+            ->select(['variable_star_id', 'n' => 'count(*)', 'nights' => 'count(DISTINCT floor(jd - 0.5))',
+                'last_id' => '(array_agg(id ORDER BY jd DESC NULLS LAST))[1]'])
+            ->from(VariableMeasurement::tableName())
+            ->where(['upper_limit' => false])
+            ->andWhere(['not', ['magnitude' => null]])
+            ->groupBy('variable_star_id')
+            ->orderBy(['n' => SORT_DESC, 'variable_star_id' => SORT_ASC])
+            ->limit($limit)
+            ->all();
+        $stars = VariableStar::find()->where(['id' => array_column($rows, 'variable_star_id')])->indexBy('id')->all();
+        $last = VariableMeasurement::find()->where(['id' => array_column($rows, 'last_id')])->with('file')->indexBy('id')->all();
+
+        $result = [];
+        foreach ($rows as $row) {
+            if (isset($stars[$row['variable_star_id']], $last[$row['last_id']])) {
+                $result[] = ['star' => $stars[$row['variable_star_id']], 'count' => (int)$row['n'],
+                    'nights' => (int)$row['nights'], 'last' => $last[$row['last_id']]];
+            }
+        }
+        return $result;
     }
 
     private function findUpload(int $id): FitsUpload

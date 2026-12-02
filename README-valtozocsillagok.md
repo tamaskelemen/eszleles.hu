@@ -2,8 +2,8 @@
 
 The second feature of Műhely (README-muhely.md). An admin uploads FITS files, and everything else is automatic: plate
 solving, a linearity check, and the brightness of **every known variable star in the field**, measured against Gaia
-comparison stars. The results build light curves across uploads. Status: **phase 1 built** (2026-12-02): upload,
-header, plate solving, preview, delete; the photometry is phase 2.
+comparison stars. The results build light curves across uploads. Status: **phase 2 built** (2026-12-02): upload,
+header, plate solving, linearity test, photometry of the VSX stars, preview, delete; the light curve page is phase 3.
 
 The pilot measurements behind it (AS Cyg on JPEGs, NGC 2392 on a FITS) are in `valtozo-egbolt-pilot-as-cyg.md`.
 
@@ -115,10 +115,50 @@ Details:
 
 1. ✅ Upload (chunked, 500 MB, admins), header reading and privacy filtering, plate solving with hints, preview,
    delete. Pages: list and upload page.
-2. Linearity check (+ Siril HISTORY inversion), photometry of the VSX variables, measurements table.
+2. ✅ Linearity check (+ Siril HISTORY inversion), photometry of the VSX variables, measurements table.
 3. Light curve page, folding, upper limits.
 4. Later: the JPEG archive (rank-based "becsült" values of the deep sky observations), AAVSO export, everyone can
    upload, then transients (SkyBoT/MPC, TNS).
+
+## Built (phase 2)
+
+- Worker: `science/worker/photometry.py` (the method below), `catalogs.py` (Gaia DR3 and VSX cone searches: VizieR
+  CDS → CfA mirror → for Gaia NOIRLab's Data Lab TAP (`gaia_dr3.gaia_source`; its ADQL geometry is broken, so a ra/dec
+  box is asked and cut to the circle; ~10 s for a wide Seestar field) → GAVO's TAP `gaia.dr3lite` (sync, times out
+  after ~30 s when busy; its async queue did not run jobs on 2026-12-02); ESA's archive answered 429 that day; VSX
+  has no second source yet; two rounds; an answer with `Error=` or without its `#Table`
+  lines is a failure; JSON cache in `<FITS dir>/catalogs` for 30 days, a cached cone that covers the asked one is
+  used, so the frames of a night cost one query; empty VSX answers are not cached). Runs in the `fits_file` job after
+  the plate solving (stage `photometry`), `VERSION` 2.
+- **No catalogue, no delete:** when no source answers, the job is postponed (`Postponed`, `run_after` + 15 min, not
+  an attempt) and the FITS is kept, until the file is 24 hours old; then the file is finished without photometry.
+- Data: migration `m261203_100000_create_variable_measurements` (columns of `fits_files`: `phot_status` measured /
+  estimated / failed / skipped, `phot_band`, `linearity_*`, `stretch_inverted`, `fwhm`, `aperture`, `limiting_mag`,
+  `comparison_count`, `variable_count`, `photometry` jsonb with the fit, the noise and the comparison stars; tables
+  `variable_stars` by VSX OID and `variable_measurements`). Models `VariableStar`, `VariableMeasurement` (flag labels).
+- Pages: the upload page shows per file the status (mért / becsült), band, slope ± error, scatter, comparison count,
+  limiting magnitude, FWHM, the preview with the variables, the hidden ones and the comparison stars circled, and the
+  table (VSX link, type, value ± error or "> limit", S/N, VSX range, flags). The list page has "Mért csillagok" (the
+  most measured first; star pages are phase 3, they link to VSX).
+- Bands: colour → TG (green channel); mono without a filter → CV, with V → V; other filters are skipped (no
+  transformation yet, `phot_status` skipped).
+- Narrowband / dual-band filters on a colour camera (Seestar `LP` = Hα + OIII, L-eXtreme, L-eNhance, Duo, …,
+  `photometry.NARROWBAND`): measured, every value flagged `narrowband_filter` (the owner's decision, 2026-12-02). Two
+  Seestar M27 LP frames: linear (slope 0.985/0.994, scatter 0.07–0.08, ~60 comparison stars), most values within
+  0.1–0.2 mag of VSX, but red irregular variables differed by up to 0.4 mag between frames minutes apart.
+- Choices made while building: the slope is fitted only on comparison stars of S/N ≥ 20, weighted by 1/(σ² + 0.02²)
+  (at the S/N 10 cut the stars that came out bright by noise are kept, which tilted the Seestar slope to 1.055); a slope
+  outside 0.95–1.05 but within 2σ of 1 (σ ≤ 0.1) counts as linear with the flag `linearity_uncertain`. The aperture
+  radius is at least 2 px (undersampled Seestar frames). Comparison stars: also not within 2″ of a VSX star, a quiet
+  annulus (scatter ≤ 2.5 × the typical), centroid within one FWHM. The error of a measured value is
+  √((1.0857/SNR)² + zero point error² + extra²), extra = the scatter of the comparison stars the noise does not
+  explain. Saturated stars are kept with the flag and no value; VSX stars whose brightest magnitude is more than 1 mag
+  below the limit and types `SN*` are not measured.
+- Dev: `python3 -m worker.try_photometry /fits/<file>` measures a file without the queue (the solution is cached as
+  `<file>.wcs`); run it with the code mounted: `docker compose run --rm -v "$PWD/science/worker:/app/worker" science …`.
+- Tested: ASIAIR IC 417 stack (72 × 30 s, ASI294MC, 0.22″/px): linear, slope 1.000 ± 0.006, scatter 0.07 mag, 57
+  comparison stars, limit V 16.2, 72 of 105 VSX stars measured; the unflagged ones agree with the VSX V ranges within
+  ~0.05–0.1 mag. Seestar S50 raw frame (M51, IRCUT, 10 s): linear, ~20 comparison stars, limit ~13.3.
 
 ## Phase 2: the method, from the pilots (2026-12-01/02)
 
@@ -171,6 +211,12 @@ FITS order, already turned over when the solution was mirrored, so the stored WC
 - Local leftovers: test uploads 2–6 (delete them on the page), a few orphan previews in `runtime/science-fits/previews`.
 
 ## Open questions
+
+- **Gaia DR4** (released 2026-12-02 according to the owner; on that day ESA's archive answered 429 and the mirrors had
+  only DR3). Keep DR3 for the comparison stars until the mirrors (VizieR, GAVO) carry DR4 and a G → V transformation
+  for DR4 photometry is published (Riello et al. 2021 is fitted to DR3). Then switching is small in `catalogs.py` (table,
+  columns, the cache key must tell DR3 and DR4 apart). Worth sooner: DR4's epoch photometry to validate our
+  measurements, and its variability flags to drop variable comparison stars.
 
 - Which FITS writers to support first: the owner will add Seestar and ASIAIR test files (do their headers have the
   scale, are their stacks linear?).

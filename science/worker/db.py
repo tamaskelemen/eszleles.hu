@@ -180,6 +180,17 @@ class Db:
             (log + "\n--- interrupted, put back in the queue", job.id),
         )
 
+    def postpone(self, job: Job, log: str, minutes: int):
+        """something the job needs is not available now: back in the queue for later, not counted as an attempt"""
+        self._execute(
+            """
+            UPDATE science.jobs SET status = 'queued', worker = NULL, started_at = NULL,
+                attempts = GREATEST(attempts - 1, 0), log = %s, run_after = now() + make_interval(mins => %s)
+            WHERE id = %s
+            """,
+            (log + f"\n--- postponed by {minutes} minutes", minutes, job.id),
+        )
+
     # --- plate solving
 
     def image(self, image_id: int) -> Optional[ImageRow]:
@@ -323,7 +334,8 @@ class Db:
     def fits_file(self, file_id: int) -> Optional[dict]:
         return self._execute(
             """
-            SELECT f.id, f.upload_id, f.original_name, f.size_bytes, f.path, u.target, u.target_ra, u.target_dec
+            SELECT f.id, f.upload_id, f.original_name, f.size_bytes, f.path, f.created_at, u.target, u.target_ra,
+                u.target_dec
             FROM science.fits_files f JOIN science.fits_uploads u ON u.id = f.upload_id
             WHERE f.id = %s
             """,
@@ -350,6 +362,54 @@ class Db:
             f"UPDATE science.fits_files SET {', '.join(f'{c} = %({c})s' for c in values)} WHERE id = %(id)s",
             {**values, "id": file_id},
         )
+
+    def save_photometry(self, file_id: int, result, mid_time, version: int):
+        """the photometry of a file (photometry.Result): its summary on the file, the VSX stars (upserted) and one
+        measurement per star, replacing what was there"""
+        jd = mid_time.timestamp() / 86400 + 2440587.5 if mid_time is not None else None
+        with self.conn:
+            with self.conn.cursor() as cur:
+                cur.execute(
+                    """
+                    UPDATE science.fits_files SET phot_status = %s, phot_band = %s, linearity_slope = %s,
+                        linearity_slope_error = %s, linearity_scatter = %s, stretch_inverted = %s, fwhm = %s,
+                        aperture = %s, limiting_mag = %s, comparison_count = %s, variable_count = %s, photometry = %s
+                    WHERE id = %s
+                    """,
+                    (result.status, result.band, clean(result.slope), clean(result.slope_error),
+                     clean(result.scatter), result.stretch_inverted, clean(result.fwhm), clean(result.aperture),
+                     clean(result.limiting_mag), result.comparison_count, len(result.measurements),
+                     json.dumps(result.details, default=float) if result.details else None, file_id),
+                )
+                cur.execute("DELETE FROM science.variable_measurements WHERE fits_file_id = %s", (file_id,))
+                for m in result.measurements:
+                    s = m.star
+                    cur.execute(
+                        """
+                        INSERT INTO science.variable_stars (vsx_oid, name, var_type, ra, dec, max_mag, max_band,
+                            min_mag, min_band, min_is_amplitude, period, epoch)
+                        VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                        ON CONFLICT (vsx_oid) DO UPDATE SET name = EXCLUDED.name, var_type = EXCLUDED.var_type,
+                            ra = EXCLUDED.ra, dec = EXCLUDED.dec, max_mag = EXCLUDED.max_mag,
+                            max_band = EXCLUDED.max_band, min_mag = EXCLUDED.min_mag, min_band = EXCLUDED.min_band,
+                            min_is_amplitude = EXCLUDED.min_is_amplitude, period = EXCLUDED.period,
+                            epoch = EXCLUDED.epoch, updated_at = now()
+                        RETURNING id
+                        """,
+                        (s.oid, s.name, s.type, s.ra, s.dec, clean(s.max_mag), s.max_band, clean(s.min_mag),
+                         s.min_band, s.min_is_amplitude, clean(s.period), clean(s.epoch)),
+                    )
+                    star_id = cur.fetchone()[0]
+                    cur.execute(
+                        """
+                        INSERT INTO science.variable_measurements (fits_file_id, variable_star_id, jd, magnitude,
+                            error, band, upper_limit, method, snr, x, y, comparison_count, flags, pipeline_version)
+                        VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                        """,
+                        (file_id, star_id, jd, clean(m.magnitude), clean(m.error), result.band, m.upper_limit,
+                         result.status, clean(m.snr), float(m.x), float(m.y), result.comparison_count,
+                         json.dumps(m.flags), version),
+                    )
 
     def set_upload_target(self, upload_id: int, ra: float, dec: float):
         self._execute("UPDATE science.fits_uploads SET target_ra = %s, target_dec = %s WHERE id = %s",

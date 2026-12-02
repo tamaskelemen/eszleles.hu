@@ -5538,3 +5538,25 @@ a.news-filters__link:focus {
     font-weight: 700;
     font-size: .8rem;
 }
+
+/* Műhely / Változócsillagok: the photometry of a file */
+.fits-phot { margin-top: .5rem; }
+.fits-phot__summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: .25rem .5rem; }
+.fits-phot__details { margin-top: .35rem; }
+.fits-phot__details > summary { cursor: pointer; font-size: .9rem; color: var(--link, #2a6db0); }
+.fits-phot__map { position: relative; margin: .5rem 0; max-width: 900px; }
+.fits-phot__frame { position: relative; }
+.fits-phot__map img { display: block; width: 100%; height: auto; border-radius: var(--radius); background: #000; }
+.fits-phot__map svg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; }
+.fits-phot__map circle { fill: none; stroke-width: 1.5; vector-effect: non-scaling-stroke; pointer-events: all; }
+.fits-phot__map circle.is-variable { stroke: #ffd54a; stroke-width: 2; }
+.fits-phot__map circle.is-hidden { stroke: #9aa3b2; stroke-dasharray: 3 3; }
+.fits-phot__map circle.is-comparison { stroke: #4fc3f7; }
+.fits-phot__map figcaption { margin-top: .3rem; }
+.fits-phot__key { display: inline-block; width: .8rem; height: .8rem; border-radius: 50%; border: 2px solid; vertical-align: -1px; margin: 0 .2rem 0 .6rem; }
+.fits-phot__key.is-variable { border-color: #ffd54a; }
+.fits-phot__key.is-hidden { border-color: #9aa3b2; border-style: dashed; }
+.fits-phot__key.is-comparison { border-color: #4fc3f7; }
+.fits-phot__table { font-size: .875rem; }
+.fits-phot__table tr.is-doubtful td { color: var(--muted); }
+.fits-phot__hidden td { color: var(--muted); }

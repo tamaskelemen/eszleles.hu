@@ -9,6 +9,7 @@ use yii\helpers\Url;
 /* @var $this yii\web\View */
 /* @var $upload FitsUpload */
 /* @var $files FitsFile[] */
+/* @var $measurements array VariableMeasurement[] by file id */
 
 $topic = new VariableStars();
 $f = Yii::$app->formatter;
@@ -22,6 +23,9 @@ $this->params['breadcrumbs'][] = 'Feltöltés';
 
 $pending = count(array_filter($files, function (FitsFile $file) { return $file->isPending(); }));
 $solved = count(array_filter($files, function (FitsFile $file) { return $file->isSolved(); }));
+$photometered = count(array_filter($files, function (FitsFile $file) {
+    return in_array($file->phot_status, ['measured', 'estimated'], true);
+}));
 $decimal = function ($value, int $digits) use ($f) {
     return $value === null ? '–' : $f->asDecimal($value, $digits);
 };
@@ -87,15 +91,12 @@ JS);
         <?php } ?>
         <dt class="col-sm-3">Fájlok</dt>
         <dd class="col-sm-9">
-            <?= count($files) ?> db, ebből <?= $solved ?> plate solvingolva
+            <?= count($files) ?> db, ebből <?= $solved ?> plate solvingolva, <?= $photometered ?> fotometrálva
             <?php if ($pending) { ?>
                 · <strong><?= $pending ?> még feldolgozás alatt</strong> <i class="fa fa-circle-o-notch fa-spin" aria-hidden="true"></i>
             <?php } ?>
         </dd>
     </dl>
-    <p class="small text-muted">
-        A változócsillagok fényességének mérése a következő lépés; most a fejléc, a plate solving és az előnézet készül el.
-    </p>
 
     <div class="fits-files">
         <?php foreach ($files as $file) {
@@ -178,6 +179,10 @@ JS);
                                 <dd><?= $ra($file->header_ra) ?> <?= $dec($file->header_dec) ?></dd>
                             <?php } ?>
                         </dl>
+                    <?php } ?>
+                    <?php if ($file->phot_status) { ?>
+                        <?= $this->render('_photometry', ['file' => $file, 'measurements' => $measurements[$file->id] ?? [],
+                            'open' => count($files) <= 3]) ?>
                     <?php } ?>
                 </div>
             </div>

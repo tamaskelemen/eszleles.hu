@@ -1,8 +1,8 @@
 """One uploaded FITS file of Műhely / Változócsillagok (README-valtozocsillagok.md), the `fits_file` job.
 
 Header (only the kept keys) → plate solving (the header's position and scale, the target of the upload, then blind)
-→ preview → the FITS is deleted. Everything that needs the pixels has to happen in this one job, since the file is
-gone after it (phase 2 adds the photometry before the delete). The progress is in science.fits_files (stage), the
+→ photometry of the variable stars (photometry.py) → preview → the FITS is deleted. Everything that needs the pixels
+has to happen in this one job, since the file is gone after it. The progress is in science.fits_files (stage), the
 messages there are for the uploader, in Hungarian; the details go into the job's log.
 """
 
@@ -12,23 +12,23 @@ import os
 import tempfile
 import time
 import traceback
-import urllib.parse
-import urllib.request
 from datetime import datetime, timezone
 from typing import Optional, Tuple
 
-from . import config, fitsfile
-from .platesolve import Attempt, Interrupted, measure, search, summary
+from . import catalogs, config, fitsfile, photometry
+from .platesolve import Attempt, Interrupted, Postponed, measure, search, summary
 
-# bump it when the results would be different
-VERSION = 1
+# bump it when the results would be different (2: the photometry)
+VERSION = 2
 
 # where the plate solving looks around the header's position or the target, degrees
 NEAR_RADIUS = 3
 # the scale range tried around the header's scale (reducers, drizzle, wrong settings)
 SCALE_FACTOR = 1.5
-
-VIZIER_MIRRORS = ("https://vizier.cds.unistra.fr/viz-bin/asu-tsv", "https://vizier.cfa.harvard.edu/viz-bin/asu-tsv")
+# when the catalogues can't be reached, the job (with its FITS) waits and tries again this often, until the file is
+# this old; then it is finished without the photometry
+CATALOG_RETRY_MINUTES = 15
+CATALOG_WAIT_HOURS = 24
 
 
 def process(ctx, job) -> str:
@@ -45,7 +45,7 @@ def process(ctx, job) -> str:
     path = os.path.join(config.FITS_DIR, row["path"])
     file_id = row["id"]
     started = time.monotonic()
-    interrupted = False
+    keep = False
 
     def update(**values):
         db.update_fits_file(file_id, values)
@@ -75,7 +75,13 @@ def process(ctx, job) -> str:
 
         target = resolve_target(db, row, lines)
         solved = solve(data, target, ctx, lines)
-        update(stage="preview", **solved)
+        update(stage="photometry", **solved)
+
+        measured = None
+        if solved["solve_status"] == "solved":
+            measured = run_photometry(data, solved["wcs"], row, ctx, lines)
+            db.save_photometry(file_id, measured, data.mid_time, VERSION)
+        update(stage="preview")
 
         previews = os.path.join(config.FITS_DIR, "previews")
         os.makedirs(previews, exist_ok=True)
@@ -86,13 +92,19 @@ def process(ctx, job) -> str:
         if solved["solve_status"] != "solved":
             message = "A plate solving nem sikerült: a kép égi helye nem ismert."
         else:
-            message = scale_warning(data, solved["pixel_scale"])
+            message = " ".join(m for m in (scale_warning(data, solved["pixel_scale"]),
+                                            measured.message if measured else None) if m) or None
         update(status="done", stage=None, message=message, preview_path=medium, thumbnail_path=thumbnail,
                processed_at=now(), pipeline_version=VERSION, duration_ms=elapsed(started))
         return "solved" if solved["solve_status"] == "solved" else "unsolved"
     except Interrupted:
-        interrupted = True
+        keep = True
         update(status="queued", stage=None)
+        raise
+    except Postponed:
+        keep = True
+        update(status="queued", stage=None,
+               message="A csillagkatalógusok most nem érhetők el, a feldolgozó később újra megpróbálja.")
         raise
     except Exception:
         # the FITS is deleted below, so a second attempt would find nothing: the job ends here
@@ -101,7 +113,7 @@ def process(ctx, job) -> str:
                pipeline_version=VERSION, duration_ms=elapsed(started))
         return "failed"
     finally:
-        if not interrupted:
+        if not keep:
             delete(path, lines)
             update(path=None, fits_deleted_at=now())
 
@@ -158,6 +170,33 @@ def solve(data, target, ctx, lines) -> dict:
         return result
 
 
+def run_photometry(data, wcs: str, row, ctx, lines) -> photometry.Result:
+    """the photometry; an error in it is logged and the file is still finished (header, plate solving, preview).
+    Without the catalogues the job is postponed (the FITS is kept) while the file is young enough."""
+    def check():
+        ctx.beat()
+        if ctx.stopping():
+            raise Interrupted()
+
+    started = time.monotonic()
+    try:
+        result = photometry.measure(data, wcs, lines, check)
+    except Interrupted:
+        raise
+    except catalogs.CatalogError as e:
+        age = now() - row["created_at"]
+        if age.total_seconds() < CATALOG_WAIT_HOURS * 3600:
+            raise Postponed(CATALOG_RETRY_MINUTES, f"catalog not available: {e}")
+        result = photometry.Result("failed", "A csillagkatalógusok (Gaia, VSX) nem voltak elérhetők, a fényességek "
+                                             "mérése elmaradt.")
+    except Exception:
+        lines.append(traceback.format_exc())
+        result = photometry.Result("failed", "Váratlan hiba a fotometriában.")
+    lines.append(f"photometry: {result.status} in {time.monotonic() - started:.1f} s"
+                 + (f" ({result.message})" if result.message else ""))
+    return result
+
+
 def turn_over(data):
     """turns the pixels of the file upside down (in place); returns the data, so it can be turned back"""
     data.luminance = data.luminance[::-1].copy()
@@ -199,36 +238,13 @@ def resolve_target(db, row, lines) -> Optional[Tuple[str, float, float]]:
     if row["target_ra"] is not None and row["target_dec"] is not None:
         return name, row["target_ra"], row["target_dec"]
 
-    found = vsx_position(name, lines)
+    found = catalogs.vsx_position(name, lines)
     if found is None:
         lines.append(f"target {name!r}: not found in VSX")
         return None
     db.set_upload_target(row["upload_id"], *found)
     lines.append(f"target {name!r}: VSX {found[0]:.5f} {found[1]:+.5f}")
     return name, found[0], found[1]
-
-
-def vsx_position(name: str, lines) -> Optional[Tuple[float, float]]:
-    """the position of a variable star by its exact VSX name (e.g. "AS Cyg")"""
-    params = urllib.parse.urlencode({"-source": "B/vsx/vsx", "Name": name, "-out": "Name,RAJ2000,DEJ2000",
-                                     "-out.max": "5"})
-    for mirror in VIZIER_MIRRORS:
-        try:
-            request = urllib.request.Request(f"{mirror}?{params}", headers={"User-Agent": "eszleles-science"})
-            with urllib.request.urlopen(request, timeout=20) as response:
-                text = response.read().decode("utf-8", "replace")
-        except Exception as e:
-            lines.append(f"VizieR {mirror}: {type(e).__name__}: {e}")
-            continue
-        for line in text.splitlines():
-            cells = [c.strip() for c in line.split("\t")]
-            if len(cells) >= 3 and cells[0].lower() == name.lower():
-                try:
-                    return float(cells[1]), float(cells[2])
-                except ValueError:
-                    pass
-        return None
-    return None
 
 
 def delete(path: str, lines):
