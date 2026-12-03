@@ -1,6 +1,7 @@
 <?php
 namespace app\commands;
 
+use app\components\discoveries\variable\Ztf;
 use app\components\science\FitsStorage;
 use app\components\science\Science;
 use Yii;
@@ -56,6 +57,23 @@ class ScienceController extends Controller
     {
         $count = FitsStorage::cleanupAbandoned();
         $this->stdout("$count abandoned file(s) deleted.\n");
+
+        return ExitCode::OK;
+    }
+
+    /**
+     * Marks the variable stars for the worker to fetch their ZTF g light curves (Műhely / Változócsillagok,
+     * README-valtozocsillagok.md). A new measurement marks its star by itself; this is for the stars measured before.
+     * The worker asks IRSA for one star at a time with a pause after each (science/worker/ztf.py), so it can be run
+     * for any number of stars.
+     * @param int $all 1: the ones fetched before too (a refresh); 0: only the never fetched ones
+     * @param int|null $star only this star (science.variable_stars.id)
+     */
+    public function actionZtf($all = 0, $star = null)
+    {
+        $count = Ztf::mark((bool)$all, $star === null ? null : (int)$star);
+        $waiting = Ztf::waitingCount();
+        $this->stdout("$count star(s) marked, $waiting waiting for the worker (about a minute each).\n");
 
         return ExitCode::OK;
     }

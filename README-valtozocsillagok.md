@@ -146,6 +146,11 @@ Details:
 3. `science/deploy.sh` (the new mount of `science/docker-compose.yml`).
 4. PHP: a chunk is 4 MB, so `post_max_size` must be at least ~5 MB (the default 8 MB is fine).
 5. Optional: a daily `php yii science/fits-cleanup` in cron.
+6. The AAVSO comparison of the star page: `'aavsoToken' => '…'` (the API token of an AAVSO account) in
+   `config/params_local.php`, and the PHP curl extension (`php -m | grep curl`).
+7. The ZTF g light curves: after `science/deploy.sh` the worker collects them for the stars measured from then on;
+   `php yii science/ztf` marks the ones measured before (`1`: all again, `0 <star id>`: one). The worker goes through
+   them one at a time, ~1 min a star (`docker compose -f science/docker-compose.yml logs -f | grep ZTF`).
 
 ## Phases
 
@@ -214,7 +219,8 @@ Details:
   none (said under the chart); two cycles. The Idő / Fázis switch and the Felső határok / Kétes / Becsült checkboxes
   are pure CSS (`:has()`), both charts are in the page.
 
-- **Összevetés az AAVSO fénygörbéjével** on the star page (2026-12-03, `_star-compare.php`,
+- **Összevetés az AAVSO fénygörbéjével** on the star page, members only even if Műhely opens up (the chart and its
+  `…/aavso` JSON) (2026-12-03, `_star-compare.php`,
   `web/js/light-curve-compare.js`, `components/discoveries/variable/Aavso`), **on demand** (the owner's decision,
   2026-12-03): the page shows only the button "Adatok összehasonlítása a hivatalos AAVSO fénygörbékkel"; a click shows
   the chart with our points and a spinner ("Várjuk az AAVSO válaszát…") until the AAVSO request answers. A zoomable chart (uPlot 1.6.31, MIT, the
@@ -246,6 +252,24 @@ Details:
   enum: 0 Vis., 2 V, 4 R, 8 CV, 51 TG, …); the obstype codes have no published names, left out. Of the 200 local
   stars only 5 had AAVSO data in their window (V0452 Vul 113, DH Vul 120, HD 345455 18, CF Vul 6, OP Aur 5): our
   fields are full of faint Gaia/ASAS-SN variables nobody observes for AAVSO.
+
+- **ZTF g a fénygörbén** (2026-12-03, the owner's request: the AAVSO has data for few of our faint stars): the same
+  chart has a fourth layer, the ZTF g points of the star (always blue `#4c8dff`, small dots under the AAVSO ones), and
+  the status line above the chart says per source what is shown (AAVSO: count and span; ZTF g: count, span, fetch
+  date) or why not (no token / throttled / queued / failed / not in ZTF's sky / no good point).
+  **Collected on upload, by the worker** (`science/worker/ztf.py`, a thread of the worker with its own connection):
+  IRSA's light curve service (`irsa.ipac.caltech.edu/cgi-bin/ZTF/nph_light_curves?POS=CIRCLE ra dec 1.5″&BANDNAME=g
+  &FORMAT=csv`, no account) answers in 10 s – 4 min a star (2026-12-03), too slow for a click. A new measurement with a
+  value marks its star (`variable_stars.ztf_wanted_at`, `Db.save_photometry`) unless it was fetched within 30 days
+  (`REFRESH_DAYS`; ZTF publishes a data release every few months); **a star without new uploads is never fetched
+  again**. Gentle with IRSA: one request at a time, `SCIENCE_ZTF_GAP` (30) s after each, in the order marked; a failure
+  pauses that star 1, 2, 4, 8 h and gives it up after 5 (`ztf_error`, a line in `science.log`). Each fetch replaces
+  the star's rows in `science.ztf_observations` (catflags 0, filter zg, every ZTF oid within 1.5″; migration
+  `m261203_150000_create_ztf_observations`). Read by `components/discoveries/variable/Ztf` into the JSON of the
+  `…/aavso` action (`ztf` key).
+  **Refill:** `php yii science/ztf` marks the measured stars never fetched, `php yii science/ztf 1` all of them again,
+  `php yii science/ztf 0 <star id>` one; the worker works through them at its own pace (~1 min a star), so it is safe
+  for any number. The worker must be redeployed (`science/deploy.sh`) for the collector.
 
 - **Átlátszóság** on the upload page (2026-12-03, `components/discoveries/variable/TransparencyCurve`,
   `views/variable-star/_transparency.php`): the zero point `a` of each "mért" file (`photometry.fit.a`, normalised to

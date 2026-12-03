@@ -25,6 +25,12 @@ use yii\db\ActiveRecord;
  * @property double|null $aavso_from_jd the time span whose AAVSO observations are stored (Aavso)
  * @property double|null $aavso_to_jd
  * @property string|null $aavso_fetched_at
+ * @property string|null $ztf_wanted_at the worker is to fetch its ZTF g light curve (components/discoveries/variable/Ztf)
+ * @property string|null $ztf_fetched_at
+ * @property int|null $ztf_count
+ * @property int $ztf_attempts
+ * @property string|null $ztf_retry_after
+ * @property string|null $ztf_error
  *
  * @property VariableMeasurement[] $measurements
  */

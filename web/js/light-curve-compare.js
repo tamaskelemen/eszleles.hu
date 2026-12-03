@@ -1,18 +1,27 @@
 /**
  * Műhely / Változócsillagok, the star page: our measurements on the AAVSO light curve
  * (views/variable-star/_star-compare.php), a zoomable chart drawn with uPlot (web/uplot). uPlot gives the axes, the
- * time ticks and the drag-to-zoom; the points (error bars, upper limits, three layers: AAVSO, the site, mine) are
- * drawn by the draw hook, the hover tip is ours. Made on demand: the button (.lc-compare__start) shows the chart with
- * our points and asks for the AAVSO observations from data-config.aavsoUrl (JSON of
- * VariableStarController::actionStarAavso()), a spinner over the chart until they come.
+ * time ticks and the drag-to-zoom; the points (error bars, upper limits, four layers: ZTF g, AAVSO, the site, mine)
+ * are drawn by the draw hook, the hover tip is ours. Made on demand: the button (.lc-compare__start) shows the chart
+ * with our points and asks for the AAVSO observations and the stored ZTF g light curve from data-config.aavsoUrl
+ * (JSON of VariableStarController::actionStarAavso()), a spinner over the chart until they come. The status line
+ * says which reference is shown and why one is missing.
  */
 (function () {
     var UNIX_EPOCH_JD = 2440587.5;
     var LAYERS = [
+        {key: 'ztf', label: 'ZTF g'},
         {key: 'aavso', label: 'AAVSO'},
         {key: 'site', label: 'eszleles.hu (mások)'},
         {key: 'mine', label: 'Saját méréseim'}
     ];
+    // drawn in this order, ours on top
+    var ORDER = ['ztf', 'aavso', 'site', 'mine'];
+
+    /** the layers of the reference light curves: small dots, no styles of ours */
+    function isReference(layer) {
+        return layer === 'aavso' || layer === 'ztf';
+    }
 
     function toUnix(jd) {
         return (jd - UNIX_EPOCH_JD) * 86400;
@@ -76,8 +85,9 @@
         this.config = config;
         this.status = box.querySelector('.lc-compare__status');
         this.chartEl = box.querySelector('.lc-compare__chart');
-        this.layers = {aavso: [], site: [], mine: []};
-        this.show = {aavso: true, site: true, mine: true, limits: true, doubtful: true};
+        this.layers = {ztf: [], aavso: [], site: [], mine: []};
+        this.show = {ztf: true, aavso: true, site: true, mine: true, limits: true, doubtful: true};
+        this.texts = {aavso: '', ztf: ''};
         this.hiddenBands = {};
         this.history = [];
         this.hover = null;
@@ -95,11 +105,11 @@
 
         this.build();
         this.renderControls();
-        this.loadAavso();
+        this.loadReferences();
     }
 
-    Chart.prototype.color = function (band) {
-        return this.config.colors[band] || this.config.defaultColor;
+    Chart.prototype.color = function (band, layer) {
+        return layer === 'ztf' ? this.config.ztfColor : this.config.colors[band] || this.config.defaultColor;
     };
 
     Chart.prototype.extent = function (points) {
@@ -122,7 +132,7 @@
     Chart.prototype.yRange = function (u) {
         var x = u.scales.x.min != null ? u.scales.x : {min: this.window[0], max: this.window[1]};
         var min = Infinity, max = -Infinity, self = this;
-        ['aavso', 'site', 'mine'].forEach(function (layer) {
+        ORDER.forEach(function (layer) {
             var points = self.layers[layer];
             for (var i = lowerBound(points, x.min); i < points.length && points[i].x <= x.max; i++) {
                 var p = points[i];
@@ -223,7 +233,7 @@
     Chart.prototype.data = function () {
         var xs = [this.window[0], this.window[1]];
         var self = this;
-        ['aavso', 'site', 'mine'].forEach(function (layer) {
+        ORDER.forEach(function (layer) {
             self.layers[layer].forEach(function (p) { xs.push(p.x); });
         });
         xs.sort(function (a, b) { return a - b; });
@@ -302,15 +312,15 @@
         }
 
         var x = u.scales.x;
-        ['aavso', 'site', 'mine'].forEach(function (layer) {
+        ORDER.forEach(function (layer) {
             var points = self.layers[layer];
             var from = lowerBound(points, x.min);
             var count = 0;
             for (var i = from; i < points.length && points[i].x <= x.max; i++) {
                 count++;
             }
-            // AAVSO error bars only when they can be seen
-            var bars = layer !== 'aavso' || count < 1500;
+            // the error bars of a reference only when they can be seen
+            var bars = !isReference(layer) || count < 1500;
             for (i = from; i < from + count; i++) {
                 var p = points[i];
                 if (self.visible(p, layer)) {
@@ -327,9 +337,9 @@
     Chart.prototype.drawPoint = function (ctx, u, p, layer, bars, dpr, highlighted) {
         var cx = u.valToPos(p.x, 'x', true);
         var cy = u.valToPos(p.mag, 'y', true);
-        var color = this.color(p.band);
-        var aavso = layer === 'aavso';
-        ctx.globalAlpha = highlighted ? 1 : (aavso ? 0.5 : (p.doubtful ? 0.4 : 1)) * (p.limit ? 0.75 : 1);
+        var color = this.color(p.band, layer);
+        var aavso = isReference(layer);
+        ctx.globalAlpha = highlighted ? 1 : (aavso ? (layer === 'ztf' ? 0.6 : 0.5) : (p.doubtful ? 0.4 : 1)) * (p.limit ? 0.75 : 1);
         ctx.strokeStyle = color;
         ctx.fillStyle = color;
         ctx.lineWidth = (aavso ? 1 : 1.5) * dpr;
@@ -380,7 +390,7 @@
         ctx.globalAlpha = 1;
     };
 
-    /** the point nearest the cursor within 10 px, ours before AAVSO's */
+    /** the point nearest the cursor within 10 px, ours before the references' */
     Chart.prototype.onCursor = function (u) {
         if (!this.tip) {
             // uPlot calls it while it is being built
@@ -389,7 +399,7 @@
         var left = u.cursor.left, top = u.cursor.top, best = null, bestDist = 100, self = this;
         if (left != null && left >= 0) {
             var x0 = u.posToVal(left - 10, 'x'), x1 = u.posToVal(left + 10, 'x');
-            ['mine', 'site', 'aavso'].forEach(function (layer) {
+            ['mine', 'site', 'aavso', 'ztf'].forEach(function (layer) {
                 var points = self.layers[layer];
                 for (var i = lowerBound(points, x0); i < points.length && points[i].x <= x1; i++) {
                     var p = points[i];
@@ -397,8 +407,8 @@
                         continue;
                     }
                     var dx = u.valToPos(p.x, 'x') - left, dy = u.valToPos(p.mag, 'y') - top;
-                    // ours win over AAVSO's at the same distance
-                    var dist = dx * dx + dy * dy - (layer === 'aavso' ? 0 : 20);
+                    // ours win over the references' at the same distance
+                    var dist = dx * dx + dy * dy - (isReference(layer) ? 0 : 20);
                     if (dist < bestDist) {
                         bestDist = dist;
                         best = Object.assign({layer: layer}, p);
@@ -420,12 +430,13 @@
             this.tip.hidden = true;
             return;
         }
-        var source = p.layer === 'aavso' ? 'AAVSO' + (p.obscode ? ' · ' + p.obscode : '')
+        var source = p.layer === 'ztf' ? 'ZTF g · ' + p.oid
+            : p.layer === 'aavso' ? 'AAVSO' + (p.obscode ? ' · ' + p.obscode : '')
             : p.layer === 'mine' ? 'Saját mérés' : 'eszleles.hu' + (p.observer ? ' · ' + p.observer : '');
         var value = (p.limit ? '> ' : '') + decimal(p.mag, p.layer === 'aavso' && !p.err ? 1 : 2) +
             (p.err && !p.limit ? ' ± ' + decimal(p.err, 2) : '') + ' ' + p.band +
             (p.estimated ? ' (becsült)' : '');
-        var lines = [source, formatTime(p.x, p.layer !== 'aavso') + ' UT', value];
+        var lines = [source, formatTime(p.x, !isReference(p.layer)) + ' UT', value];
         if (p.flags && p.flags.length) {
             lines.push(p.flags.join(', '));
         }
@@ -476,10 +487,12 @@
         LAYERS.forEach(function (layer) {
             var n = self.layers[layer.key].length;
             if (n) {
-                checkbox(layers, layer.label + ' (' + n + ')', self.show[layer.key], function (on) { self.show[layer.key] = on; });
+                checkbox(layers, layer.label + ' (' + n + ')', self.show[layer.key], function (on) { self.show[layer.key] = on; },
+                    layer.key === 'ztf' ? self.config.ztfColor : null);
             }
         });
         var all = this.layers.aavso.concat(this.layers.site, this.layers.mine);
+        // ZTF g has its own color and checkbox, it is not among the bands
         if (all.some(function (p) { return p.limit; })) {
             checkbox(layers, 'Felső határok', this.show.limits, function (on) { self.show.limits = on; });
         }
@@ -500,11 +513,11 @@
         });
     };
 
-    Chart.prototype.loadAavso = function () {
+    Chart.prototype.loadReferences = function () {
         var self = this;
         var loading = this.box.querySelector('.lc-compare__loading');
         loading.hidden = false;
-        this.status.textContent = '';
+        this.setStatus('aavso', '');
         fetch(this.config.aavsoUrl, {credentials: 'same-origin', headers: {'X-Requested-With': 'XMLHttpRequest'}})
             .then(function (r) {
                 if (!r.ok) {
@@ -514,40 +527,104 @@
             })
             .then(function (data) {
                 loading.hidden = true;
-                self.setAavso(data);
+                self.setReferences(data);
             })
             .catch(function () {
                 loading.hidden = true;
-                self.status.textContent = 'Nem sikerült betölteni az AAVSO adatait.';
+                self.setStatus('aavso', 'Nem sikerült betölteni az AAVSO és a ZTF adatait.');
             });
     };
 
-    Chart.prototype.setAavso = function (data) {
+    /** one line per reference in the status: what is shown of it, or why nothing */
+    Chart.prototype.setStatus = function (key, text) {
+        this.texts[key] = text;
+        var status = this.status, texts = this.texts;
+        status.textContent = '';
+        ['aavso', 'ztf'].forEach(function (k) {
+            if (texts[k]) {
+                var line = document.createElement('div');
+                line.textContent = texts[k];
+                status.appendChild(line);
+            }
+        });
+    };
+
+    function day(jd) {
+        return formatTime(toUnix(jd)).substring(0, 11);
+    }
+
+    Chart.prototype.aavsoText = function (data) {
         if (data.status === 'no_token') {
-            this.status.textContent = 'AAVSO token nélkül csak a mi méréseink látszanak.';
-            return;
+            return 'AAVSO: nincs token, ezért nem látszik.';
         }
         if (data.status !== 'ok') {
-            this.status.textContent = data.error || 'Az AAVSO most nem válaszolt.';
-            return;
+            return 'AAVSO: ' + (data.error || 'most nem válaszolt.');
         }
         var count = data.observations.length;
         var text = count
-            ? 'AAVSO: ' + count + ' észlelés ' + formatTime(toUnix(data.from)).substring(0, 11) + ' – ' +
-                formatTime(toUnix(data.to)).substring(0, 11) +
+            ? 'AAVSO: ' + count + ' észlelés, ' + day(data.from) + ' – ' + day(data.to) +
                 (data.truncated ? ' (még nem mind: a többit a következő megnyitások töltik be)' : '')
-            : (data.truncated || data.error ? 'Ebből az időszakból még nincs AAVSO-adatunk.'
-                : 'Az AAVSO-nak nincs észlelése erről a csillagról ebben az időszakban.');
+            : 'AAVSO: ' + (data.truncated || data.error ? 'ebből az időszakból még nincs adatunk.'
+                : 'nincs észlelése erről a csillagról ebben az időszakban.');
         // stored data shows even when AAVSO can not be asked now
-        this.status.textContent = data.error ? text + ' ' + data.error : text;
+        return data.error ? text + ' ' + data.error : text;
+    };
+
+    Chart.prototype.ztfText = function (ztf) {
+        var count = ztf.observations.length;
+        var shown = count ? 'ZTF g: ' + count + ' pont, ' + day(ztf.observations[0].jd) + ' – ' +
+            day(ztf.observations[count - 1].jd) + (ztf.fetched ? ' (lekérve ' + ztf.fetched + ')' : '') : '';
+        if (ztf.status === 'waiting') {
+            return (shown ? shown + '; ' : 'ZTF g: ') + 'a lekérése sorban áll, a háttérben töltődik be (csillagonként ' +
+                'kb. egy perc), nézz vissza később.';
+        }
+        if (ztf.status === 'failed') {
+            return 'ZTF g: a lekérése többször sem sikerült (' + ztf.error + ').';
+        }
+        if (ztf.status === 'none') {
+            return 'ZTF g: ennek a csillagnak még nem kértük le (a következő feltöltése után lesz).';
+        }
         if (!count) {
+            return 'ZTF g: ' + (ztf.southern ? 'a ZTF nem látja ezt az égrészt.'
+                : 'nincs jó mérése erről a csillagról (a 12,5 magnál fényesebbeken telítődik).');
+        }
+        return shown;
+    };
+
+    Chart.prototype.setReferences = function (data) {
+        this.setStatus('aavso', this.aavsoText(data));
+        if (data.ztf) {
+            this.setStatus('ztf', this.ztfText(data.ztf));
+            // its own color, the band only for the tip
+            this.layers.ztf = data.ztf.observations.map(function (o) {
+                return Object.assign({x: toUnix(o.jd), band: 'g'}, o);
+            });
+        }
+        if (data.status === 'ok' && data.observations.length) {
+            this.layers.aavso = data.observations.map(function (o) { return Object.assign({x: toUnix(o.jd)}, o); }).sort(byX);
+        }
+        if (!this.layers.aavso.length && !this.layers.ztf.length) {
             return;
         }
-        this.layers.aavso = data.observations.map(function (o) { return Object.assign({x: toUnix(o.jd)}, o); }).sort(byX);
-        this.window = [Math.min(this.ourExtent[0], toUnix(data.from)), Math.max(this.ourExtent[1], toUnix(data.to))];
+
+        // "Teljes" shows everything, the first view the time around ours that AAVSO was asked for
+        var all = this.extent(ORDER.reduce(function (list, layer) { return list.concat(this.layers[layer]); }.bind(this), []));
+        var focus = this.ourExtent.slice();
+        if (data.from != null && data.to != null) {
+            focus = [Math.min(focus[0], toUnix(data.from)), Math.max(focus[1], toUnix(data.to))];
+        }
+        this.window = [Math.min(all[0], focus[0]), Math.max(all[1], focus[1])];
+        // no reference point near ours (ZTF's public data end some months ago): the whole span, not an empty view
+        var near = ['aavso', 'ztf'].some(function (layer) {
+            var points = this.layers[layer], i = lowerBound(points, focus[0]);
+            return i < points.length && points[i].x <= focus[1];
+        }, this);
+        if (!near) {
+            focus = this.window;
+        }
         this.u.setData(this.data(), false);
         this.renderControls();
-        this.setX({min: this.window[0], max: this.window[1]});
+        this.setX({min: focus[0], max: focus[1]});
         this.history = [];
         this.box.querySelector('[data-zoom="back"]').disabled = true;
     };

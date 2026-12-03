@@ -13,7 +13,7 @@ from typing import List, Optional
 import psycopg2
 import psycopg2.extras
 
-from . import config
+from . import config, ztf
 from .galaxy import Galaxy, Result
 from .platesolve import Hint, Outcome, PIPELINE_VERSION
 
@@ -410,6 +410,17 @@ class Db:
                          result.status, clean(m.snr), float(m.x), float(m.y), result.comparison_count,
                          json.dumps(m.flags), version),
                     )
+                    if m.magnitude is not None and not m.upper_limit:
+                        # a star with a new value gets its ZTF g light curve (ztf.py), at most once a month
+                        cur.execute(
+                            """
+                            UPDATE science.variable_stars SET ztf_wanted_at = now(), ztf_attempts = 0,
+                                ztf_retry_after = NULL
+                            WHERE id = %s AND ztf_wanted_at IS NULL AND (ztf_fetched_at IS NULL
+                                OR ztf_fetched_at < now() - make_interval(days => %s))
+                            """,
+                            (star_id, ztf.REFRESH_DAYS),
+                        )
 
     def set_upload_target(self, upload_id: int, ra: float, dec: float):
         self._execute("UPDATE science.fits_uploads SET target_ra = %s, target_dec = %s WHERE id = %s",

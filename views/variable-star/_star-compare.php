@@ -13,7 +13,10 @@ use yii\helpers\Url;
 /* @var $measurements VariableMeasurement[] by time */
 
 // the zoomable chart of our measurements on the AAVSO light curve (web/js/light-curve-compare.js, uPlot), made on
-// demand: AAVSO is asked only when the button is clicked
+// demand: AAVSO is asked only when the button is clicked; members only (star-aavso refuses guests too)
+if (Yii::$app->user->isGuest) {
+    return;
+}
 $this->registerCssFile('@web/uplot/uPlot.min.css');
 $this->registerJsFile('@web/uplot/uPlot.iife.min.js');
 $this->registerJsFile('@web/js/light-curve-compare.js');
@@ -49,6 +52,8 @@ $config = [
     'aavsoUrl' => Url::to(['star-aavso', 'id' => $star->id]),
     'colors' => LightCurve::BAND_COLORS + ['Vis.' => '#d9b98c'],
     'defaultColor' => LightCurve::BAND_DEFAULT,
+    // the ZTF g light curve is one color, whatever the bands of the others are
+    'ztfColor' => '#4c8dff',
     'range' => $star->max_mag !== null && $star->min_mag !== null ? [
         (float)$star->max_mag,
         $star->min_is_amplitude ? (float)$star->max_mag + (float)$star->min_mag : (float)$star->min_mag,
@@ -56,10 +61,7 @@ $config = [
 ];
 ?>
 <section class="lc-compare mt-4" data-config="<?= Html::encode(Json::encode($config)) ?>">
-    <div class="d-flex justify-content-between align-items-baseline flex-wrap">
-        <h2 class="h4 mb-2">Összevetés az AAVSO fénygörbéjével</h2>
-        <span class="lc-compare__status small text-muted" aria-live="polite"></span>
-    </div>
+    <h2 class="h4 mb-2">Összevetés az AAVSO és a ZTF fénygörbéjével</h2>
 
     <button type="button" class="btn btn-primary lc-compare__start">
         <i class="fa fa-line-chart" aria-hidden="true"></i>
@@ -77,6 +79,8 @@ $config = [
             </span>
         </div>
 
+        <div class="lc-compare__status small text-muted mb-2" aria-live="polite"></div>
+
         <div class="lc-compare__chart">
             <div class="lc-compare__loading" hidden>
                 <span class="spinner-border text-light" role="status" aria-hidden="true"></span>
@@ -88,10 +92,15 @@ $config = [
             <span class="lc-compare__key lc-compare__key--mine"></span> saját mérésem ·
             <span class="lc-compare__key lc-compare__key--site"></span> eszleles.hu ·
             <span class="lc-compare__key lc-compare__key--aavso"></span> AAVSO ·
-            ▽ felső határ · halvány = kétes, üres = becsült · a szín a sáv.
+            <span class="lc-compare__key lc-compare__key--ztf"></span> ZTF g ·
+            ▽ felső határ · halvány = kétes, üres = becsült · a szín a sáv (a ZTF g mindig kék).
             <br>
             Húzással nagyít (mint a Grafanán), dupla kattintásra vagy a „Teljes” gombbal visszaáll; egy pontra mutatva a
             részletei látszanak, a mi pontjainkra kattintva a feltöltésük nyílik meg. A fényesebb van fent, az idő UT.
+            <br>
+            A ZTF g sáv nem a V: ugyanaz a csillag benne a színétől függően néhány tizeddel eltérhet. A ZTF 2018 óta
+            méri az eget −31° deklinációtól északra, a kb. 12,5 magnál fényesebbeken telítődik. Egy csillag ZTF-görbéjét
+            az első mérése után a háttérben kérjük le (havonta legfeljebb egyszer frissül, ha új mérés jön).
             <?php if (!Aavso::isConfigured()) { ?>
                 <br><strong>Az AAVSO adataihoz egy AAVSO-fiók API tokenje kell</strong> (<code>aavsoToken</code> a
                 <code>config/params_local.php</code>-ban), addig csak a mi méréseink látszanak.

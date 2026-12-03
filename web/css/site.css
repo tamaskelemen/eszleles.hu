@@ -5667,6 +5667,7 @@ a.news-filters__link:focus {
 .lc-compare__key--mine { transform: rotate(45deg) scale(.9); outline: 2px solid #fff; outline-offset: -1px; }
 .lc-compare__key--site { border-radius: 50%; box-shadow: 0 0 0 1.5px var(--sky-deep); }
 .lc-compare__key--aavso { width: .4rem; height: .4rem; border-radius: 50%; opacity: .55; }
+.lc-compare__key--ztf { width: .4rem; height: .4rem; border-radius: 50%; opacity: .75; background: #4c8dff; }
 
 /* Műhely / Változócsillagok: the transparency of the sky over an upload (views/variable-star/_transparency.php) */
 .transparency { max-width: 960px; }

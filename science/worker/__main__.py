@@ -2,13 +2,15 @@
 
 It takes the jobs of science.jobs one by one (new uploads first), keeps its heartbeat in science.workers and logs
 to stdout (docker logs) and, for what matters to the admin, to science.log. On SIGTERM (docker stop, deploy) it kills
-the running search and puts that job back in the queue.
+the running search and puts that job back in the queue. A thread of its own collects the ZTF g light curves of the
+variable stars (ztf.py).
 """
 
 import logging
 import os
 import signal
 import sys
+import threading
 import time
 import traceback
 
@@ -18,6 +20,7 @@ from . import config
 from .db import Db, Job
 from .platesolve import Interrupted, Postponed, solver_version
 from .steps import STEPS, Context, PlateSolve, follow_ups
+from .ztf import Collector
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s", stream=sys.stdout)
 log = logging.getLogger("science")
@@ -121,6 +124,9 @@ class Runner:
 def main():
     signal.signal(signal.SIGTERM, on_signal)
     signal.signal(signal.SIGINT, on_signal)
+
+    # daemon: a request to IRSA in flight does not hold up a stop, its star stays marked
+    threading.Thread(target=Collector(lambda: stopping).run, name="ztf", daemon=True).start()
 
     while not stopping:
         db = None

@@ -3,6 +3,7 @@ namespace app\controllers;
 
 use app\components\discoveries\AdminOnly;
 use app\components\discoveries\variable\Aavso;
+use app\components\discoveries\variable\Ztf;
 use app\components\Flash;
 use app\components\science\FitsStorage;
 use app\models\science\FitsFile;
@@ -18,6 +19,7 @@ use yii\db\Query;
 use yii\filters\VerbFilter;
 use yii\web\BadRequestHttpException;
 use yii\web\Controller;
+use yii\web\ForbiddenHttpException;
 use yii\web\NotFoundHttpException;
 use yii\web\Response;
 
@@ -290,19 +292,26 @@ class VariableStarController extends Controller
     /**
      * The AAVSO observations around our measurements of a star, as JSON for the comparison chart of the star page
      * (`web/js/light-curve-compare.js`): status, observations (jd, mag, err, band, limit, obscode), truncated,
-     * error, from, to.
+     * error, from, to; and the stored ZTF g light curve in `ztf` (`Ztf::observations()`).
      */
     public function actionStarAavso(int $id)
     {
+        // members only, like the chart (_star-compare.php)
+        if (Yii::$app->user->isGuest) {
+            throw new ForbiddenHttpException('Az AAVSO-összevetés csak bejelentkezve érhető el.');
+        }
         $star = $this->findStar($id);
         Yii::$app->response->format = Response::FORMAT_JSON;
         $window = Aavso::window($star, $this->starMeasurements($id));
+        // the ZTF g light curve is ours already (collected by the worker), only read
+        $ztf = Ztf::observations($star);
         if ($window === null) {
-            return ['status' => Aavso::STATUS_OK, 'observations' => [], 'truncated' => false, 'error' => null];
+            return ['status' => Aavso::STATUS_OK, 'observations' => [], 'truncated' => false, 'error' => null,
+                'ztf' => $ztf];
         }
         // a slow answer must not hold the session of the other requests
         Yii::$app->session->close();
-        return Aavso::observations($star, $window[0], $window[1]);
+        return Aavso::observations($star, $window[0], $window[1]) + ['ztf' => $ztf];
     }
 
     /**

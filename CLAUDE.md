@@ -21,6 +21,7 @@ php yii news/rebuild [YYYY-MM-DD]     # rebuild the Hírek upload/comment items 
 php yii science/enqueue               # queue the plate solving of the deep sky images without a result (idempotent)
 php yii science/grant                 # (re)grant the rights of the science_worker DB role
 php yii science/galaxies [1]          # queue the galaxy measurements of the solved images without one (1: all again)
+php yii science/ztf [1] [star id]     # mark the measured variable stars for the worker to fetch their ZTF g curves (1: again)
 php yii sky/position-angles           # set sky_objects.position_angle from OpenNGC (the full sky/import does it too)
 php yii starters                      # one-off: emails every user the launch announcement — do not run casually
 
@@ -118,7 +119,9 @@ limits) is also on `/muhely/valtozocsillagok/csillag/<id>`, an SVG drawn on the 
 `web/js/light-curve-compare.js`) puts our measurements (the viewer's own marked) on the AAVSO observations
 (`components/discoveries/variable/Aavso`, needs `params['aavsoToken']`); the AAVSO rows are stored in
 `science.aavso_observations` and each star keeps the span fetched, so a span is asked from AAVSO only once (AAVSO
-throttles a token after a few hundred requests an hour).
+throttles a token after a few hundred requests an hour). The ZTF g light curves on the same chart are collected by a thread of the worker
+(`science/worker/ztf.py`, one IRSA request at a time) for the stars marked by a new measurement or by
+`php yii science/ztf`; stored in `science.ztf_observations`, read by `components/discoveries/variable/Ztf`.
 
 **Knowledge base ("Tudástár", `/tudastar`).** Articles in categories, written in the browser by moderators and admins
 (`KnowledgeArticle::canEdit()`; only admins delete: soft delete, `canDelete()`). `KnowledgeController`, views in
