@@ -5333,6 +5333,15 @@ a.news-filters__link:focus {
 .discoveries-topic { color: inherit; transition: box-shadow .15s; }
 .discoveries-topic:hover { color: inherit; text-decoration: none; box-shadow: 0 .25rem 1rem rgba(0, 0, 0, .15); }
 .discoveries-topic--soon { border-style: dashed; }
+/* the description of Műhely and of its topics, in a box like the contents of Tudástár (.knowledge-toc) */
+.discoveries-intro {
+    margin-bottom: 1.5rem;
+    padding: 1rem 1.25rem;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background-color: var(--field);
+    color: #fff;
+}
 .discoveries-topic__image { aspect-ratio: 16 / 10; object-fit: cover; background: #000; }
 .galaxy-card { color: inherit; overflow: hidden; }
 .galaxy-card:hover { color: inherit; text-decoration: none; box-shadow: 0 .25rem 1rem rgba(0, 0, 0, .15); }

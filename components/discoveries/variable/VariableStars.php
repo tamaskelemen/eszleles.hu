@@ -30,6 +30,12 @@ class VariableStars extends Topic
         return ['/variable-star/index'];
     }
 
+    public function getImage(): ?string
+    {
+        // a ZTF g light curve with our estimates under it
+        return '/pictures/discoveries/variable-stars.jpg';
+    }
+
     public function getIcon(): string
     {
         return 'fa-star-half-o';

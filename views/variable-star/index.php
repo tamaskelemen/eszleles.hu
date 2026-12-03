@@ -56,9 +56,16 @@ $sortHead = function (string $key) use ($search, $sortKeys, $sortOrder, $sortUrl
             <a class="btn btn-primary" href="<?= Url::to(['upload']) ?>"><i class="fa fa-upload" aria-hidden="true"></i> FITS feltöltése</a>
         </div>
     </div>
-    <p class="text-muted">
-        A feltöltött FITS fájlokon mért ismert (VSX) változócsillagok, Gaia összehasonlító csillagokhoz képest.
-        Egy csillagra kattintva megnyílnak az adatai és a fénygörbéje.
+    <p class="discoveries-intro">
+        <strong>Töltsd fel a nyers képeidet, a többiről gondoskodunk!</strong>
+        A nyers (FIT) fájljaid csillagmezeje, akárhol is legyen az égbolton, tele lehet változócsillagokkal. Amikor
+        megszabadulsz a képeidtől, mert valamiért nem tetszenek, azok valójában értékes adatot tartalmazhatnak! Akár
+        okostávcsővel (Seestar stb.), akár más eszközzel készültek a nyers képeid, ne dobd ki őket! Egyelőre szigorú
+        fájlformátum-megkötéssel, tesztüzemben indulunk. Változócsillag-méréshez csak itt tudod feltölteni a fájlokat!
+        Szeretnél mindent tudni a változócsillagokról? <a href="/tudastar/2-valtozocsillagok">Kezdd itt!</a>
+        <?php if (Yii::$app->user->isGuest) { ?>
+            Szeretnél feltölteni? <a href="<?= Url::to(['/site/login']) ?>">Lépj be!</a>
+        <?php } ?>
     </p>
 
     <?= Html::beginForm(['index'], 'get', ['class' => 'vs-filters']) ?>

@@ -12,7 +12,7 @@ $this->params['breadcrumbs'][] = $this->title;
 ?>
 <div class="container discoveries pt-2 pb-5">
     <h1>Műhely</h1>
-    <p class="lead text-muted">
+    <p class="lead discoveries-intro">
         Minden, amit a feltöltött képekből tudni lehet, és még több. A képekből nyert adatokat magunknak számoljuk, és
         sehova nem küldjük be (egyelőre).
         <span class="badge badge-secondary">Béta</span>
