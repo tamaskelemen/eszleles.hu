@@ -35,6 +35,7 @@ $this->params['breadcrumbs'][] = $topic->getTitle();
     <p class="text-muted">
         <?= Html::encode($topic->getDescription()) ?>
         A mérés a plate solving után indul minden olyan galaxisra, amely a képen legalább 40 pixel nagy.
+        Kedvet kaptál? <a href="<?= Url::to(['/deepsky/create']) ?>">Töltsd fel a saját galaxisészlelésedet!</a>
         <?php if ($pending) { ?>
             <br><strong><?= $pending ?> mérés</strong> vár feldolgozásra.
         <?php } ?>

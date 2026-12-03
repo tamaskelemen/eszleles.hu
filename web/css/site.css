@@ -5403,6 +5403,7 @@ a.news-filters__link:focus {
 .gm-tab-content { border: 1px solid #dee2e6; border-top: 0; }
 .gm-measures { margin: 0; font-size: .875rem; }
 .gm-measures th { font-weight: 500; cursor: help; }
+.gm-head-tip { cursor: help; text-decoration: underline dotted rgba(154, 169, 172, .6); text-underline-offset: 3px; }
 .gm-measures thead th { cursor: default; font-weight: 600; border-top: 0; }
 .gm-level { font-size: .65rem; vertical-align: 1px; }
 .gm-compare { font-size: .85rem; }

@@ -19,8 +19,8 @@ class GalaxyMorphology extends Topic
 
     public function getDescription(): string
     {
-        return 'A galaxisok alakja, mérete, iránya és a képek minősége, minden képen külön mérve és a képek között '
-            . 'összehasonlítva.';
+        return 'A feltöltött észlelésekre alapozva a galaxisok alakja, mérete, iránya és a képek minősége, minden képen '
+            . 'külön mérve és a képek között összehasonlítva.';
     }
 
     public function getUrl()

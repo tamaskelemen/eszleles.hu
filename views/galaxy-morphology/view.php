@@ -41,6 +41,13 @@ $catalog = [
     'position_angle' => $object->position_angle,
 ];
 
+// the explanation of a measure's name shows at once on hover (Bootstrap tooltip, web/js/common.js), not after the
+// delay of a title; focusable for touch screens
+$headTip = function (string $text): string {
+    return Html::renderTagAttributes(['class' => 'gm-head-tip', 'tabindex' => 0, 'title' => $text,
+        'data-toggle' => 'tooltip', 'data-placement' => 'top',
+        'data-template' => '<div class="tooltip tooltip--text" role="tooltip"><div class="arrow"></div><div class="tooltip-inner"></div></div>']);
+};
 $levelBadge = function (?int $level) {
     if ($level === null) {
         return '';
@@ -161,8 +168,8 @@ $this->registerJsFile('@web/js/galaxy-viewer.js', ['depends' => [\yii\web\Jquery
                                         continue;
                                     } ?>
                                     <tr>
-                                        <th title="<?= Html::encode($measure->help) ?>">
-                                            <?= $levelBadge($measure->level) ?> <?= Html::encode($measure->label) ?>
+                                        <th>
+                                            <?= $levelBadge($measure->level) ?> <span<?= $headTip($measure->help) ?>><?= Html::encode($measure->label) ?></span>
                                         </th>
                                         <td class="text-nowrap">
                                             <?= $measure->format($value) ?>
@@ -202,9 +209,9 @@ $this->registerJsFile('@web/js/galaxy-viewer.js', ['depends' => [\yii\web\Jquery
             <thead>
             <tr>
                 <th>Kép</th>
-                <th title="Minőségi pontszám">Pont</th>
+                <th<?= $headTip('Minőségi pontszám') ?>>Pont</th>
                 <?php foreach (Measures::COMPARED as $key) { $m = Measures::get($key); ?>
-                    <th title="<?= Html::encode($m->help) ?>"><?= Html::encode($m->label) ?><?= $m->unit !== '' ? ' <small>(' . Html::encode(trim($m->unit)) . ')</small>' : '' ?></th>
+                    <th<?= $headTip($m->help) ?>><?= Html::encode($m->label) ?><?= $m->unit !== '' ? ' <small>(' . Html::encode(trim($m->unit)) . ')</small>' : '' ?></th>
                 <?php } ?>
                 <th>Jelzések</th>
             </tr>
