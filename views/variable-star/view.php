@@ -21,6 +21,7 @@ $utc->timeZone = 'UTC';
 $this->title = 'Feltöltés ' . $f->asDatetime($upload->created_at, 'php:Y.m.d. H:i') . ' – ' . $topic->getTitle();
 $this->params['breadcrumbs'][] = ['label' => 'Műhely', 'url' => ['/discovery/index']];
 $this->params['breadcrumbs'][] = ['label' => $topic->getTitle(), 'url' => ['index']];
+$this->params['breadcrumbs'][] = ['label' => 'Feltöltések', 'url' => ['uploads']];
 $this->params['breadcrumbs'][] = 'Feltöltés';
 
 $pending = count(array_filter($files, function (FitsFile $file) { return $file->isPending(); }));

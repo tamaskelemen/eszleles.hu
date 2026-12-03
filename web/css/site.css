@@ -5561,6 +5561,31 @@ a.news-filters__link:focus {
 .fits-phot__table tr.is-doubtful td { color: var(--muted); }
 .fits-phot__hidden td { color: var(--muted); }
 
+/* Műhely / Változócsillagok: the star list (views/variable-star/index.php), a row opens its _star-panel */
+.vs-list { border-top: 1px solid var(--line); }
+.vs-list__head,
+.vs-item__summary { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1.6fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr); gap: .25rem 1rem; align-items: baseline; }
+.vs-list__head { padding: .4rem .5rem; border-bottom: 1px solid var(--line); }
+.vs-item { border-bottom: 1px solid var(--line); }
+.vs-item__summary { padding: .55rem .5rem; cursor: pointer; list-style: none; }
+.vs-item__summary::-webkit-details-marker { display: none; }
+.vs-item__summary:hover { background: var(--field); }
+.vs-item__summary:focus-visible { outline: 2px solid var(--lamp); outline-offset: -2px; }
+.vs-item[open] > .vs-item__summary { background: var(--field); }
+.vs-item__chevron { width: 1rem; font-size: .75rem; color: var(--muted); transition: transform .15s; }
+.vs-item[open] .vs-item__chevron { transform: rotate(90deg); }
+.vs-item__name { overflow-wrap: anywhere; }
+.vs-item__panel { padding: .75rem .5rem 1rem 1.5rem; }
+.vs-item__panel .light-curve-box { max-width: none; }
+@media (max-width: 767.98px) {
+    .vs-list__head { display: none; }
+    .vs-item__summary { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+    .vs-item__name, .vs-item__type { grid-column: 1 / -1; }
+    .vs-item__type { padding-left: 1rem; }
+    .vs-item__range { display: none; }
+    .vs-item__panel { padding-left: .5rem; }
+}
+
 /* Műhely / Változócsillagok: the light curve of a star (views/variable-star/star.php, _light-curve.php) */
 .light-curve-box { max-width: 960px; }
 .light-curve-box__controls { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem 0; margin-bottom: .5rem; }
@@ -5570,12 +5595,12 @@ a.news-filters__link:focus {
 .light-curve-box__radio:focus-visible + label { outline: 2px solid var(--lamp); }
 .light-curve-box__phase,
 .light-curve-box__phase-note { display: none; }
-.light-curve-box:has(#lc-axis-phase:checked) .light-curve-box__phase { display: block; }
-.light-curve-box:has(#lc-axis-phase:checked) .light-curve-box__phase-note { display: inline; }
-.light-curve-box:has(#lc-axis-phase:checked) .light-curve-box__time { display: none; }
-.light-curve-box:has(#lc-limits:not(:checked)) .light-curve__point.is-limit,
-.light-curve-box:has(#lc-doubtful:not(:checked)) .light-curve__point.is-doubtful,
-.light-curve-box:has(#lc-estimated:not(:checked)) .light-curve__point.is-estimated { display: none; }
+.light-curve-box:has(.lc-axis-phase:checked) .light-curve-box__phase { display: block; }
+.light-curve-box:has(.lc-axis-phase:checked) .light-curve-box__phase-note { display: inline; }
+.light-curve-box:has(.lc-axis-phase:checked) .light-curve-box__time { display: none; }
+.light-curve-box:has(.lc-limits:not(:checked)) .light-curve__point.is-limit,
+.light-curve-box:has(.lc-doubtful:not(:checked)) .light-curve__point.is-doubtful,
+.light-curve-box:has(.lc-estimated:not(:checked)) .light-curve__point.is-estimated { display: none; }
 .light-curve-box__legend { margin-top: .35rem; }
 .light-curve-box__key { margin-left: .5rem; }
 .light-curve-box__faded { opacity: .45; }

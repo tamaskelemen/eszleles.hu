@@ -75,14 +75,21 @@ Details:
 
 ## Pages
 
-- `/muhely/valtozocsillagok`: the uploads (newest first, with their status) and the stars measured, the most
-  measurements first.
+- `/muhely/valtozocsillagok`: the stars met in the FITS files (`VariableStarSearch`: aggregates of the measurements
+  per star), 25 per page (`oldal`), filters in GET params: `nev` (spaces and case ignored), `tipus` (VSX type), `sav`
+  (band with a value), `allapot` (`mert` default / `hatar` only upper limits / `mind`), `rendezes` (`meresek`,
+  `utolso`, `amplitudo`, `fenyesseg`, `nev`). Each row is a `<details>`: opening it loads
+  `/muhely/valtozocsillagok/csillag/<id>/panel` (`_star-panel.php`: facts, last 5 measurements, light curve) once
+  (`web/js/variable-stars.js`); `#csillag-<id>` in the URL opens that row.
+- `/muhely/valtozocsillagok/feltoltesek`: the uploads (newest first, with their status).
 - `/muhely/valtozocsillagok/feltoltes`: the form, then the progress of the files
   (`Feltöltve → Plate solving → Linearitás → Fotometria → Kész`).
 - `/muhely/valtozocsillagok/feltoltes/<id>`: one upload: preview, the measured stars table, linearity, limiting
   magnitude, FWHM.
 - `/muhely/valtozocsillagok/csillag/<id>` (`science.variable_stars.id`): the light curve of a star from every upload,
-  measured and estimated marked apart, with the VSX period folding when there is one.
+  measured and estimated marked apart, with the VSX period folding when there is one, and all its measurements. The
+  facts and the curve box are the partials `_star-facts.php` / `_star-curve.php`, shared with the panel of the list
+  (the curve controls have per-star ids, the CSS works on classes, so several curves can be open on one page).
 
 ## Built (phase 1)
 

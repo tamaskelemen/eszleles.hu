@@ -27,6 +27,29 @@ use yii\db\ActiveRecord;
  */
 class VariableStar extends ActiveRecord
 {
+    /** @var int|null the aggregates of the measurements, filled by VariableStarSearch only */
+    public $n_measurements;
+    /** @var int|null values (not upper limits) */
+    public $n_values;
+    /** @var int|null */
+    public $n_limits;
+    /** @var int|null the nights with a value */
+    public $n_nights;
+    /** @var int|null */
+    public $n_uploads;
+    /** @var double|null */
+    public $first_jd;
+    /** @var double|null */
+    public $last_jd;
+    /** @var double|null the brightest measured value */
+    public $measured_min;
+    /** @var double|null the faintest measured value */
+    public $measured_max;
+    /** @var string|null the bands with a value, "TG, V" */
+    public $bands;
+    /** @var int|null the id of the last measurement with a value */
+    public $last_value_id;
+
     public static function tableName()
     {
         return 'science.variable_stars';

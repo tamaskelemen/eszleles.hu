@@ -9,6 +9,7 @@ use app\models\science\FitsUpload;
 use app\models\science\Job;
 use app\models\science\VariableMeasurement;
 use app\models\science\VariableStar;
+use app\models\science\VariableStarSearch;
 use app\models\SkyObject;
 use Yii;
 use yii\data\ActiveDataProvider;
@@ -20,8 +21,8 @@ use yii\web\NotFoundHttpException;
 use yii\web\Response;
 
 /**
- * Műhely / Változócsillagok (`/muhely/valtozocsillagok`): FITS uploads processed by the worker, see
- * README-valtozocsillagok.md. The browser reads the headers, creates the upload (create), then sends every file in
+ * Műhely / Változócsillagok (`/muhely/valtozocsillagok`): the list of the stars measured (index, each row opens its
+ * details and light curve via starPanel) and the FITS uploads processed by the worker, see README-valtozocsillagok.md. The browser reads the headers, creates the upload (create), then sends every file in
  * chunks (chunk); a complete file is queued for the worker. The FITS files are deleted after processing, the previews
  * are served by the preview action.
  */
@@ -46,9 +47,35 @@ class VariableStarController extends Controller
     }
 
     /**
-     * The uploads, newest first, with the counts of their files by status.
+     * The stars met in the FITS files, filtered and paged; a row opens its details and light curve (starPanel).
      */
     public function actionIndex()
+    {
+        FitsStorage::cleanupAbandoned();
+
+        $search = new VariableStarSearch();
+        $dataProvider = $search->search(Yii::$app->request->get());
+        $lastIds = array_filter(array_map(function (VariableStar $s) { return $s->last_value_id; }, $dataProvider->getModels()));
+        $last = $lastIds ? VariableMeasurement::find()->where(['id' => $lastIds])->indexBy('id')->all() : [];
+
+        return $this->render('index', ['search' => $search, 'dataProvider' => $dataProvider, 'last' => $last,
+            'uploadCount' => (int)FitsUpload::find()->count()]);
+    }
+
+    /**
+     * The details of one star with its light curve, the content of its opened row on the list, as HTML.
+     */
+    public function actionStarPanel(int $id)
+    {
+        $star = $this->findStar($id);
+
+        return $this->renderPartial('_star-panel', ['star' => $star, 'measurements' => $this->starMeasurements($id)]);
+    }
+
+    /**
+     * The uploads, newest first, with the counts of their files by status.
+     */
+    public function actionUploads()
     {
         FitsStorage::cleanupAbandoned();
 
@@ -84,8 +111,7 @@ class VariableStarController extends Controller
             unset($c);
         }
 
-        return $this->render('index', ['dataProvider' => $dataProvider, 'counts' => $counts,
-            'stars' => $this->measuredStars()]);
+        return $this->render('uploads', ['dataProvider' => $dataProvider, 'counts' => $counts]);
     }
 
     /** the form */
@@ -251,17 +277,7 @@ class VariableStarController extends Controller
      */
     public function actionStar(int $id)
     {
-        $star = VariableStar::findOne($id);
-        if ($star === null) {
-            throw new NotFoundHttpException('A csillag nem található.');
-        }
-        $measurements = VariableMeasurement::find()
-            ->where(['variable_star_id' => $id])
-            ->with('file')
-            ->orderBy(['jd' => SORT_ASC, 'id' => SORT_ASC])
-            ->all();
-
-        return $this->render('star', ['star' => $star, 'measurements' => $measurements]);
+        return $this->render('star', ['star' => $this->findStar($id), 'measurements' => $this->starMeasurements($id)]);
     }
 
     /**
@@ -278,7 +294,7 @@ class VariableStarController extends Controller
         $upload->delete();
         Flash::addSuccess('A feltöltés törölve.');
 
-        return $this->redirect(['index']);
+        return $this->redirect(['uploads']);
     }
 
     /**
@@ -304,33 +320,23 @@ class VariableStarController extends Controller
         }
     }
 
-    /**
-     * The stars with a measured value (not only upper limits), the most measurements first, with their last value.
-     * @return array[] star (VariableStar), count, nights, last (VariableMeasurement)
-     */
-    private function measuredStars(int $limit = 30): array
+    private function findStar(int $id): VariableStar
     {
-        $rows = (new Query())
-            ->select(['variable_star_id', 'n' => 'count(*)', 'nights' => 'count(DISTINCT floor(jd - 0.5))',
-                'last_id' => '(array_agg(id ORDER BY jd DESC NULLS LAST))[1]'])
-            ->from(VariableMeasurement::tableName())
-            ->where(['upper_limit' => false])
-            ->andWhere(['not', ['magnitude' => null]])
-            ->groupBy('variable_star_id')
-            ->orderBy(['n' => SORT_DESC, 'variable_star_id' => SORT_ASC])
-            ->limit($limit)
-            ->all();
-        $stars = VariableStar::find()->where(['id' => array_column($rows, 'variable_star_id')])->indexBy('id')->all();
-        $last = VariableMeasurement::find()->where(['id' => array_column($rows, 'last_id')])->with('file')->indexBy('id')->all();
-
-        $result = [];
-        foreach ($rows as $row) {
-            if (isset($stars[$row['variable_star_id']], $last[$row['last_id']])) {
-                $result[] = ['star' => $stars[$row['variable_star_id']], 'count' => (int)$row['n'],
-                    'nights' => (int)$row['nights'], 'last' => $last[$row['last_id']]];
-            }
+        $star = VariableStar::findOne($id);
+        if ($star === null) {
+            throw new NotFoundHttpException('A csillag nem található.');
         }
-        return $result;
+        return $star;
+    }
+
+    /** @return VariableMeasurement[] of a star, by time */
+    private function starMeasurements(int $id): array
+    {
+        return VariableMeasurement::find()
+            ->where(['variable_star_id' => $id])
+            ->with('file')
+            ->orderBy(['jd' => SORT_ASC, 'id' => SORT_ASC])
+            ->all();
     }
 
     private function findUpload(int $id): FitsUpload

@@ -1,132 +1,148 @@
 <?php
 
+use app\components\discoveries\variable\LightCurve;
 use app\components\discoveries\variable\VariableStars;
-use app\models\science\FitsFile;
-use app\models\science\FitsUpload;
+use app\models\science\VariableMeasurement;
+use app\models\science\VariableStar;
+use app\models\science\VariableStarSearch;
 use yii\helpers\Html;
 use yii\helpers\Url;
 use yii\widgets\LinkPager;
 
 /* @var $this yii\web\View */
-/* @var $dataProvider yii\data\ActiveDataProvider of FitsUpload */
-/* @var $counts array[] by upload id: files, solved, bytes, thumbnail (file id), first, last, statuses */
-/* @var $stars array[] star (VariableStar), count, nights, last (VariableMeasurement) */
+/* @var $search VariableStarSearch */
+/* @var $dataProvider yii\data\ActiveDataProvider of VariableStar with the list properties */
+/* @var $last VariableMeasurement[] the last values of the stars by id */
+/* @var $uploadCount int */
 
 $topic = new VariableStars();
 $this->title = $topic->getTitle() . ' – Műhely';
 $this->params['breadcrumbs'][] = ['label' => 'Műhely', 'url' => ['/discovery/index']];
 $this->params['breadcrumbs'][] = $topic->getTitle();
+$this->registerJsFile('@web/js/variable-stars.js');
+
 $f = Yii::$app->formatter;
 // the times of the observations are in UT
 $utc = clone $f;
 $utc->timeZone = 'UTC';
-/** @var FitsUpload[] $uploads */
-$uploads = $dataProvider->getModels();
+$jdDate = function ($jd) use ($utc) {
+    return $jd === null ? '–' : $utc->asDatetime((int)round(LightCurve::toUnix($jd)), 'php:Y.m.d.');
+};
+/** @var VariableStar[] $stars */
+$stars = $dataProvider->getModels();
+$pagination = $dataProvider->getPagination();
+$types = VariableStarSearch::getTypeOptions();
+$bands = VariableStarSearch::getBandOptions();
 ?>
 <div class="container discoveries pt-2 pb-5">
     <div class="d-flex justify-content-between align-items-baseline flex-wrap">
         <h1><?= Html::encode($topic->getTitle()) ?></h1>
-        <a class="btn btn-primary" href="<?= Url::to(['upload']) ?>"><i class="fa fa-upload" aria-hidden="true"></i> FITS feltöltése</a>
+        <div class="d-flex flex-wrap" style="gap: .5rem">
+            <a class="btn btn-outline-secondary" href="<?= Url::to(['uploads']) ?>">Feltöltések <span class="badge badge-light"><?= $uploadCount ?></span></a>
+            <a class="btn btn-primary" href="<?= Url::to(['upload']) ?>"><i class="fa fa-upload" aria-hidden="true"></i> FITS feltöltése</a>
+        </div>
     </div>
     <p class="text-muted">
-        Tölts fel FITS fájlokat (egy stacket vagy egy éjszaka nyers képeit): a feldolgozó beolvassa a fejlécüket,
-        plate solvingolja őket, és megméri a látómezőben lévő ismert (VSX) változócsillagok fényességét Gaia
-        összehasonlító csillagokhoz képest. A FITS fájlokat a feldolgozás után töröljük, csak az eredmények és az
-        előnézet maradnak.
+        A feltöltött FITS fájlokon mért ismert (VSX) változócsillagok, Gaia összehasonlító csillagokhoz képest.
+        Egy csillagra kattintva megnyílnak az adatai és a fénygörbéje.
     </p>
 
-    <?php if (!$uploads) { ?>
-        <div class="alert alert-secondary">Még nincs feltöltés.</div>
-    <?php } else { ?>
-        <div class="table-responsive">
-            <table class="table table-sm fits-uploads">
-                <thead>
-                <tr>
-                    <th></th>
-                    <th>Feltöltés</th>
-                    <th>Célcsillag</th>
-                    <th>Észlelés ideje (UT)</th>
-                    <th class="text-right">Fájlok</th>
-                    <th>Állapot</th>
-                </tr>
-                </thead>
-                <tbody>
-                <?php foreach ($uploads as $upload) {
-                    $c = $counts[$upload->id] ?? ['files' => 0, 'solved' => 0, 'bytes' => 0, 'statuses' => []];
-                    $url = Url::to(['view', 'id' => $upload->id]); ?>
-                    <tr>
-                        <td class="fits-uploads__thumb">
-                            <?php if (!empty($c['thumbnail'])) { ?>
-                                <a href="<?= $url ?>"><img src="<?= Url::to(['preview', 'id' => $c['thumbnail'], 'meret' => 'kicsi']) ?>" alt="" loading="lazy"></a>
-                            <?php } ?>
-                        </td>
-                        <td>
-                            <a href="<?= $url ?>"><?= $f->asDatetime($upload->created_at, 'php:Y.m.d. H:i') ?></a>
-                            <small class="d-block text-muted"><?= Html::encode($upload->user->name ?? '–') ?></small>
-                            <?php if ($upload->note) { ?>
-                                <small class="d-block"><?= Html::encode(mb_strimwidth($upload->note, 0, 80, '…')) ?></small>
-                            <?php } ?>
-                        </td>
-                        <td><?= Html::encode($upload->target ?? '–') ?></td>
-                        <td class="text-nowrap">
-                            <?php if (!empty($c['first'])) { ?>
-                                <?= $utc->asDatetime($c['first'], 'php:Y.m.d. H:i') ?>
-                                <?php if ($c['last'] !== $c['first']) { ?>– <?= $utc->asDatetime($c['last'], 'php:H:i') ?><?php } ?>
-                            <?php } else { ?>–<?php } ?>
-                        </td>
-                        <td class="text-right text-nowrap">
-                            <?= $c['files'] ?> db · <?= $f->asShortSize($c['bytes'], 0) ?>
-                            <small class="d-block text-muted"><?= $c['solved'] ?> plate solvingolva</small>
-                        </td>
-                        <td>
-                            <?php foreach ($c['statuses'] as $status => $n) { ?>
-                                <span class="badge badge-<?= FitsFile::STATUS_CLASSES[$status] ?? 'secondary' ?>"><?= Html::encode(FitsFile::getStatusLabels()[$status] ?? $status) ?>: <?= $n ?></span>
-                            <?php } ?>
-                        </td>
-                    </tr>
-                <?php } ?>
-                </tbody>
-            </table>
+    <?= Html::beginForm(['index'], 'get', ['class' => 'vs-filters']) ?>
+        <div class="form-row align-items-end">
+            <div class="form-group col-sm-6 col-lg-3">
+                <label for="vs-nev" class="small mb-1">Név</label>
+                <?= Html::textInput('nev', $search->nev, ['id' => 'vs-nev', 'class' => 'form-control form-control-sm',
+                    'placeholder' => 'pl. AS Cyg', 'autocomplete' => 'off']) ?>
+            </div>
+            <div class="form-group col-sm-6 col-lg-2">
+                <label for="vs-tipus" class="small mb-1">Típus</label>
+                <?= Html::dropDownList('tipus', $search->tipus, array_combine($types, $types) ?: [],
+                    ['id' => 'vs-tipus', 'class' => 'custom-select custom-select-sm', 'prompt' => 'Mind']) ?>
+            </div>
+            <div class="form-group col-sm-4 col-lg-2">
+                <label for="vs-sav" class="small mb-1">Sáv</label>
+                <?= Html::dropDownList('sav', $search->sav, array_combine($bands, $bands) ?: [],
+                    ['id' => 'vs-sav', 'class' => 'custom-select custom-select-sm', 'prompt' => 'Mind']) ?>
+            </div>
+            <div class="form-group col-sm-4 col-lg-2">
+                <label for="vs-allapot" class="small mb-1">Mérés</label>
+                <?= Html::dropDownList('allapot', $search->allapot, VariableStarSearch::getStatusLabels(),
+                    ['id' => 'vs-allapot', 'class' => 'custom-select custom-select-sm']) ?>
+            </div>
+            <div class="form-group col-sm-4 col-lg-2">
+                <label for="vs-rendezes" class="small mb-1">Sorrend</label>
+                <?= Html::dropDownList('rendezes', $search->rendezes, VariableStarSearch::getSortLabels(),
+                    ['id' => 'vs-rendezes', 'class' => 'custom-select custom-select-sm']) ?>
+            </div>
+            <div class="form-group col-lg-1 text-nowrap">
+                <button type="submit" class="btn btn-sm btn-secondary">Szűrés</button>
+            </div>
         </div>
-        <?= LinkPager::widget(['pagination' => $dataProvider->getPagination()]) ?>
-    <?php } ?>
+    <?= Html::endForm() ?>
 
-    <?php if ($stars) { ?>
-        <h2 class="h4 mt-4">Mért csillagok</h2>
-        <div class="table-responsive">
-            <table class="table table-sm">
-                <thead>
-                <tr>
-                    <th>Csillag</th>
-                    <th>Típus</th>
-                    <th class="text-right">Mérések</th>
-                    <th>Utolsó mérés (UT)</th>
-                    <th class="text-right">Fényesség</th>
-                    <th>VSX tartomány</th>
-                </tr>
-                </thead>
-                <tbody>
-                <?php foreach ($stars as $item) {
-                    /** @var app\models\science\VariableStar $star */
-                    $star = $item['star'];
-                    /** @var app\models\science\VariableMeasurement $last */
-                    $last = $item['last']; ?>
-                    <tr>
-                        <td><?= Html::a(Html::encode($star->name), $star->getUrl()) ?> <?= Html::a('<i class="fa fa-external-link" aria-hidden="true"></i>', $star->getVsxUrl(), ['class' => 'small text-muted', 'title' => 'VSX', 'target' => '_blank', 'rel' => 'noopener']) ?></td>
-                        <td><?= Html::encode($star->var_type ?? '') ?></td>
-                        <td class="text-right"><?= $item['count'] ?> <small class="text-muted">(<?= $item['nights'] ?> éjszaka)</small></td>
-                        <td class="text-nowrap">
-                            <?= $last->jd !== null ? $utc->asDatetime((int)round(($last->jd - 2440587.5) * 86400), 'php:Y.m.d. H:i') : '–' ?>
-                            <?= Html::a('<i class="fa fa-external-link" aria-hidden="true"></i>', ['view', 'id' => $last->file->upload_id], ['class' => 'small', 'title' => 'A feltöltés']) ?>
-                        </td>
-                        <td class="text-right text-nowrap">
-                            <?= Html::encode($last->getValueLabel()) ?> <small class="text-muted"><?= Html::encode($last->band) ?><?= $last->method === 'estimated' ? ', becsült' : '' ?></small>
-                        </td>
-                        <td class="small text-muted text-nowrap"><?= Html::encode($star->getRangeLabel()) ?></td>
-                    </tr>
-                <?php } ?>
-                </tbody>
-            </table>
+    <p class="small text-muted mb-2">
+        <?= $pagination->totalCount ?> csillag
+        <?php if ($search->isFiltered()) { ?>
+            · <?= Html::a('szűrők törlése', ['index', 'rendezes' => $search->rendezes]) ?>
+        <?php } ?>
+    </p>
+
+    <?php if (!$stars) { ?>
+        <div class="alert alert-secondary">
+            <?= $search->isFiltered() ? 'Nincs a szűrőknek megfelelő csillag.' : 'Még nincs mért csillag.' ?>
         </div>
+    <?php } else { ?>
+        <div class="vs-list mb-3">
+            <div class="vs-list__head small text-muted" aria-hidden="true">
+                <span>Csillag</span>
+                <span>Típus · VSX</span>
+                <span class="text-right">Mérések</span>
+                <span class="text-right">Utolsó érték</span>
+                <span class="text-right">Mért tartomány</span>
+            </div>
+            <?php foreach ($stars as $star) {
+                $value = $last[$star->last_value_id] ?? null; ?>
+                <details class="vs-item" id="csillag-<?= $star->id ?>"
+                         data-url="<?= Url::to(['star-panel', 'id' => $star->id]) ?>">
+                    <summary class="vs-item__summary">
+                        <span class="vs-item__name">
+                            <i class="fa fa-chevron-right vs-item__chevron" aria-hidden="true"></i>
+                            <strong><?= Html::encode($star->name) ?></strong>
+                        </span>
+                        <span class="vs-item__type small">
+                            <?= Html::encode($star->var_type ?: '–') ?>
+                            <span class="text-muted">· <?= Html::encode($star->getRangeLabel()) ?></span>
+                            <?php if ($star->period) { ?><span class="text-muted">· P <?= Html::encode(LightCurve::formatPeriod($star->period)) ?></span><?php } ?>
+                        </span>
+                        <span class="vs-item__count text-md-right">
+                            <?= (int)$star->n_values ?> <small class="text-muted">érték</small>
+                            <?php if ($star->n_limits) { ?><small class="text-muted">+ <?= (int)$star->n_limits ?> határ</small><?php } ?>
+                            <small class="d-block text-muted"><?= (int)$star->n_nights ?> éjszaka · <?= (int)$star->n_uploads ?> feltöltés</small>
+                        </span>
+                        <span class="vs-item__last text-md-right text-nowrap">
+                            <?php if ($value) { ?>
+                                <?= Html::encode($value->getValueLabel()) ?> <small class="text-muted"><?= Html::encode($value->band) ?></small>
+                                <small class="d-block text-muted"><?= $jdDate($value->jd) ?> UT</small>
+                            <?php } else { ?>
+                                <span class="text-muted">–</span>
+                                <small class="d-block text-muted"><?= $jdDate($star->last_jd) ?> UT</small>
+                            <?php } ?>
+                        </span>
+                        <span class="vs-item__range text-md-right text-nowrap">
+                            <?php if ($star->measured_min !== null) { ?>
+                                <?= $f->asDecimal($star->measured_min, 2) ?><?php if ($star->measured_max - $star->measured_min >= 0.005) { ?> – <?= $f->asDecimal($star->measured_max, 2) ?><?php } ?>
+                                <small class="d-block text-muted"><?= Html::encode($star->bands) ?></small>
+                            <?php } else { ?>
+                                <span class="text-muted">–</span>
+                            <?php } ?>
+                        </span>
+                    </summary>
+                    <div class="vs-item__panel">
+                        <div class="vs-item__loading text-muted small"><i class="fa fa-spinner fa-spin" aria-hidden="true"></i> Betöltés…</div>
+                    </div>
+                </details>
+            <?php } ?>
+        </div>
+        <?= LinkPager::widget(['pagination' => $pagination]) ?>
     <?php } ?>
 </div>
