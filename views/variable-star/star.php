@@ -44,6 +44,8 @@ $jdTime = function ($jd) use ($utc) {
 
     <?= $this->render('_star-curve', ['star' => $star, 'measurements' => $measurements]) ?>
 
+    <?= $this->render('_star-compare', ['star' => $star, 'measurements' => $measurements]) ?>
+
     <h2 class="h4 mt-4">Mérések</h2>
     <div class="table-responsive">
         <table class="table table-sm fits-phot__table">

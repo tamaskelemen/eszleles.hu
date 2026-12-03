@@ -22,6 +22,9 @@ use yii\db\ActiveRecord;
  * @property double|null $period days
  * @property double|null $epoch JD
  * @property string $updated_at
+ * @property double|null $aavso_from_jd the time span whose AAVSO observations are stored (Aavso)
+ * @property double|null $aavso_to_jd
+ * @property string|null $aavso_fetched_at
  *
  * @property VariableMeasurement[] $measurements
  */

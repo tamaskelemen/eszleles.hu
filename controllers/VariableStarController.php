@@ -2,6 +2,7 @@
 namespace app\controllers;
 
 use app\components\discoveries\AdminOnly;
+use app\components\discoveries\variable\Aavso;
 use app\components\Flash;
 use app\components\science\FitsStorage;
 use app\models\science\FitsFile;
@@ -289,6 +290,24 @@ class VariableStarController extends Controller
     }
 
     /**
+     * The AAVSO observations around our measurements of a star, as JSON for the comparison chart of the star page
+     * (`web/js/light-curve-compare.js`): status, observations (jd, mag, err, band, limit, obscode), truncated,
+     * error, from, to.
+     */
+    public function actionStarAavso(int $id)
+    {
+        $star = $this->findStar($id);
+        Yii::$app->response->format = Response::FORMAT_JSON;
+        $window = Aavso::window($star, $this->starMeasurements($id));
+        if ($window === null) {
+            return ['status' => Aavso::STATUS_OK, 'observations' => [], 'truncated' => false, 'error' => null];
+        }
+        // a slow answer must not hold the session of the other requests
+        Yii::$app->session->close();
+        return Aavso::observations($star, $window[0], $window[1]);
+    }
+
+    /**
      * Deletes an upload: its rows, the files still waiting, the previews (the jobs go with the files).
      */
     public function actionDelete(int $id)
@@ -342,7 +361,7 @@ class VariableStarController extends Controller
     {
         return VariableMeasurement::find()
             ->where(['variable_star_id' => $id])
-            ->with('file')
+            ->with('file.upload.user')
             ->orderBy(['jd' => SORT_ASC, 'id' => SORT_ASC])
             ->all();
     }

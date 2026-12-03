@@ -212,6 +212,39 @@ Details:
   none (said under the chart); two cycles. The Idő / Fázis switch and the Felső határok / Kétes / Becsült checkboxes
   are pure CSS (`:has()`), both charts are in the page.
 
+- **Összevetés az AAVSO fénygörbéjével** on the star page (2026-12-03, `_star-compare.php`,
+  `web/js/light-curve-compare.js`, `components/discoveries/variable/Aavso`), **on demand** (the owner's decision,
+  2026-12-03): the page shows only the button "Adatok összehasonlítása a hivatalos AAVSO fénygörbékkel"; a click shows
+  the chart with our points and a spinner ("Várjuk az AAVSO válaszát…") until the AAVSO request answers. A zoomable chart (uPlot 1.6.31, MIT, the
+  library of Grafana, committed in `web/uplot`) of three layers: the AAVSO observations (small dots), the site's
+  measurements (circles) and the viewer's own (◆ with a white edge); colour by band, ▽ upper limits, faded doubtful,
+  hollow estimated, the VSX range dashed. Drag to zoom the time (the magnitudes follow), "Vissza" steps back, "Saját
+  időszak" fits our measurements, "Teljes" / double click the whole window; toggles per layer, band, limits, doubtful;
+  hover tip (the observer code for AAVSO), a click on our point opens its upload. The AAVSO data come from
+  `GET /muhely/valtozocsillagok/csillag/<id>/aavso` (JSON, asked on the click): AAVSO's new API
+  (`apps.aavso.org/v2/api/observations/photometry/?target=<VSX name>&start_date&end_date`, paged; it is not behind
+  Cloudflare like WebObs/VSX) needs **the token of an AAVSO account**: `'aavsoToken' => '…'` in
+  `config/params_local.php`; without it only our points (and the AAVSO rows already stored) show. Window: our
+  measurements ± twice the period (30–400 days), not after today.
+  **Stored, asked once:** the rows go to `science.aavso_observations` (by AAVSO id, `ON CONFLICT DO NOTHING`; migration
+  `m261203_120000_create_aavso_observations`) and the star keeps the span already fetched
+  (`variable_stars.aavso_from_jd` / `aavso_to_jd` / `aavso_fetched_at`). A view asks AAVSO only for the parts of the
+  window outside that span (none: no request at all); a window that moves past today asks only the new days. One view
+  fetches at most `Aavso::PAGE_BUDGET` (100) pages, newest first; a bigger span, or one cut by an error, is complete
+  from its oldest row received and the next views continue it. After a failure nobody asks AAVSO for 10 min, or for
+  AAVSO's `Retry-After` when it throttles (429; the pause is shared, the throttle is per token); the stored rows still
+  show. Not seen: observations sent to AAVSO late, after their day was fetched (delete the star's rows and null its
+  `aavso_*` columns to fetch again).
+  **AAVSO throttles:** after ~350 requests within an hour (our tests, 2026-12-03) it answered 429 with
+  `Retry-After: 1864`.
+  What the API does (tried 2026-12-03): **10 rows a page, whatever is asked** (`page_size`, `limit` ignored), the
+  newest first, ~0.6 s a page; `count` on the first page, so the rest are asked 5 at a time (`Aavso::PARALLEL`; 200
+  requests in 9 s were all answered) within the page budget above. Dates as
+  `YYYY-MM-DD` (a JD works too). `band` and `obstype` are numeric codes: `Aavso::BANDS` maps the bands (the API's
+  enum: 0 Vis., 2 V, 4 R, 8 CV, 51 TG, …); the obstype codes have no published names, left out. Of the 200 local
+  stars only 5 had AAVSO data in their window (V0452 Vul 113, DH Vul 120, HD 345455 18, CF Vul 6, OP Aur 5): our
+  fields are full of faint Gaia/ASAS-SN variables nobody observes for AAVSO.
+
 - **Átlátszóság** on the upload page (2026-12-03, `components/discoveries/variable/TransparencyCurve`,
   `views/variable-star/_transparency.php`): the zero point `a` of each "mért" file (`photometry.fit.a`, normalised to
   1 s: a − 2.5·log10(EXPTIME)) against the time, relative to the clearest file of the same band and camera (0 at the

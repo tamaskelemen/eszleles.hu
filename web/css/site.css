@@ -5635,6 +5635,29 @@ a.news-filters__link:focus {
 .light-curve__point:hover circle,
 .light-curve__point:hover path { stroke: #fff; }
 
+/* the zoomable comparison with AAVSO on the star page (_star-compare.php, web/js/light-curve-compare.js, uPlot) */
+.lc-compare { max-width: 1200px; }
+.lc-compare__controls { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem 1rem; margin-bottom: .5rem; }
+.lc-compare__layers,
+.lc-compare__bands { display: inline-flex; flex-wrap: wrap; gap: .25rem .9rem; }
+.lc-compare__bands:empty { display: none; }
+.lc-compare__zoom { margin-left: auto; }
+.lc-compare__toggle { margin: 0; white-space: nowrap; cursor: pointer; }
+.lc-compare__toggle input { vertical-align: -1px; }
+.lc-compare__dot { display: inline-block; width: .6rem; height: .6rem; margin-left: .3rem; border-radius: 50%; }
+.lc-compare__chart { position: relative; min-height: 260px; background: var(--sky-deep); border: 1px solid var(--line); border-radius: var(--radius); }
+.lc-compare__chart .uplot { font-family: var(--body); }
+.lc-compare__chart .u-select { background: rgba(255, 106, 77, .15); border-left: 1px solid var(--lamp); border-right: 1px solid var(--lamp); }
+.lc-compare__tip { position: absolute; z-index: 5; pointer-events: none; min-width: 10rem; max-width: 18rem; padding: .35rem .55rem; font-size: 12px; line-height: 1.35; color: var(--text); background: var(--field-raised); border: 1px solid var(--line-strong); border-radius: var(--radius); box-shadow: 0 4px 14px rgba(0, 0, 0, .45); }
+.lc-compare__tip-source { color: var(--muted); }
+.lc-compare__loading { position: absolute; inset: 0; z-index: 6; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .6rem; color: var(--muted); background: rgba(8, 12, 13, .6); }
+.lc-compare__loading[hidden] { display: none; }
+.lc-compare__body[hidden] { display: none; }
+.lc-compare__key { display: inline-block; width: .65rem; height: .65rem; vertical-align: -1px; background: #6fd08c; }
+.lc-compare__key--mine { transform: rotate(45deg) scale(.9); outline: 2px solid #fff; outline-offset: -1px; }
+.lc-compare__key--site { border-radius: 50%; box-shadow: 0 0 0 1.5px var(--sky-deep); }
+.lc-compare__key--aavso { width: .4rem; height: .4rem; border-radius: 50%; opacity: .55; }
+
 /* Műhely / Változócsillagok: the transparency of the sky over an upload (views/variable-star/_transparency.php) */
 .transparency { max-width: 960px; }
 .transparency__zero { stroke: var(--line-strong); stroke-dasharray: 4 4; }

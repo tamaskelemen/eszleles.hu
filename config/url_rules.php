@@ -94,6 +94,7 @@ return [
     'muhely/valtozocsillagok/elonezet/<id:\d+>' => '/variable-star/preview',
     'muhely/valtozocsillagok/csillag/<id:\d+>' => '/variable-star/star',
     'muhely/valtozocsillagok/csillag/<id:\d+>/panel' => '/variable-star/star-panel',
+    'muhely/valtozocsillagok/csillag/<id:\d+>/aavso' => '/variable-star/star-aavso',
     'admin/tudomany' => '/science/index',
     'admin/tudomany/feladatok' => '/science/jobs',
     'admin/tudomany/feladat/<id:\d+>' => '/science/job',

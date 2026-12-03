@@ -114,7 +114,11 @@ preview, then **the FITS file is deleted** (only results and previews stay, in
 the info tip texts is `VariableTypes`, shown on `/muhely/valtozocsillagok/tipusok`); a row opens in place with its details and light curve (loaded once, `_star-panel.php`), the
 uploads are on `/muhely/valtozocsillagok/feltoltesek`. Each star's light curve (time or folded by the VSX period, upper
 limits) is also on `/muhely/valtozocsillagok/csillag/<id>`, an SVG drawn on the server
-(`components/discoveries/variable/LightCurve`).
+(`components/discoveries/variable/LightCurve`). Below it a zoomable uPlot chart (`web/uplot`,
+`web/js/light-curve-compare.js`) puts our measurements (the viewer's own marked) on the AAVSO observations
+(`components/discoveries/variable/Aavso`, needs `params['aavsoToken']`); the AAVSO rows are stored in
+`science.aavso_observations` and each star keeps the span fetched, so a span is asked from AAVSO only once (AAVSO
+throttles a token after a few hundred requests an hour).
 
 **Knowledge base ("Tudástár", `/tudastar`).** Articles in categories, written in the browser by moderators and admins
 (`KnowledgeArticle::canEdit()`; only admins delete: soft delete, `canDelete()`). `KnowledgeController`, views in
