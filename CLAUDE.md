@@ -94,7 +94,8 @@ original image, `hint_in_field` flags likely wrong identifications), heartbeat i
 in `science.log`. Deploy: `science/deploy.sh` after `git pull && php yii migrate`. Setup, design and how to add a
 job kind: `README-tudomany.md`.
 
-**Műhely (research topics, `/muhely`, admins only).** What the pipeline measures after the plate solving,
+**Műhely (research topics, `/muhely`, open to everyone, "Béta").** Guests browse, members upload and delete their
+own uploads, admins run the worker buttons (`WorkshopAccess` trait: `memberActions()` / `adminActions()`). What the pipeline measures after the plate solving,
 compared across observers. The worker's jobs are a chain of steps (`science/worker/steps.py`: a solved plate solving
 queues one `galaxy_morphology` job per catalogued galaxy on the image, `science.galaxy_targets()`); results are generic:
 `science.analyses` (per module, image, object: status, quality score, flags, viewer layers) and `science.measurements`
@@ -103,7 +104,7 @@ reliability level). Topics are `Topic` subclasses in `Discoveries::TOPICS` with 
 (`GalaxyMorphologyController`). Shape is measured on the isophote of the catalog ellipse's area, because the images
 are stretched JPEGs of different depth. Decisions, method, phases: `README-muhely.md`.
 
-**Műhely / Változócsillagok (`/muhely/valtozocsillagok`, admins only).** FITS uploads (≤ 500 MB, chunked by
+**Műhely / Változócsillagok (`/muhely/valtozocsillagok`).** FITS uploads (≤ 500 MB, chunked by
 `web/js/fits-upload.js`, `VariableStarController`, `FitsStorage`) processed by the worker's `fits_file` job
 (`science/worker/fitsjob.py`): kept header values only (never the site or serial numbers), plate solving with the
 header/target hints, photometry of the VSX variables against Gaia (`photometry.py`, `catalogs.py`; results in

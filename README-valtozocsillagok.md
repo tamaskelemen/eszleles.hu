@@ -1,6 +1,6 @@
 # Műhely – Változócsillagok (variable star photometry from FITS uploads)
 
-The second feature of Műhely (README-muhely.md). An admin uploads FITS files, and everything else is automatic: plate
+The second feature of Műhely (README-muhely.md). A member uploads FITS files, and everything else is automatic: plate
 solving, a linearity check, and the brightness of **every known variable star in the field**, measured against Gaia
 comparison stars. The results build light curves across uploads. Status: **phase 2 built** (2026-12-02): upload,
 header, plate solving, linearity test, photometry of the VSX stars, preview, delete; **phase 3 built** (2026-12-02):
@@ -16,7 +16,8 @@ The pilot measurements behind it (AS Cyg on JPEGs, NGC 2392 on a FITS) are in `v
   auto-stretched JPEG preview of each file (the only thing displayed; the original FITS is never shown).
   Consequence: a measurement can't be redone with a newer pipeline; the results carry the pipeline version.
 - **Upload: up to 500 MB in total, several files at once.**
-- **Admins only** for now; everyone later.
+- **Open to everyone** (2026-12-03, admins only before): guests browse the stars and uploads, members upload and
+  delete their own uploads (admins any upload).
 - **No manual input:** no magnitudes, comparison stars or charts. The form has the files, an optional target star
   (only a hint for the plate solving; every variable in the field is measured anyway) and an optional note.
 

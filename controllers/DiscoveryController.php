@@ -1,7 +1,7 @@
 <?php
 namespace app\controllers;
 
-use app\components\discoveries\AdminOnly;
+use app\components\discoveries\WorkshopAccess;
 use app\components\discoveries\Discoveries;
 use yii\web\Controller;
 
@@ -11,7 +11,7 @@ use yii\web\Controller;
  */
 class DiscoveryController extends Controller
 {
-    use AdminOnly;
+    use WorkshopAccess;
 
     public function actionIndex()
     {

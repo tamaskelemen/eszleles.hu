@@ -9,7 +9,7 @@ use Yii;
 
 /**
  * Műhely (`/muhely`): what the citizen science pipeline finds in the images, one page per research topic.
- * Admins only for now. See README-muhely.md.
+ * Open to everyone (2026-12-03, was admins only): members upload, admins run the worker buttons. See README-muhely.md.
  */
 class Discoveries
 {
@@ -27,8 +27,26 @@ class Discoveries
         }, self::TOPICS);
     }
 
-    /** whether the visitor can see Műhely */
+    /** whether the visitor can see Műhely: everyone */
     public static function isVisible(): bool
+    {
+        return true;
+    }
+
+    /** whether the visitor may upload to Műhely: the members */
+    public static function canUpload(): bool
+    {
+        return !Yii::$app->user->isGuest;
+    }
+
+    /** whether the visitor may delete an upload of this user: its owner and the admins */
+    public static function canDelete(int $ownerId): bool
+    {
+        return self::canUpload() && ((int)Yii::$app->user->id === $ownerId || self::isAdmin());
+    }
+
+    /** whether the visitor is an admin (the buttons that queue worker jobs) */
+    public static function isAdmin(): bool
     {
         /** @var User|null $user */
         $user = Yii::$app->user->getIdentity();

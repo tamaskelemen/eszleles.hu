@@ -1,8 +1,11 @@
 # Műhely – research topics on the plate-solved images
 
 What the citizen science pipeline (README-tudomany.md) measures in the images, one topic at a time, compared across
-the images of different observers. **Admins only** for now: the "Műhely" item of the navbar, `/muhely`
-(`Discoveries::isVisible()`; everyone else gets a 404).
+the images of different observers. **Open to everyone** since 2026-12-03 (admins only before), "Béta" in the navbar
+(`/muhely`): guests browse, members upload FITS files and delete their own uploads (admins any), the buttons that
+queue worker jobs (galaxy re-measure, missing measurements) are admins only (`Discoveries::canUpload()` /
+`canDelete()` / `isAdmin()`; the `WorkshopAccess` trait of the controllers: `memberActions()` need a login,
+`adminActions()` an admin, 403). The AAVSO comparison of a star page is members only.
 
 The first topic is **galaxy morphology**. The second is **Változócsillagok** (FITS uploads, variable star photometry),
 see README-valtozocsillagok.md. Transients (novae, supernovae) and others come later as more topics.
@@ -115,5 +118,5 @@ instead). The 2σ extent of a very deep image picks up background structure (IFN
 1. A step in `science/worker/steps.py` (`kind`, `after`, `needs`, `targets()`, `run()`), writing
    `science.analyses`/`measurements` with its own `module`.
 2. A `Job::KIND_*` constant with its label.
-3. A `Topic` subclass listed in `Discoveries::TOPICS`, with its controller (using the `AdminOnly` trait), views and
+3. A `Topic` subclass listed in `Discoveries::TOPICS`, with its controller (using the `WorkshopAccess` trait: list the actions that need a login or an admin), views and
    routes under `muhely/…`.

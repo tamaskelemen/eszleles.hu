@@ -1,7 +1,8 @@
 <?php
 namespace app\controllers;
 
-use app\components\discoveries\AdminOnly;
+use app\components\discoveries\Discoveries;
+use app\components\discoveries\WorkshopAccess;
 use app\components\discoveries\variable\Aavso;
 use app\components\discoveries\variable\Ztf;
 use app\components\Flash;
@@ -31,7 +32,12 @@ use yii\web\Response;
  */
 class VariableStarController extends Controller
 {
-    use AdminOnly;
+    use WorkshopAccess;
+
+    protected function memberActions(): array
+    {
+        return ['upload', 'create', 'chunk', 'delete'];
+    }
 
     const PAGE_SIZE = 20;
 
@@ -198,6 +204,10 @@ class VariableStarController extends Controller
         if ($file === null) {
             throw new NotFoundHttpException('A fájl nem található.');
         }
+        // only into one's own upload
+        if ((int)$file->upload->user_id !== (int)Yii::$app->user->id) {
+            throw new ForbiddenHttpException('Ez nem a te feltöltésed.');
+        }
 
         $bytes = Yii::$app->request->getRawBody();
         if ($bytes === '' || strlen($bytes) > FitsStorage::CHUNK_BYTES) {
@@ -320,6 +330,9 @@ class VariableStarController extends Controller
     public function actionDelete(int $id)
     {
         $upload = $this->findUpload($id);
+        if (!Discoveries::canDelete((int)$upload->user_id)) {
+            throw new ForbiddenHttpException('Csak a saját feltöltésedet törölheted.');
+        }
         if ($upload->getFiles()->where(['status' => FitsFile::STATUS_PROCESSING])->exists()) {
             Flash::addWarning('A feldolgozó éppen dolgozik egy fájlján, kicsit később törölhető.');
             return $this->redirect(['view', 'id' => $id]);

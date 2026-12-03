@@ -1,5 +1,6 @@
 <?php
 
+use app\components\discoveries\Discoveries;
 use app\components\discoveries\galaxy\Measure;
 use app\components\discoveries\galaxy\Measures;
 use app\models\science\Analysis;
@@ -65,6 +66,7 @@ $this->registerJsFile('@web/js/galaxy-viewer.js', ['depends' => [\yii\web\Jquery
             <?= Html::encode($title) ?>
             <?php if ($object->common_name) { ?><small class="text-muted"><?= Html::encode($object->common_name) ?></small><?php } ?>
         </h1>
+        <?php if (Discoveries::isAdmin()) { ?>
         <div class="d-flex" style="gap: .5rem">
             <?= Html::beginForm(['/galaxy-morphology/remeasure', 'id' => $object->id, 'kep' => $selected->image_id], 'post') ?>
             <button class="btn btn-sm btn-outline-secondary" type="submit">Ez a kép újramérése</button>
@@ -73,6 +75,7 @@ $this->registerJsFile('@web/js/galaxy-viewer.js', ['depends' => [\yii\web\Jquery
             <button class="btn btn-sm btn-outline-secondary" type="submit">Minden kép újramérése</button>
             <?= Html::endForm() ?>
         </div>
+        <?php } ?>
     </div>
     <p class="text-muted mb-3">
         <?= Html::encode(SkyObject::getTypeName($object->type)) ?>, <?= Html::encode($object->constellation) ?> ·

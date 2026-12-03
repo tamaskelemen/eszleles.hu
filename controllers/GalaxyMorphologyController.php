@@ -1,7 +1,7 @@
 <?php
 namespace app\controllers;
 
-use app\components\discoveries\AdminOnly;
+use app\components\discoveries\WorkshopAccess;
 use app\components\discoveries\galaxy\Crop;
 use app\components\discoveries\galaxy\Measures;
 use app\components\Flash;
@@ -26,7 +26,12 @@ use yii\web\NotFoundHttpException;
  */
 class GalaxyMorphologyController extends Controller
 {
-    use AdminOnly;
+    use WorkshopAccess;
+
+    protected function adminActions(): array
+    {
+        return ['remeasure', 'enqueue'];
+    }
 
     public function behaviors()
     {

@@ -1,5 +1,6 @@
 <?php
 
+use app\components\discoveries\Discoveries;
 use app\components\discoveries\variable\TransparencyCurve;
 use app\components\discoveries\variable\VariableStars;
 use app\models\science\FitsFile;
@@ -54,10 +55,12 @@ JS);
 <div class="container discoveries pt-2 pb-5">
     <div class="d-flex justify-content-between align-items-baseline flex-wrap">
         <h1>Feltöltés <?= $f->asDatetime($upload->created_at, 'php:Y.m.d. H:i') ?></h1>
-        <?= Html::beginForm(['delete', 'id' => $upload->id], 'post', [
-            'onsubmit' => "return confirm('Törlöd ezt a feltöltést az eredményeivel és az előnézetekkel együtt?')"]) ?>
-        <button class="btn btn-sm btn-outline-danger" type="submit">Feltöltés törlése</button>
-        <?= Html::endForm() ?>
+        <?php if (Discoveries::canDelete((int)$upload->user_id)) { ?>
+            <?= Html::beginForm(['delete', 'id' => $upload->id], 'post', [
+                'onsubmit' => "return confirm('Törlöd ezt a feltöltést az eredményeivel és az előnézetekkel együtt?')"]) ?>
+            <button class="btn btn-sm btn-outline-danger" type="submit">Feltöltés törlése</button>
+            <?= Html::endForm() ?>
+        <?php } ?>
     </div>
 
     <dl class="row mb-2">

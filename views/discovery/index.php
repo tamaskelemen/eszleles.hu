@@ -15,7 +15,7 @@ $this->params['breadcrumbs'][] = $this->title;
     <p class="lead text-muted">
         Amit a feltöltött képekből ki lehet mérni: a plate solving után minden kép végigmegy a kutatási témák
         feldolgozásán, és a témák a különböző észlelők képeit összevetik.
-        <span class="badge badge-secondary">Csak adminoknak</span>
+        <span class="badge badge-secondary">Béta</span>
     </p>
 
     <div class="row">

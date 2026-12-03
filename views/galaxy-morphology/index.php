@@ -1,5 +1,6 @@
 <?php
 
+use app\components\discoveries\Discoveries;
 use app\components\discoveries\galaxy\GalaxyMorphology;
 use app\models\SkyObject;
 use yii\helpers\Html;
@@ -24,10 +25,12 @@ $this->params['breadcrumbs'][] = $topic->getTitle();
 <div class="container discoveries pt-2 pb-5">
     <div class="d-flex justify-content-between align-items-baseline flex-wrap">
         <h1><?= Html::encode($topic->getTitle()) ?></h1>
-        <?= Html::beginForm(['/galaxy-morphology/enqueue'], 'post') ?>
-        <button class="btn btn-sm btn-outline-secondary" type="submit"
-                title="A már plate solvingolt képek galaxisai, amelyeknek még nincs mérése">Hiányzó mérések sorba</button>
-        <?= Html::endForm() ?>
+        <?php if (Discoveries::isAdmin()) { ?>
+            <?= Html::beginForm(['/galaxy-morphology/enqueue'], 'post') ?>
+            <button class="btn btn-sm btn-outline-secondary" type="submit"
+                    title="A már plate solvingolt képek galaxisai, amelyeknek még nincs mérése">Hiányzó mérések sorba</button>
+            <?= Html::endForm() ?>
+        <?php } ?>
     </div>
     <p class="text-muted">
         <?= Html::encode($topic->getDescription()) ?>

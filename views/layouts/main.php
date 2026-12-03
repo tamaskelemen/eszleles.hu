@@ -146,7 +146,7 @@ $sunTimes = [
                 <?php } ?>
 
                 <li class="nav-item <?= in_array($route, ['sky-map/index']) ? 'active' : '' ?>">
-                    <a class="nav-link" href="<?= Url::toRoute('/sky-map/index')?>">Égtérkép <span class="nav-beta">Béta</span></a>
+                    <a class="nav-link" href="<?= Url::toRoute('/sky-map/index')?>">Égtérkép</a>
                 </li>
 
                 <li class="nav-item <?= in_array($route, ['program/index', 'program/view', 'plan/view', 'plan/create', 'plan/update']) ? 'active' : '' ?>">
@@ -155,7 +155,7 @@ $sunTimes = [
 
                 <?php if (Discoveries::isVisible()) { ?>
                     <li class="nav-item <?= in_array(Yii::$app->controller->id, ['discovery', 'galaxy-morphology']) ? 'active' : '' ?>">
-                        <a class="nav-link" href="<?= Url::toRoute('/discovery/index')?>">Műhely <span class="nav-beta">Admin</span></a>
+                        <a class="nav-link" href="<?= Url::toRoute('/discovery/index')?>">Műhely <span class="nav-beta">Béta</span></a>
                     </li>
                 <?php } ?>
             </ul>
