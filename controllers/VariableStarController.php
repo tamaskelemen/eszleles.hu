@@ -2,7 +2,9 @@
 namespace app\controllers;
 
 use app\components\discoveries\Discoveries;
+use app\components\discoveries\Topic;
 use app\components\discoveries\WorkshopAccess;
+use app\components\discoveries\variable\VariableStars;
 use app\components\discoveries\variable\Aavso;
 use app\components\discoveries\variable\Ztf;
 use app\components\Flash;
@@ -33,6 +35,11 @@ use yii\web\Response;
 class VariableStarController extends Controller
 {
     use WorkshopAccess;
+
+    protected function topic(): ?Topic
+    {
+        return new VariableStars();
+    }
 
     protected function memberActions(): array
     {
