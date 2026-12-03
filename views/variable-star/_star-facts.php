@@ -34,7 +34,7 @@ foreach ($values as $m) {
 ?>
 <dl class="row mb-3">
     <dt class="<?= $dtClass ?>">Típus (VSX)</dt>
-    <dd class="<?= $ddClass ?>"><?= Html::encode($star->var_type ?: '–') ?></dd>
+    <dd class="<?= $ddClass ?>"><?= $this->render('_var-type', ['type' => $star->var_type]) ?></dd>
     <dt class="<?= $dtClass ?>">Fényesség (VSX)</dt>
     <dd class="<?= $ddClass ?>"><?= Html::encode($star->getRangeLabel()) ?></dd>
     <?php if ($star->period) { ?>

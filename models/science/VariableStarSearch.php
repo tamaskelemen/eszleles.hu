@@ -2,6 +2,7 @@
 
 namespace app\models\science;
 
+use app\components\discoveries\variable\VariableTypes;
 use yii\base\Model;
 use yii\data\ActiveDataProvider;
 use yii\db\Expression;
@@ -10,7 +11,7 @@ use yii\db\Query;
 /**
  * The filters of the star list of Műhely / Változócsillagok (`/muhely/valtozocsillagok`): every star met in a FITS
  * file, with the aggregates of its measurements (VariableStar's list properties). GET params are Hungarian: nev,
- * tipus, sav, allapot, rendezes (and oldal for the page).
+ * kategoria, sav, allapot, rendezes (and oldal for the page).
  */
 class VariableStarSearch extends Model
 {
@@ -28,8 +29,8 @@ class VariableStarSearch extends Model
 
     /** @var string|null part of the name, spaces and case ignored */
     public $nev;
-    /** @var string|null exact VSX type */
-    public $tipus;
+    /** @var string|null main category of the VSX type (VariableTypes) */
+    public $kategoria;
     /** @var string|null band with a measured value */
     public $sav;
     /** @var string */
@@ -45,9 +46,10 @@ class VariableStarSearch extends Model
     public function rules()
     {
         return [
-            [['nev', 'tipus', 'sav'], 'trim'],
-            [['nev', 'tipus', 'sav'], 'string', 'max' => 64],
-            [['nev', 'tipus', 'sav'], 'default', 'value' => null],
+            [['nev', 'kategoria', 'sav'], 'trim'],
+            [['nev', 'sav'], 'string', 'max' => 64],
+            [['nev', 'kategoria', 'sav'], 'default', 'value' => null],
+            ['kategoria', 'in', 'range' => array_keys(VariableTypes::CATEGORIES)],
             ['allapot', 'in', 'range' => array_keys(self::getStatusLabels())],
             ['rendezes', 'in', 'range' => array_keys(self::getSortLabels())],
         ];
@@ -73,17 +75,22 @@ class VariableStarSearch extends Model
         ];
     }
 
-    /** the VSX types of the stars met, for the filter */
-    public static function getTypeOptions(): array
+    /** the VSX types of the stars met (null and '' too) */
+    public static function getTypes(): array
     {
         return (new Query())
             ->select('var_type')
             ->distinct()
             ->from(['s' => VariableStar::tableName()])
-            ->where(['and', ['not', ['var_type' => null]], ['<>', 'var_type', '']])
-            ->andWhere(['exists', (new Query())->from(['m' => VariableMeasurement::tableName()])->where('m.variable_star_id = s.id')])
-            ->orderBy(['var_type' => SORT_ASC])
+            ->where(['exists', (new Query())->from(['m' => VariableMeasurement::tableName()])->where('m.variable_star_id = s.id')])
             ->column();
+    }
+
+    /** the categories of the stars met, for the filter: key => label, in the order of VariableTypes */
+    public static function getCategoryOptions(): array
+    {
+        $present = array_flip(array_map([VariableTypes::class, 'categoryOf'], self::getTypes()));
+        return array_intersect_key(VariableTypes::getLabels(), $present);
     }
 
     /** the bands with a measured value */
@@ -102,7 +109,7 @@ class VariableStarSearch extends Model
     /** a filter other than the order is set */
     public function isFiltered(): bool
     {
-        return $this->nev !== null || $this->tipus !== null || $this->sav !== null
+        return $this->nev !== null || $this->kategoria !== null || $this->sav !== null
             || $this->allapot !== self::STATUS_MEASURED;
     }
 
@@ -149,8 +156,13 @@ class VariableStarSearch extends Model
             $needle = str_replace(' ', '', mb_strtolower($this->nev));
             $query->andWhere(['like', new Expression("replace(lower(s.name), ' ', '')"), $needle]);
         }
-        if ($this->tipus !== null) {
-            $query->andWhere(['s.var_type' => $this->tipus]);
+        if ($this->kategoria !== null) {
+            $types = VariableTypes::filter(self::getTypes(), $this->kategoria);
+            $named = array_values(array_filter($types, 'is_string'));
+            // IN never matches a null type
+            $query->andWhere(count($named) < count($types)
+                ? ['or', ['s.var_type' => $named], ['s.var_type' => null]]
+                : ['s.var_type' => $named ?: [null]]);
         }
         if ($this->allapot === self::STATUS_MEASURED) {
             $query->andWhere(['>', 'a.n_values', 0]);

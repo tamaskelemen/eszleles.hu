@@ -76,12 +76,19 @@ Details:
 ## Pages
 
 - `/muhely/valtozocsillagok`: the stars met in the FITS files (`VariableStarSearch`: aggregates of the measurements
-  per star), 25 per page (`oldal`), filters in GET params: `nev` (spaces and case ignored), `tipus` (VSX type), `sav`
+  per star), 25 per page (`oldal`), filters in GET params: `nev` (spaces and case ignored), `kategoria` (main category of the VSX type, `VariableTypes`), `sav`
   (band with a value), `allapot` (`mert` default / `hatar` only upper limits / `mind`), `rendezes` (`meresek`,
   `utolso`, `amplitudo`, `fenyesseg`, `nev`). Each row is a `<details>`: opening it loads
   `/muhely/valtozocsillagok/csillag/<id>/panel` (`_star-panel.php`: facts, last 5 measurements, light curve) once
   (`web/js/variable-stars.js`); `#csillag-<id>` in the URL opens that row.
 - `/muhely/valtozocsillagok/feltoltesek`: the uploads (newest first, with their status).
+- `/muhely/valtozocsillagok/tipusok`: the glossary of the variable star types. `components/discoveries/variable/
+  VariableTypes` holds it: the main categories (the five groups of the SZTE astrophysics notes, chapter 3: pulzáló,
+  fedési, forgási, eruptív, kataklizmikus, plus röntgenkettős and nem besorolt) and the VSX type codes with Hungarian
+  names and texts (VSX type list). `parse()` splits a compound VSX type (`|` or, `+` and, `/` subtype, `:` uncertain,
+  `(B)` double mode); a star's category is the one of its first known type. The texts are the info tips
+  (`_common-items/_infoTip`) of the category on the list rows and of every part of the exact type on the details
+  (`_var-type.php`).
 - `/muhely/valtozocsillagok/feltoltes`: the form, then the progress of the files
   (`Feltöltve → Plate solving → Linearitás → Fotometria → Kész`).
 - `/muhely/valtozocsillagok/feltoltes/<id>`: one upload: preview, the measured stars table, linearity, limiting

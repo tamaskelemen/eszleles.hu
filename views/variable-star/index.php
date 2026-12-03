@@ -2,6 +2,7 @@
 
 use app\components\discoveries\variable\LightCurve;
 use app\components\discoveries\variable\VariableStars;
+use app\components\discoveries\variable\VariableTypes;
 use app\models\science\VariableMeasurement;
 use app\models\science\VariableStar;
 use app\models\science\VariableStarSearch;
@@ -31,7 +32,7 @@ $jdDate = function ($jd) use ($utc) {
 /** @var VariableStar[] $stars */
 $stars = $dataProvider->getModels();
 $pagination = $dataProvider->getPagination();
-$types = VariableStarSearch::getTypeOptions();
+$categories = VariableStarSearch::getCategoryOptions();
 $bands = VariableStarSearch::getBandOptions();
 ?>
 <div class="container discoveries pt-2 pb-5">
@@ -55,9 +56,9 @@ $bands = VariableStarSearch::getBandOptions();
                     'placeholder' => 'pl. AS Cyg', 'autocomplete' => 'off']) ?>
             </div>
             <div class="form-group col-sm-6 col-lg-2">
-                <label for="vs-tipus" class="small mb-1">Típus</label>
-                <?= Html::dropDownList('tipus', $search->tipus, array_combine($types, $types) ?: [],
-                    ['id' => 'vs-tipus', 'class' => 'custom-select custom-select-sm', 'prompt' => 'Mind']) ?>
+                <label for="vs-kategoria" class="small mb-1">Típus <?= Html::a('(magyarázat)', ['types'], ['class' => 'text-muted']) ?></label>
+                <?= Html::dropDownList('kategoria', $search->kategoria, $categories,
+                    ['id' => 'vs-kategoria', 'class' => 'custom-select custom-select-sm', 'prompt' => 'Mind']) ?>
             </div>
             <div class="form-group col-sm-4 col-lg-2">
                 <label for="vs-sav" class="small mb-1">Sáv</label>
@@ -110,9 +111,14 @@ $bands = VariableStarSearch::getBandOptions();
                             <strong><?= Html::encode($star->name) ?></strong>
                         </span>
                         <span class="vs-item__type small">
-                            <?= Html::encode($star->var_type ?: '–') ?>
-                            <span class="text-muted">· <?= Html::encode($star->getRangeLabel()) ?></span>
-                            <?php if ($star->period) { ?><span class="text-muted">· P <?= Html::encode(LightCurve::formatPeriod($star->period)) ?></span><?php } ?>
+                            <?php $category = VariableTypes::categoryOf($star->var_type); ?>
+                            <?= Html::encode(VariableTypes::getShortLabel($category)) ?><?=
+                            $this->render('//_common-items/_infoTip', ['label' => 'Mit jelent: ' . VariableTypes::getLabel($category) . '?',
+                                'text' => VariableTypes::getText($category)]) ?>
+                            <span class="d-block text-muted">
+                                <?= Html::encode($star->var_type ?: '–') ?> · <?= Html::encode($star->getRangeLabel()) ?>
+                                <?php if ($star->period) { ?>· P <?= Html::encode(LightCurve::formatPeriod($star->period)) ?><?php } ?>
+                            </span>
                         </span>
                         <span class="vs-item__count text-md-right">
                             <?= (int)$star->n_values ?> <small class="text-muted">érték</small>

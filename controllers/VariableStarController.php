@@ -273,6 +273,14 @@ class VariableStarController extends Controller
     }
 
     /**
+     * The glossary of the variable star types (VariableTypes), the texts of the info tips in one page.
+     */
+    public function actionTypes()
+    {
+        return $this->render('types', ['present' => array_keys(VariableStarSearch::getCategoryOptions())]);
+    }
+
+    /**
      * One star: its light curve from every upload (folded by the VSX period when there is one) and its measurements.
      */
     public function actionStar(int $id)

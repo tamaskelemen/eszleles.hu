@@ -5586,6 +5586,20 @@ a.news-filters__link:focus {
     .vs-item__panel { padding-left: .5rem; }
 }
 
+/* Műhely / Változócsillagok: the VSX types (_var-type.php, the glossary types.php, VariableTypes) */
+.var-type__part .info-tip { min-width: 24px; min-height: 24px; }
+.vs-item__type .info-tip,
+.var-type + small .info-tip { min-width: 24px; min-height: 20px; vertical-align: baseline; }
+.var-types__nav { display: flex; flex-wrap: wrap; gap: .4rem; }
+.var-types__category { padding-top: 1rem; border-top: 1px solid var(--line); margin-top: 1.5rem; }
+.var-types__list { display: grid; grid-template-columns: minmax(12rem, max-content) minmax(0, 1fr); gap: .5rem 1.25rem; }
+.var-types__list dt { font-weight: 500; }
+.var-types__list dd { margin: 0; color: var(--muted); }
+@media (max-width: 767.98px) {
+    .var-types__list { grid-template-columns: minmax(0, 1fr); gap: .1rem; }
+    .var-types__list dd { margin-bottom: .6rem; }
+}
+
 /* Műhely / Változócsillagok: the light curve of a star (views/variable-star/star.php, _light-curve.php) */
 .light-curve-box { max-width: 960px; }
 .light-curve-box__controls { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem 0; margin-bottom: .5rem; }

@@ -23,6 +23,13 @@
             });
     }
 
+    // an info tip in a row explains, it does not open the row
+    document.addEventListener('click', function (e) {
+        if (e.target.closest && e.target.closest('.vs-item__summary .info-tip')) {
+            e.preventDefault();
+        }
+    }, true);
+
     // toggle does not bubble
     document.addEventListener('toggle', function (e) {
         var item = e.target;

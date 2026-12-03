@@ -110,7 +110,8 @@ header/target hints, photometry of the VSX variables against Gaia (`photometry.p
 preview, then **the FITS file is deleted** (only results and previews stay, in
 `params['scienceFitsDir']`, mounted read-write as /fits). Not an observation type. Plan, phases, setup:
 `README-valtozocsillagok.md`. The main page is the filterable, paged list of the stars measured
-(`VariableStarSearch`); a row opens in place with its details and light curve (loaded once, `_star-panel.php`), the
+(`VariableStarSearch`, filtered by the main category of the VSX type; the glossary of the categories and types with
+the info tip texts is `VariableTypes`, shown on `/muhely/valtozocsillagok/tipusok`); a row opens in place with its details and light curve (loaded once, `_star-panel.php`), the
 uploads are on `/muhely/valtozocsillagok/feltoltesek`. Each star's light curve (time or folded by the VSX period, upper
 limits) is also on `/muhely/valtozocsillagok/csillag/<id>`, an SVG drawn on the server
 (`components/discoveries/variable/LightCurve`).

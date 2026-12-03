@@ -86,6 +86,7 @@ return [
     'POST muhely/valtozocsillagok/feltoltes' => '/variable-star/create',
     'muhely/valtozocsillagok/feltoltes' => '/variable-star/upload',
     'muhely/valtozocsillagok/feltoltesek' => '/variable-star/uploads',
+    'muhely/valtozocsillagok/tipusok' => '/variable-star/types',
     'POST muhely/valtozocsillagok/fajl/<id:\d+>' => '/variable-star/chunk',
     'muhely/valtozocsillagok/feltoltes/<id:\d+>' => '/variable-star/view',
     'muhely/valtozocsillagok/feltoltes/<id:\d+>/allapot' => '/variable-star/status',
