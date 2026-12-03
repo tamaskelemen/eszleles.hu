@@ -7,8 +7,11 @@ use yii\helpers\Html;
 use yii\helpers\Url;
 use yii\widgets\Breadcrumbs;
 use app\assets\AppAsset;
+use app\assets\FontAwesomeAsset;
 
 AppAsset::register($this);
+// the icons of the editor toolbar (web/js/rich-editor.js) and the info tips
+FontAwesomeAsset::register($this);
 $route = Yii::$app->controller->route;
 // the moderators see a part of the admin, see AdminController::MODERATOR_ACTIONS
 $isAdmin = !Yii::$app->user->isGuest && Yii::$app->user->getIdentity()->isAdmin();
