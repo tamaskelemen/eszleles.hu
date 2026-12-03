@@ -5577,6 +5577,16 @@ a.news-filters__link:focus {
 .vs-item__name { overflow-wrap: anywhere; }
 .vs-item__panel { padding: .75rem .5rem 1rem 1.5rem; }
 .vs-item__panel .light-curve-box { max-width: none; }
+.vs-sort-head { color: inherit; white-space: nowrap; }
+.vs-sort-head:hover { color: var(--text); }
+.vs-sort-head.is-active { font-weight: 600; color: var(--text); }
+.vs-sort-head sup { margin-left: 1px; }
+.vs-sort { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; }
+.vs-sort__chip { display: inline-flex; align-items: center; gap: .4rem; padding: .15rem .55rem; border: 1px solid var(--line); border-radius: 1rem; background: var(--field); }
+.vs-sort__chip a { color: inherit; }
+.vs-sort__chip .fa-exchange { font-size: .7rem; color: var(--muted); }
+.vs-sort__remove { color: var(--muted) !important; }
+.vs-sort__remove:hover { color: inherit !important; }
 @media (max-width: 767.98px) {
     .vs-list__head { display: none; }
     .vs-item__summary { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }

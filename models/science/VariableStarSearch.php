@@ -12,6 +12,9 @@ use yii\db\Query;
  * The filters of the star list of Műhely / Változócsillagok (`/muhely/valtozocsillagok`): every star met in a FITS
  * file, with the aggregates of its measurements (VariableStar's list properties). GET params are Hungarian: nev,
  * kategoria, sav, allapot, rendezes (and oldal for the page).
+ *
+ * The order may have several conditions: rendezes is a comma separated list of sort keys, each descending with a "-"
+ * prefix, the first one counts most (e.g. "-amplitudo,nev"). Name and id break the remaining ties.
  */
 class VariableStarSearch extends Model
 {
@@ -22,10 +25,13 @@ class VariableStarSearch extends Model
     const STATUS_ALL = 'mind';
 
     const SORT_MEASUREMENTS = 'meresek';
-    const SORT_LAST = 'utolso';
     const SORT_NAME = 'nev';
     const SORT_AMPLITUDE = 'amplitudo';
     const SORT_BRIGHTNESS = 'fenyesseg';
+    const SORT_PERIOD = 'periodus';
+
+    /** most measurements, then the brightest, then the largest measured amplitude first */
+    const DEFAULT_SORT = '-' . self::SORT_MEASUREMENTS . ',' . self::SORT_BRIGHTNESS . ',-' . self::SORT_AMPLITUDE;
 
     /** @var string|null part of the name, spaces and case ignored */
     public $nev;
@@ -35,8 +41,8 @@ class VariableStarSearch extends Model
     public $sav;
     /** @var string */
     public $allapot = self::STATUS_MEASURED;
-    /** @var string */
-    public $rendezes = self::SORT_MEASUREMENTS;
+    /** @var string the sort conditions, see the class comment */
+    public $rendezes = self::DEFAULT_SORT;
 
     public function formName()
     {
@@ -51,7 +57,7 @@ class VariableStarSearch extends Model
             [['nev', 'kategoria', 'sav'], 'default', 'value' => null],
             ['kategoria', 'in', 'range' => array_keys(VariableTypes::CATEGORIES)],
             ['allapot', 'in', 'range' => array_keys(self::getStatusLabels())],
-            ['rendezes', 'in', 'range' => array_keys(self::getSortLabels())],
+            ['rendezes', 'filter', 'filter' => [self::class, 'normalizeSort']],
         ];
     }
 
@@ -64,15 +70,101 @@ class VariableStarSearch extends Model
         ];
     }
 
-    public static function getSortLabels(): array
+    /** the sort keys: label and the default direction (the one a new condition gets) */
+    public static function getSortKeys(): array
     {
         return [
-            self::SORT_MEASUREMENTS => 'Legtöbb mérés',
-            self::SORT_LAST => 'Legutóbb mért',
-            self::SORT_AMPLITUDE => 'Legnagyobb mért változás',
-            self::SORT_BRIGHTNESS => 'Legfényesebb',
-            self::SORT_NAME => 'Név',
+            self::SORT_NAME => ['label' => 'Név', 'dir' => SORT_ASC],
+            self::SORT_PERIOD => ['label' => 'Periódus', 'dir' => SORT_ASC],
+            self::SORT_MEASUREMENTS => ['label' => 'Mérések', 'dir' => SORT_DESC],
+            self::SORT_BRIGHTNESS => ['label' => 'Fényesség', 'dir' => SORT_ASC],
+            self::SORT_AMPLITUDE => ['label' => 'Amplitúdó', 'dir' => SORT_DESC],
         ];
+    }
+
+    /** what a direction of a key means, e.g. "legfényesebb elöl" */
+    public static function getDirectionLabel(string $key, int $dir): string
+    {
+        $labels = [
+            self::SORT_NAME => ['A → Z', 'Z → A'],
+            self::SORT_PERIOD => ['legrövidebb elöl', 'leghosszabb elöl'],
+            self::SORT_MEASUREMENTS => ['legkevesebb elöl', 'legtöbb elöl'],
+            // magnitudes: the smaller is the brighter
+            self::SORT_BRIGHTNESS => ['legfényesebb elöl', 'leghalványabb elöl'],
+            self::SORT_AMPLITUDE => ['legkisebb elöl', 'legnagyobb elöl'],
+        ];
+        return $labels[$key][$dir === SORT_DESC ? 1 : 0];
+    }
+
+    /** the conditions of a rendezes value as key => SORT_ASC|SORT_DESC, unknown keys and repeats dropped */
+    public static function parseSort($value): array
+    {
+        $keys = self::getSortKeys();
+        $order = [];
+        foreach (is_string($value) ? explode(',', $value) : [] as $part) {
+            $part = trim($part);
+            $dir = strpos($part, '-') === 0 ? SORT_DESC : SORT_ASC;
+            $key = ltrim($part, '-');
+            if (isset($keys[$key]) && !isset($order[$key])) {
+                $order[$key] = $dir;
+            }
+        }
+        return $order;
+    }
+
+    /** the rendezes value of conditions */
+    public static function formatSort(array $order): string
+    {
+        $parts = [];
+        foreach ($order as $key => $dir) {
+            $parts[] = ($dir === SORT_DESC ? '-' : '') . $key;
+        }
+        return implode(',', $parts);
+    }
+
+    /** a rendezes value cleaned up, the default when nothing valid is left */
+    public static function normalizeSort($value): string
+    {
+        return self::formatSort(self::parseSort($value)) ?: self::DEFAULT_SORT;
+    }
+
+    /** @return array the current conditions, key => SORT_ASC|SORT_DESC */
+    public function getSortOrder(): array
+    {
+        return self::parseSort($this->rendezes);
+    }
+
+    /**
+     * The rendezes value after a click on a key: with $add (shift-click, the + menu) the key becomes one more
+     * condition, or its direction flips when it is one already; else it is the only condition (its direction flips
+     * when it was the only one).
+     */
+    public function sortWith(string $key, bool $add = false): string
+    {
+        $order = $this->getSortOrder();
+        $default = self::getSortKeys()[$key]['dir'];
+        $flipped = isset($order[$key]) ? ($order[$key] === SORT_ASC ? SORT_DESC : SORT_ASC) : $default;
+        if ($add) {
+            $order[$key] = $flipped;
+            return self::formatSort($order);
+        }
+        return self::formatSort([$key => array_keys($order) === [$key] ? $flipped : $default]);
+    }
+
+    /** the rendezes value with the direction of one condition flipped, in place */
+    public function sortFlipped(string $key): string
+    {
+        $order = $this->getSortOrder();
+        $order[$key] = ($order[$key] ?? SORT_DESC) === SORT_ASC ? SORT_DESC : SORT_ASC;
+        return self::formatSort($order);
+    }
+
+    /** the rendezes value without one condition (the default when none is left) */
+    public function sortWithout(string $key): string
+    {
+        $order = $this->getSortOrder();
+        unset($order[$key]);
+        return self::formatSort($order) ?: self::DEFAULT_SORT;
     }
 
     /** the VSX types of the stars met (null and '' too) */
@@ -138,7 +230,6 @@ class VariableStarSearch extends Model
                 'measured_min' => "min(m.magnitude) FILTER (WHERE $value)",
                 'measured_max' => "max(m.magnitude) FILTER (WHERE $value)",
                 'bands' => "string_agg(DISTINCT m.band, ', ' ORDER BY m.band) FILTER (WHERE $value)",
-                'last_value_id' => "(array_agg(m.id ORDER BY m.jd DESC NULLS LAST, m.id DESC) FILTER (WHERE $value))[1]",
             ])
             ->from(['m' => VariableMeasurement::tableName()])
             ->innerJoin(['f' => FitsFile::tableName()], 'f.id = m.fits_file_id')
@@ -170,31 +261,30 @@ class VariableStarSearch extends Model
             $query->andWhere(['a.n_values' => 0])->andWhere(['>', 'a.n_limits', 0]);
         }
 
-        $orders = [
-            self::SORT_MEASUREMENTS => ['a.n_values' => SORT_DESC, 'a.n_measurements' => SORT_DESC],
-            self::SORT_LAST => [new Expression('a.last_jd DESC NULLS LAST')],
-            self::SORT_AMPLITUDE => [new Expression('(a.measured_max - a.measured_min) DESC NULLS LAST')],
-            self::SORT_BRIGHTNESS => [new Expression('a.measured_min ASC NULLS LAST')],
-            self::SORT_NAME => [],
+        $columns = [
+            self::SORT_NAME => 's.name',
+            self::SORT_PERIOD => 's.period',
+            self::SORT_MEASUREMENTS => 'a.n_values %1$s, a.n_measurements',
+            self::SORT_BRIGHTNESS => 'a.measured_min',
+            self::SORT_AMPLITUDE => '(a.measured_max - a.measured_min)',
         ];
-        $order = $orders[$this->rendezes];
-        $order[] = new Expression('s.name ASC, s.id ASC');
-        $query->orderBy($this->orderExpression($order));
+        // the stars without a VSX period always at the end, whatever the order
+        $parts = ['(s.period IS NULL) ASC'];
+        foreach ($this->getSortOrder() as $key => $dir) {
+            $direction = $dir === SORT_DESC ? 'DESC' : 'ASC';
+            // the stars without a value (period, measured value) last in both directions
+            $parts[] = sprintf($columns[$key], $direction) . " $direction NULLS LAST";
+        }
+        if (!isset($this->getSortOrder()[self::SORT_NAME])) {
+            $parts[] = 's.name ASC';
+        }
+        $parts[] = 's.id ASC';
+        $query->orderBy(new Expression(implode(', ', $parts)));
 
         return new ActiveDataProvider([
             'query' => $query,
             'pagination' => ['pageSize' => self::PAGE_SIZE, 'pageParam' => 'oldal', 'pageSizeParam' => false],
             'sort' => false,
         ]);
-    }
-
-    /** mixed column => direction pairs and expressions as one ORDER BY expression */
-    private function orderExpression(array $order): Expression
-    {
-        $parts = [];
-        foreach ($order as $key => $item) {
-            $parts[] = is_int($key) ? (string)$item : $key . ($item === SORT_DESC ? ' DESC' : ' ASC');
-        }
-        return new Expression(implode(', ', $parts));
     }
 }

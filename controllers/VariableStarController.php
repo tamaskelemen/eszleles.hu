@@ -56,10 +56,8 @@ class VariableStarController extends Controller
 
         $search = new VariableStarSearch();
         $dataProvider = $search->search(Yii::$app->request->get());
-        $lastIds = array_filter(array_map(function (VariableStar $s) { return $s->last_value_id; }, $dataProvider->getModels()));
-        $last = $lastIds ? VariableMeasurement::find()->where(['id' => $lastIds])->indexBy('id')->all() : [];
 
-        return $this->render('index', ['search' => $search, 'dataProvider' => $dataProvider, 'last' => $last,
+        return $this->render('index', ['search' => $search, 'dataProvider' => $dataProvider,
             'uploadCount' => (int)FitsUpload::find()->count()]);
     }
 

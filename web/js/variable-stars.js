@@ -1,6 +1,7 @@
 /**
  * Műhely / Változócsillagok, the star list (views/variable-star/index.php): an opened row loads its details and
- * light curve once (data-url); #csillag-<id> in the address opens that row; the selects of the filters submit at once.
+ * light curve once (data-url); #csillag-<id> in the address opens that row; the selects of the filters submit at once;
+ * a shift-click on a sortable column head adds it as one more sort condition (data-add-href).
  */
 (function () {
     function load(item) {
@@ -29,6 +30,14 @@
             e.preventDefault();
         }
     }, true);
+
+    document.addEventListener('click', function (e) {
+        var head = e.target.closest && e.target.closest('.vs-sort-head[data-add-href]');
+        if (head && e.shiftKey) {
+            e.preventDefault();
+            location.href = head.dataset.addHref;
+        }
+    });
 
     // toggle does not bubble
     document.addEventListener('toggle', function (e) {

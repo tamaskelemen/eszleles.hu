@@ -50,8 +50,6 @@ class VariableStar extends ActiveRecord
     public $measured_max;
     /** @var string|null the bands with a value, "TG, V" */
     public $bands;
-    /** @var int|null the id of the last measurement with a value */
-    public $last_value_id;
 
     public static function tableName()
     {

@@ -77,8 +77,10 @@ Details:
 
 - `/muhely/valtozocsillagok`: the stars met in the FITS files (`VariableStarSearch`: aggregates of the measurements
   per star), 25 per page (`oldal`), filters in GET params: `nev` (spaces and case ignored), `kategoria` (main category of the VSX type, `VariableTypes`), `sav`
-  (band with a value), `allapot` (`mert` default / `hatar` only upper limits / `mind`), `rendezes` (`meresek`,
-  `utolso`, `amplitudo`, `fenyesseg`, `nev`). Each row is a `<details>`: opening it loads
+  (band with a value), `allapot` (`mert` default / `hatar` only upper limits / `mind`), `rendezes` (several
+  conditions, comma separated, `-` = descending, the first counts most: `nev`, `periodus`, `meresek`, `fenyesseg`,
+  `amplitudo`; default `-meresek,fenyesseg,-amplitudo`; the stars without a period are always last). The column heads sort (click: by that alone, shift-click: one more condition), the
+  chips above the list flip/remove a condition, "+ rendezés" adds one. Each row is a `<details>`: opening it loads
   `/muhely/valtozocsillagok/csillag/<id>/panel` (`_star-panel.php`: facts, last 5 measurements, light curve) once
   (`web/js/variable-stars.js`); `#csillag-<id>` in the URL opens that row.
 - `/muhely/valtozocsillagok/feltoltesek`: the uploads (newest first, with their status).
