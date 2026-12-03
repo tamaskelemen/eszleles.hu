@@ -198,6 +198,15 @@ Details:
   none (said under the chart); two cycles. The Idő / Fázis switch and the Felső határok / Kétes / Becsült checkboxes
   are pure CSS (`:has()`), both charts are in the page.
 
+- **Átlátszóság** on the upload page (2026-12-03, `components/discoveries/variable/TransparencyCurve`,
+  `views/variable-star/_transparency.php`): the zero point `a` of each "mért" file (`photometry.fit.a`, normalised to
+  1 s: a − 2.5·log10(EXPTIME)) against the time, relative to the clearest file of the same band and camera (0 at the
+  top, losses below). It shows the haze, clouds and extinction the per-file calibration has already taken out of the
+  variables' values. A file more than 0.3 mag under the median of its ±3 neighbours is marked as a dip (cloud?).
+  Clicking a point jumps to its file (`#fajl-<id>`). Shown when an upload has at least two measured files; no
+  airmass, as the site's coordinates are not kept. M51 Seestar night (78 frames): a smooth 0.76 mag loss over 3 hours
+  as the target sank, no dips.
+
 ## Phase 2: the method, from the pilots (2026-12-01/02)
 
 What was tried by hand before building (the scripts were throwaway, the numbers are these). Everything runs inside the

@@ -5595,3 +5595,9 @@ a.news-filters__link:focus {
 .light-curve__point.is-limit { opacity: .7; }
 .light-curve__point:hover circle,
 .light-curve__point:hover path { stroke: #fff; }
+
+/* Műhely / Változócsillagok: the transparency of the sky over an upload (views/variable-star/_transparency.php) */
+.transparency { max-width: 960px; }
+.transparency__zero { stroke: var(--line-strong); stroke-dasharray: 4 4; }
+.transparency__line { fill: none; stroke: var(--line-strong); stroke-width: 1; }
+.fits-file:target { outline: 2px solid var(--lamp); outline-offset: 4px; border-radius: var(--radius); }

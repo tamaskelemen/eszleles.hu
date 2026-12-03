@@ -149,24 +149,7 @@ class LightCurve
             return $ticks;
         }
 
-        $from = self::toUnix($this->xMin);
-        $to = self::toUnix($this->xMax);
-        $step = self::niceTimeStep($to - $from);
-        $formatter = clone Yii::$app->formatter;
-        $formatter->timeZone = 'UTC';
-        $ticks = [];
-        $lastDay = null;
-        for ($t = ceil($from / $step) * $step; $t <= $to; $t += $step) {
-            $day = gmdate('Y-m-d', (int)$t);
-            if ($step < 86400) {
-                $format = $day === $lastDay ? 'php:H:i' : 'php:m.d. H:i';
-            } else {
-                $format = $step >= 180 * 86400 ? 'php:Y.m.' : 'php:Y.m.d.';
-            }
-            $ticks[] = ['px' => $this->x(self::toJd($t)), 'label' => $formatter->asDatetime((int)$t, $format)];
-            $lastDay = $day;
-        }
-        return $ticks;
+        return self::timeTicks($this->xMin, $this->xMax, function ($jd) { return $this->x($jd); });
     }
 
     /** @return array[] px, label */
@@ -292,6 +275,33 @@ class LightCurve
         return round($top + ($mag - $this->yMin) / ($this->yMax - $this->yMin) * ($bottom - $top), 1);
     }
 
+    /**
+     * The ticks of a time axis between two JDs, about 7, labelled in UT (the date only where it changes).
+     * @param callable $x JD → px
+     * @return array[] px, label
+     */
+    public static function timeTicks(float $jdFrom, float $jdTo, callable $x): array
+    {
+        $from = self::toUnix($jdFrom);
+        $to = self::toUnix($jdTo);
+        $step = self::niceTimeStep($to - $from);
+        $formatter = clone Yii::$app->formatter;
+        $formatter->timeZone = 'UTC';
+        $ticks = [];
+        $lastDay = null;
+        for ($t = ceil($from / $step) * $step; $t <= $to; $t += $step) {
+            $day = gmdate('Y-m-d', (int)$t);
+            if ($step < 86400) {
+                $format = $day === $lastDay ? 'php:H:i' : 'php:m.d. H:i';
+            } else {
+                $format = $step >= 180 * 86400 ? 'php:Y.m.' : 'php:Y.m.d.';
+            }
+            $ticks[] = ['px' => $x(self::toJd($t)), 'label' => $formatter->asDatetime((int)$t, $format)];
+            $lastDay = $day;
+        }
+        return $ticks;
+    }
+
     /** the step of the time ticks, seconds, for about 7 ticks */
     private static function niceTimeStep(float $seconds): float
     {
@@ -306,7 +316,7 @@ class LightCurve
     }
 
     /** the first step of the list that gives at most $count ticks over the span */
-    private static function niceStep(float $span, int $count, array $steps): float
+    public static function niceStep(float $span, int $count, array $steps): float
     {
         foreach ($steps as $step) {
             if ($span / $step <= $count) {

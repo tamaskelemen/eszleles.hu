@@ -1,5 +1,6 @@
 <?php
 
+use app\components\discoveries\variable\TransparencyCurve;
 use app\components\discoveries\variable\VariableStars;
 use app\models\science\FitsFile;
 use app\models\science\FitsUpload;
@@ -83,11 +84,16 @@ JS);
         </dd>
     </dl>
 
+    <?php $transparency = new TransparencyCurve($files);
+    if ($transparency->isShown()) {
+        echo $this->render('_transparency', ['curve' => $transparency]);
+    } ?>
+
     <div class="fits-files">
         <?php foreach ($files as $file) {
             $header = $file->header ?: [];
             $preview = $file->preview_path ? Url::to(['preview', 'id' => $file->id]) : null; ?>
-            <div class="fits-file">
+            <div class="fits-file" id="fajl-<?= $file->id ?>">
                 <div class="fits-file__preview">
                     <?php if ($preview) { ?>
                         <a href="<?= $preview ?>" target="_blank" rel="noopener">
