@@ -95,8 +95,9 @@ $config = [
             <span class="lc-compare__key lc-compare__key--ztf"></span> ZTF g ·
             ▽ felső határ · halvány = kétes, üres = becsült · a szín a sáv (a ZTF g mindig kék).
             <br>
-            Húzással nagyít (mint a Grafanán), dupla kattintásra vagy a „Teljes” gombbal visszaáll; egy pontra mutatva a
-            részletei látszanak, a mi pontjainkra kattintva a feltöltésük nyílik meg. A fényesebb van fent, az idő UT.
+            Egy szakasz kijelölésével nagyít, dupla kattintásra vagy a „Teljes” gombra kattintva visszaáll. Egy pontra
+            mutatva látszanak a részletei, a mi pontjainkra kattintva megnyílik a feltöltésük. A fényesebb van fent, az
+            idő UT.
             <br>
             A ZTF g sáv nem a V: ugyanaz a csillag benne a színétől függően néhány tizeddel eltérhet. A ZTF 2018 óta
             méri az eget −31° deklinációtól északra, a kb. 12,5 magnál fényesebbeken telítődik. Egy csillag ZTF-görbéjét
