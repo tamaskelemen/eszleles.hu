@@ -4750,7 +4750,7 @@ html[data-night] .location-map .leaflet-tile-pane {
 }
 
 .news-teaser--more {
-    max-height: 56rem;
+    max-height: 80rem;
     overflow: hidden;
 }
 
