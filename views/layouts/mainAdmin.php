@@ -80,6 +80,10 @@ $isAdmin = !Yii::$app->user->isGuest && Yii::$app->user->getIdentity()->isAdmin(
                     <a class="nav-link" href="<?= Url::toRoute('/bug-report/index')?>">Hibajelentések</a>
                 </li>
 
+                <li class="nav-item <?= strpos($route, 'admin/radio-station') === 0 ? 'active' : '' ?>">
+                    <a class="nav-link" href="<?= Url::toRoute('/admin/radio-stations')?>">Rádióállomások</a>
+                </li>
+
                 <li class="nav-item <?= strpos($route, 'science/') === 0 ? 'active' : '' ?>">
                     <a class="nav-link" href="<?= Url::toRoute('/science/index')?>">Tudomány</a>
                 </li>

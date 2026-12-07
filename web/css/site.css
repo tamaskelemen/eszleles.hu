@@ -5684,3 +5684,172 @@ a.news-filters__link:focus {
 .transparency__zero { stroke: var(--line-strong); stroke-dasharray: 4 4; }
 .transparency__line { fill: none; stroke: var(--line-strong); stroke-width: 1; }
 .fits-file:target { outline: 2px solid var(--lamp); outline-offset: 4px; border-radius: var(--radius); }
+
+/* Rádiós meteorészlelés: the heatmap of the hourly counts (views/radio/index.php) */
+.radio-heatmap__toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+    margin-bottom: 8px;
+}
+
+.radio-heatmap__scale {
+    margin: 0;
+    font-size: 0.875rem;
+}
+
+.radio-heatmap__status {
+    font-size: 0.875rem;
+    color: #6c757d;
+}
+
+.radio-heatmap__plot {
+    position: relative;
+    user-select: none;
+}
+
+.radio-heatmap__plot canvas {
+    display: block;
+    cursor: grab;
+    touch-action: pan-y;
+}
+
+.radio-heatmap__plot canvas.is-dragging {
+    cursor: grabbing;
+}
+
+.radio-heatmap__tip {
+    position: absolute;
+    z-index: 2;
+    padding: 4px 8px;
+    border-radius: 4px;
+    background: var(--field-raised);
+    color: var(--text);
+    border: 1px solid var(--line-strong);
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
+    font-size: 0.8125rem;
+    white-space: nowrap;
+    pointer-events: none;
+}
+
+.radio-heatmap__legend {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 4px;
+    font-size: 0.8125rem;
+}
+
+.radio-heatmap__ramp {
+    width: 160px;
+    height: 10px;
+    border-radius: 2px;
+    background: linear-gradient(to right, #0000c8, #0050ff, #00b4ff, #00e0c0, #40e040, #c8f000, #ffd000, #ff8000, #e00000);
+}
+
+.radio-heatmap__missing {
+    width: 10px;
+    height: 10px;
+    margin-left: 12px;
+    border: 1px solid #ced4da;
+    border-radius: 2px;
+    background: #fff;
+}
+
+.radio-heatmap__bar {
+    width: 10px;
+    height: 10px;
+    margin-left: 12px;
+    border-radius: 2px;
+    background: #2f5f98;
+}
+
+.radio-heatmap__bar--partial {
+    background: rgba(47, 95, 152, 0.35);
+}
+
+.radio-heatmap__hint {
+    margin-top: 6px;
+    font-size: 0.8125rem;
+}
+
+/* Műhely / Rádiós meteorészlelés: maps of the stations (views/radio-meteor, admin/radio-station-form) */
+.radio-map {
+    height: 360px;
+    border-radius: 4px;
+    z-index: 0;
+}
+
+.radio-map--small {
+    height: 260px;
+}
+
+.radio-stations td {
+    vertical-align: middle;
+}
+
+.radio-facts {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: 4px 16px;
+}
+
+.radio-facts dt {
+    font-weight: 600;
+}
+
+.radio-facts dd {
+    margin: 0;
+}
+
+.radio-token {
+    font-size: 0.9375rem;
+    word-break: break-all;
+}
+
+/* API dokumentáció (/api/docs): the dark mode of Swagger UI (html.dark-mode, set by the page) on the site's colours */
+html.dark-mode {
+    background: var(--sky);
+}
+
+html.dark-mode .api-docs .swagger-ui,
+html.dark-mode .api-docs .swagger-ui .scheme-container {
+    background: transparent;
+}
+
+.api-docs .swagger-ui {
+    font-family: var(--body);
+}
+
+.api-docs .swagger-ui .wrapper {
+    padding: 0;
+}
+
+.api-docs .swagger-ui .information-container .info {
+    margin: 16px 0;
+}
+
+html.dark-mode .api-docs .swagger-ui .scheme-container {
+    margin: 0 0 24px;
+    padding: 16px 0;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    box-shadow: none;
+}
+
+.api-docs .swagger-ui .scheme-container .schemes {
+    padding: 0 16px;
+}
+
+/* the links and the code of the description, readable on the dark background */
+.api-docs .swagger-ui .info a,
+.api-docs .swagger-ui .renderedMarkdown a {
+    color: var(--program);
+}
+
+html.dark-mode .api-docs .swagger-ui .markdown code,
+html.dark-mode .api-docs .swagger-ui .renderedMarkdown code {
+    color: var(--text);
+    background: var(--field-raised);
+}

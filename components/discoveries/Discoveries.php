@@ -3,6 +3,7 @@
 namespace app\components\discoveries;
 
 use app\components\discoveries\galaxy\GalaxyMorphology;
+use app\components\discoveries\radio\RadioMeteors;
 use app\components\discoveries\variable\VariableStars;
 use app\models\User;
 use Yii;
@@ -17,6 +18,7 @@ class Discoveries
     const TOPICS = [
         GalaxyMorphology::class,
         VariableStars::class,
+        RadioMeteors::class,
     ];
 
     /** @return Topic[] */

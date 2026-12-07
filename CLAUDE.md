@@ -23,6 +23,7 @@ php yii science/grant                 # (re)grant the rights of the science_work
 php yii science/galaxies [1]          # queue the galaxy measurements of the solved images without one (1: all again)
 php yii science/ztf [1] [star id]     # mark the measured variable stars for the worker to fetch their ZTF g curves (1: again)
 php yii sky/position-angles           # set sky_objects.position_angle from OpenNGC (the full sky/import does it too)
+php yii radio/import <station> <file>  # import an RMOB .dat file of a radio meteor station (idempotent)
 php yii starters                      # one-off: emails every user the launch announcement — do not run casually
 
 vendor/bin/codecept run               # all test suites
@@ -123,6 +124,14 @@ limits) is also on `/muhely/valtozocsillagok/csillag/<id>`, an SVG drawn on the 
 throttles a token after a few hundred requests an hour). The ZTF g light curves on the same chart are collected by a thread of the worker
 (`science/worker/ztf.py`, one IRSA request at a time) for the stars marked by a new measurement or by
 `php yii science/ztf`; stored in `science.ztf_observations`, read by `components/discoveries/variable/Ztf`.
+
+**Műhely / Rádiós meteorészlelés (`/muhely/radiometeor`).** Radio meteor detectors (RMOB stations, `RadioStation`,
+soft deleted, added by admins on `/admin/radio-allomasok`) and their hourly counts (`radio_meteor_counts`, one row per
+station and hour in UT, always upserted, `components/radio/RadioCounts`). The stations send the counts to the token API
+`controllers/api/v1/RadioController` (`/api/v1/radio/station`, `/api/v1/radio/counts`, versioned by folder; a token per station, only its SHA-256
+stored, JSON or RMOB .dat text; documented in `docs/openapi.yaml`, Swagger UI on `/api/docs` for members). Each
+station page has the zoomable canvas heatmap with daily total bars `web/js/radio-heatmap.js`. API and
+details: `README-radiometeor.md`.
 
 **Knowledge base ("Tudástár", `/tudastar`).** Articles in categories, written in the browser by moderators and admins
 (`KnowledgeArticle::canEdit()`; only admins delete: soft delete, `canDelete()`). `KnowledgeController`, views in

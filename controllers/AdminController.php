@@ -14,6 +14,7 @@ use app\models\IdentificationSearch;
 use app\models\ObservationSkyObject;
 use app\models\Observe;
 use app\models\Post;
+use app\models\RadioStation;
 use app\models\SkyEvent;
 use app\models\User;
 use Yii;
@@ -46,6 +47,9 @@ class AdminController extends Controller
                     'confirm-email' => ['POST'],
                     'reactivate' => ['POST'],
                     'role-update' => ['POST'],
+                    'radio-station-token' => ['POST'],
+                    'radio-station-revoke' => ['POST'],
+                    'radio-station-delete' => ['POST'],
                 ],
             ],
         ];
@@ -477,5 +481,119 @@ class AdminController extends Controller
         }
 
         return $event;
+    }
+
+    /**
+     * The radio meteor stations of Műhely (README-radiometeor.md). Admins only.
+     * @return string
+     */
+    public function actionRadioStations()
+    {
+        return $this->render('radio-stations', [
+            'stations' => RadioStation::find()->byName()->all(),
+            'stats' => \app\components\radio\RadioCounts::getStats(RadioStation::find()->select('id')->column()),
+        ]);
+    }
+
+    /**
+     * @return string|\yii\web\Response
+     */
+    public function actionRadioStationCreate()
+    {
+        return $this->editRadioStation(new RadioStation());
+    }
+
+    /**
+     * @param int $id
+     * @return string|\yii\web\Response
+     * @throws NotFoundHttpException
+     */
+    public function actionRadioStationUpdate(int $id)
+    {
+        return $this->editRadioStation($this->findRadioStation($id));
+    }
+
+    /**
+     * A new API token for the station, shown once on its page; the old one stops working.
+     * @param int $id
+     * @return \yii\web\Response
+     * @throws NotFoundHttpException
+     */
+    public function actionRadioStationToken(int $id)
+    {
+        $station = $this->findRadioStation($id);
+        Yii::$app->session->setFlash('radioStationToken', $station->generateApiToken());
+
+        return $this->redirect(['/admin/radio-station-update', 'id' => $station->id]);
+    }
+
+    /**
+     * The token of the station stops working (e.g. it leaked), no new one is made.
+     * @param int $id
+     * @return \yii\web\Response
+     * @throws NotFoundHttpException
+     */
+    public function actionRadioStationRevoke(int $id)
+    {
+        $station = $this->findRadioStation($id);
+        $station->revokeApiToken();
+        Flash::addSuccess('Az API tokent visszavontuk, az állomás nem tud adatot küldeni, amíg nem kap újat.');
+
+        return $this->redirect(['/admin/radio-station-update', 'id' => $station->id]);
+    }
+
+    /**
+     * Soft delete: the station disappears with its token, its counts are kept.
+     * @param int $id
+     * @return \yii\web\Response
+     * @throws NotFoundHttpException
+     * @throws \Throwable
+     */
+    public function actionRadioStationDelete(int $id)
+    {
+        $this->findRadioStation($id)->delete();
+        Flash::addSuccess('Az állomást töröltük, az API tokenje sem működik már. Az adatai megmaradtak.');
+
+        return $this->redirect(['/admin/radio-stations']);
+    }
+
+    /**
+     * @param RadioStation $station
+     * @return string|\yii\web\Response
+     */
+    private function editRadioStation(RadioStation $station)
+    {
+        $isNew = $station->isNewRecord;
+
+        if ($station->load(Yii::$app->request->post()) && $station->save()) {
+            if ($isNew) {
+                // a new station gets its token at once, it is shown on its page
+                Yii::$app->session->setFlash('radioStationToken', $station->generateApiToken());
+            }
+            Flash::addSuccess('Az állomást elmentettük.');
+
+            return $this->redirect(['/admin/radio-station-update', 'id' => $station->id]);
+        }
+
+        return $this->render('radio-station-form', [
+            'station' => $station,
+            // removed at once, so the layout does not show it among the flash messages
+            'token' => $isNew ? null : Yii::$app->session->getFlash('radioStationToken', null, true),
+        ]);
+    }
+
+    /**
+     * @param int $id
+     * @return RadioStation
+     * @throws NotFoundHttpException
+     */
+    private function findRadioStation(int $id): RadioStation
+    {
+        $station = RadioStation::find()->ofId($id)->one();
+        if ($station === null) {
+            throw new NotFoundHttpException('A keresett oldal nem található');
+        }
+
+        return $station;
     }
 }

@@ -1,0 +1,251 @@
+openapi: 3.0.3
+info:
+  title: VCSE Észlelések API
+  version: "1.0"
+  description: |
+    A rádiós meteordetektorok (RMOB állomások) ezen keresztül küldik az óránkénti meteorszámaikat
+    (Műhely / Rádiós meteorészlelés, `/muhely/radiometeor`).
+
+    **Azonosítás.** Minden állomásnak saját API tokenje van (`rmt_…`), az admin készíti az állomás oldalán, és csak
+    egyszer látszik. A token csak a saját állomása adataihoz fér hozzá. Küldd a `Authorization: Bearer rmt_…`
+    fejlécben (vagy, ha a szerver eldobja ezt a fejlécet, az `X-Api-Token` fejlécben). Itt az **Authorize** gombbal
+    adhatod meg a kipróbáláshoz.
+
+    **Időpontok.** Minden óra világidőben (UT) értendő. Egy óra száma az óra elejétől a végéig észlelt meteorokat
+    jelenti, a `2026-09-01T13:00:00Z` óra tehát 13:00 és 14:00 UT közé esik.
+
+    **Javasolt működés.** Az állomás óránként (cronból) elküldi a folyó hónap RMOB .dat fájlját. Az újra elküldött
+    órák felülírják a korábbi számot, így a félkész óra is küldhető, és semmi nem duplázódik.
+
+    **Verziók.** Az útvonalak elején a verzió áll (`/api/v1/…`). Ha egy változás elrontaná a meglévő küldőket, új
+    verzió készül (`/api/v2/…`), és a régi addig működik, amíg minden állomás át nem áll.
+
+    **Korlátok.** Egy kérés legfeljebb 2 MB és 10 000 óra lehet; jövőbeli óra (a folyó óránál későbbi) nem küldhető.
+tags:
+  - name: Rádiós meteorészlelés
+security:
+  - bearerToken: []
+  - apiTokenHeader: []
+paths:
+  /api/v1/radio/station:
+    get:
+      tags: [Rádiós meteorészlelés]
+      summary: A token állomása
+      description: Az állomás adatai, és hogy melyik óráig van meg nálunk az adata (innen érdemes folytatni a küldést).
+      operationId: getStation
+      responses:
+        "200":
+          description: Az állomás
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Station"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+  /api/v1/radio/counts:
+    get:
+      tags: [Rádiós meteorészlelés]
+      summary: Az állomás óránkénti meteorszámai
+      description: Egyszerre legfeljebb egy évnyi adat kérhető. Az adat nélküli órák kimaradnak.
+      operationId: getCounts
+      parameters:
+        - name: from
+          in: query
+          description: Az első óra (ISO 8601, egész óra, időzónával). Alapértelmezés szerint 7 nappal ezelőtt.
+          schema:
+            type: string
+            format: date-time
+            example: "2026-09-01T00:00:00Z"
+        - name: to
+          in: query
+          description: Az utolsó óra (ISO 8601, egész óra, időzónával). Alapértelmezés szerint a mostani óra.
+          schema:
+            type: string
+            format: date-time
+            example: "2026-09-30T23:00:00Z"
+      responses:
+        "200":
+          description: A meteorszámok időrendben
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [station_id, counts]
+                properties:
+                  station_id:
+                    type: integer
+                    example: 1
+                  counts:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/HourCount"
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+    post:
+      tags: [Rádiós meteorészlelés]
+      summary: Óránkénti meteorszámok küldése
+      description: |
+        JSON-ban vagy egy RMOB .dat fájl szövegeként (`text/plain`, a fájl ahogy van). A már meglévő órák az új számot
+        kapják. Ha bármi hibás a kérésben, semmit nem mentünk, és a válasz felsorolja a hibákat.
+      operationId: postCounts
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [counts]
+              properties:
+                counts:
+                  type: array
+                  maxItems: 10000
+                  items:
+                    $ref: "#/components/schemas/HourCount"
+            example:
+              counts:
+                - hour: "2026-09-01T13:00:00Z"
+                  count: 163
+                - hour: "2026-09-01T14:00:00Z"
+                  count: 147
+          text/plain:
+            schema:
+              type: string
+              description: |
+                RMOB .dat sorok: `YYYYMMDDHH , HH , darab` (UT). A negatív szám (hiányzó adat) kimarad, az üres sorok
+                is.
+            example: |
+              2026090113 , 13 , 163
+              2026090114 , 14 , 147
+      responses:
+        "200":
+          description: Elmentve
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [saved]
+                properties:
+                  saved:
+                    type: integer
+                    description: Az elmentett órák száma
+                    example: 2
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "413":
+          $ref: "#/components/responses/Error"
+        "415":
+          $ref: "#/components/responses/Error"
+        "422":
+          description: Hibás adatok, semmit nem mentettünk
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Error"
+                  - type: object
+                    properties:
+                      errors:
+                        type: array
+                        description: Az első legfeljebb 20 hiba (JSON-nál az elem, RMOB-nál a sor sorszámával)
+                        items:
+                          type: string
+                        example:
+                          - "2. sor: Nem RMOB sor: \"YYYYMMDDHH , HH , darab\" kell."
+components:
+  securitySchemes:
+    bearerToken:
+      type: http
+      scheme: bearer
+      description: Az állomás API tokenje (`rmt_…`)
+    apiTokenHeader:
+      type: apiKey
+      in: header
+      name: X-Api-Token
+      description: Ugyanaz a token, ha az `Authorization` fejléc nem jut el a szerverig
+  schemas:
+    HourCount:
+      type: object
+      required: [hour, count]
+      properties:
+        hour:
+          type: string
+          description: |
+            Egész óra: ISO 8601 időzónával (`Z` vagy eltérés, átszámoljuk UT-re), vagy `YYYYMMDDHH` (UT).
+          example: "2026-09-01T13:00:00Z"
+        count:
+          type: integer
+          minimum: 0
+          maximum: 100000
+          description: Az órában észlelt meteorvisszhangok száma
+          example: 163
+    Station:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        name:
+          type: string
+          example: VCSE Budapest
+        latitude:
+          type: number
+          example: 47.4979
+        longitude:
+          type: number
+          example: 19.0402
+        frequency_mhz:
+          type: number
+          nullable: true
+          example: 143.05
+        first_hour:
+          type: string
+          format: date-time
+          nullable: true
+          description: Az első nap eleje, amelyre van adat
+        last_hour:
+          type: string
+          format: date-time
+          nullable: true
+          description: Az utolsó óra, amelyre van adat
+        hours:
+          type: integer
+          description: Hány órára van adat
+        last_upload_at:
+          type: string
+          format: date-time
+          nullable: true
+          description: Az utolsó sikeres küldés ideje
+    Error:
+      type: object
+      properties:
+        name:
+          type: string
+        message:
+          type: string
+        status:
+          type: integer
+  responses:
+    Unauthorized:
+      description: Hiányzó vagy érvénytelen API token
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+          example:
+            name: Unauthorized
+            message: Hiányzó vagy érvénytelen API token.
+            status: 401
+    Error:
+      description: Hibás kérés
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+          example:
+            name: Bad Request
+            message: A "from" és a "to" egész óra legyen ISO 8601 formában, pl. 2026-09-01T00:00:00Z.
+            status: 400
