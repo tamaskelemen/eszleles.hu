@@ -15,6 +15,8 @@ use yii\db\Expression;
  * @property float $latitude
  * @property float $longitude
  * @property string|null $frequency_mhz
+ * @property string|null $transmitter the transmitter listened to, a key of TRANSMITTERS
+ * @property int|null $antenna_azimuth the direction of the antenna (0 = north, 90 = east), for the coverage map
  * @property string|null $antenna
  * @property string|null $receiver
  * @property string|null $rmob_url
@@ -33,6 +35,23 @@ class RadioStation extends \yii\db\ActiveRecord
 
     /** the beginning of every token, so it can be recognised (e.g. by secret scanners) */
     const TOKEN_PREFIX = 'rmt_';
+
+    /**
+     * The transmitters the stations listen to (forward scatter), for the map of where a station can detect meteors
+     * (web/js/radio-coverage.js). `sector`: the azimuths [from, to] (clockwise, degrees) the transmitter beams to,
+     * weaker outside them; null: all around.
+     */
+    const TRANSMITTERS = [
+        'graves' => [
+            'name' => 'GRAVES',
+            'place' => 'Broye-lès-Pesmes, Franciaország',
+            'latitude' => 47.3480,
+            'longitude' => 5.5151,
+            'frequency_mhz' => 143.05,
+            // the phased arrays sweep the southern half of the sky
+            'sector' => [90, 270],
+        ],
+    ];
 
     public static function tableName()
     {
@@ -59,6 +78,10 @@ class RadioStation extends \yii\db\ActiveRecord
             [['latitude'], 'number', 'min' => -90, 'max' => 90, 'message' => 'Adj meg egy számot -90 és 90 között!'],
             [['longitude'], 'number', 'min' => -180, 'max' => 180, 'message' => 'Adj meg egy számot -180 és 180 között!'],
             [['frequency_mhz'], 'number', 'min' => 0, 'max' => 100000, 'message' => 'Adj meg egy frekvenciát MHz-ben!'],
+            [['transmitter', 'antenna_azimuth'], 'default', 'value' => null],
+            [['transmitter'], 'in', 'range' => array_keys(self::TRANSMITTERS), 'message' => 'Válassz a listából!'],
+            [['antenna_azimuth'], 'integer', 'min' => 0, 'max' => 359, 'message' => 'Adj meg egy egész számot 0 és 359 között!',
+                'tooSmall' => 'Adj meg egy egész számot 0 és 359 között!', 'tooBig' => 'Adj meg egy egész számot 0 és 359 között!'],
             [['rmob_url'], 'string', 'max' => 500],
             [['rmob_url'], 'url', 'defaultScheme' => 'https', 'message' => 'Adj meg egy érvényes címet!'],
         ];
@@ -72,6 +95,8 @@ class RadioStation extends \yii\db\ActiveRecord
             'latitude' => 'Szélesség (°)',
             'longitude' => 'Hosszúság (°)',
             'frequency_mhz' => 'Frekvencia (MHz)',
+            'transmitter' => 'Adó',
+            'antenna_azimuth' => 'Antenna iránya (°)',
             'antenna' => 'Antenna',
             'receiver' => 'Vevő',
             'rmob_url' => 'RMOB oldal',
@@ -161,5 +186,36 @@ class RadioStation extends \yii\db\ActiveRecord
         }
 
         return rtrim(rtrim(number_format((float)$this->frequency_mhz, 4, ',', ' '), '0'), ',') . ' MHz';
+    }
+
+    /**
+     * @return array|null the transmitter the station listens to, see TRANSMITTERS
+     */
+    public function getTransmitter(): ?array
+    {
+        return self::TRANSMITTERS[$this->transmitter] ?? null;
+    }
+
+    /**
+     * @return string[] key => label, for a dropdown
+     */
+    public static function getTransmitterOptions(): array
+    {
+        return array_map(function (array $transmitter) {
+            return $transmitter['name'] . ' (' . $transmitter['place'] . ')';
+        }, self::TRANSMITTERS);
+    }
+
+    /**
+     * @return string|null e.g. "270° (Ny)"
+     */
+    public function getAntennaDirection(): ?string
+    {
+        if ($this->antenna_azimuth === null) {
+            return null;
+        }
+        $points = ['É', 'ÉK', 'K', 'DK', 'D', 'DNy', 'Ny', 'ÉNy'];
+
+        return (int)$this->antenna_azimuth . '° (' . $points[(int)round($this->antenna_azimuth / 45) % 8] . ')';
     }
 }

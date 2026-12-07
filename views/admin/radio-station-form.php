@@ -65,6 +65,17 @@ $apiUrl = Url::to('/api/v1/radio/counts', true);
             <?= $form->field($station, 'frequency_mhz')->textInput(['inputmode' => 'decimal', 'placeholder' => 'pl. 143.050'])
                 ->hint('A figyelt adó frekvenciája (pl. GRAVES: 143,050 MHz).') ?>
 
+            <div class="form-row">
+                <div class="col-sm-7">
+                    <?= $form->field($station, 'transmitter')->dropDownList(RadioStation::getTransmitterOptions(), ['prompt' => '– nincs megadva –'])
+                        ->hint('Ebből rajzolja ki az oldal, hol észlelhet meteorokat az állomás.') ?>
+                </div>
+                <div class="col-sm-5">
+                    <?= $form->field($station, 'antenna_azimuth')->textInput(['inputmode' => 'numeric', 'placeholder' => 'pl. 270'])
+                        ->hint('0 = észak, 90 = kelet, 270 = nyugat. Üresen: minden irányba egyformán.') ?>
+                </div>
+            </div>
+
             <?= $form->field($station, 'antenna')->textInput(['maxlength' => true, 'placeholder' => 'pl. 3 elemes Yagi, ÉNy felé']) ?>
 
             <?= $form->field($station, 'receiver')->textInput(['maxlength' => true, 'placeholder' => 'pl. RTL-SDR + SpectrumLab']) ?>

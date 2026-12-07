@@ -13,6 +13,17 @@ Radio meteor detectors (RMOB stations) and their hourly meteor echo counts, on `
   `/muhely/radiometeor/<id>/adatok?tol=YYYY-MM-DD&ig=YYYY-MM-DD`, at most 400 days per request, loaded in chunks as the
   view is panned, the latest days refetched every 10 minutes).
 
+## Where a station detects ("Hol észlel az állomás?")
+
+A station with a transmitter (`radio_stations.transmitter`, a key of `RadioStation::TRANSMITTERS`; GRAVES now, add
+others there) gets a map on its page (`views/radio-meteor/_coverage.php`, `web/js/radio-coverage.js`): the relative
+sensitivity of the forward scatter link at 100 km height, computed in the browser. The model (explained in the
+Tudástár article `/tudastar/10-hol-eszlel-egy-allomas`, linked above the map; details in the JS header): both ends see the point above the horizon (tapered below 3°), the
+share of the sporadic radiants whose trail is tangent to the TX–RX ellipsoid there (none right above the baseline:
+the two lobes), the underdense range loss 1 / (R_T·R_R·(R_T+R_R)), the transmitter's sector (GRAVES: azimuth 90–270°)
+and the station's antenna direction (`antenna_azimuth`, optional, a broad Yagi-like lobe). A sketch, not a
+measurement; individual meteors can not be located with one station.
+
 ## API
 
 Documented for the members (login needed) on `/api/docs`: Swagger UI (`web/swagger-ui`, swagger-ui-dist 5.36.0) over

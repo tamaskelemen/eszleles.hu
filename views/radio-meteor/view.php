@@ -31,7 +31,9 @@ $facts = array_filter([
     'Helyszín' => $station->location_name,
     'Koordináták' => $station->getCoordinates(),
     'Frekvencia' => $station->getFrequency(),
+    'Adó' => $station->getTransmitter() ? $station->getTransmitter()['name'] : null,
     'Antenna' => $station->antenna,
+    'Antenna iránya' => $station->getAntennaDirection(),
     'Vevő' => $station->receiver,
 ], function ($value) {
     return $value !== null && $value !== '';
@@ -95,5 +97,11 @@ $facts = array_filter([
             'first' => $stats['first'],
             'last' => $stats['last'],
         ]) ?>
+    <?php } ?>
+
+    <?php if ($station->getTransmitter()) { ?>
+        <div class="mt-5">
+            <?= $this->render('_coverage', ['station' => $station]) ?>
+        </div>
     <?php } ?>
 </div>
