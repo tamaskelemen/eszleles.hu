@@ -18,29 +18,32 @@ $this->params['breadcrumbs'][] = $this->title;
         <span class="badge badge-secondary">Béta</span>
     </p>
 
-    <div class="row">
+    <div class="discoveries-list">
         <?php foreach ($topics as $topic) { ?>
-            <div class="col-md-6 col-lg-4 mb-4">
-                <a class="card discoveries-topic h-100" href="<?= Url::to($topic->getUrl()) ?>">
+            <a class="card discoveries-topic" href="<?= Url::to($topic->getUrl()) ?>">
+                <div class="discoveries-topic__media">
                     <?php if ($topic->getImage()) { ?>
-                        <img class="card-img-top discoveries-topic__image" src="<?= Html::encode($topic->getImage()) ?>" alt="" loading="lazy">
+                        <img class="discoveries-topic__image" src="<?= Html::encode($topic->getImage()) ?>" alt="" loading="lazy">
+                    <?php } else { ?>
+                        <i class="fa <?= $topic->getIcon() ?> discoveries-topic__icon" aria-hidden="true"></i>
                     <?php } ?>
-                    <div class="card-body">
-                        <h2 class="h4 card-title"><?php if (!$topic->getImage()) { ?><i class="fa <?= $topic->getIcon() ?>" aria-hidden="true"></i> <?php } ?><?= Html::encode($topic->getTitle()) ?></h2>
-                        <p class="card-text"><?= Html::encode($topic->getDescription()) ?></p>
-                        <?php if ($topic->getSummary()) { ?>
-                            <p class="card-text text-muted small mb-0"><?= Html::encode($topic->getSummary()) ?></p>
-                        <?php } ?>
-                    </div>
-                </a>
-            </div>
-        <?php } ?>
-        <div class="col-md-6 col-lg-4 mb-4">
-            <div class="card discoveries-topic discoveries-topic--soon h-100">
-                <div class="card-body">
-                    <h2 class="h4 card-title text-muted">Hamarosan</h2>
-                    <p class="card-text text-muted">Új és változó objektumok (nóvák, tranziensek), fotometria.</p>
                 </div>
+                <div class="discoveries-topic__body">
+                    <h2 class="h4 discoveries-topic__title"><?= Html::encode($topic->getTitle()) ?></h2>
+                    <p class="discoveries-topic__text"><?= Html::encode($topic->getDescription()) ?></p>
+                    <?php if ($topic->getSummary()) { ?>
+                        <p class="text-muted small mb-0"><?= Html::encode($topic->getSummary()) ?></p>
+                    <?php } ?>
+                </div>
+            </a>
+        <?php } ?>
+        <div class="card discoveries-topic discoveries-topic--soon">
+            <div class="discoveries-topic__media">
+                <i class="fa fa-hourglass-half discoveries-topic__icon" aria-hidden="true"></i>
+            </div>
+            <div class="discoveries-topic__body">
+                <h2 class="h4 discoveries-topic__title text-muted">Hamarosan</h2>
+                <p class="discoveries-topic__text text-muted mb-0">Új és változó objektumok (nóvák, tranziensek), fotometria.</p>
             </div>
         </div>
     </div>

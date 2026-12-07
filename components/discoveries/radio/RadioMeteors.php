@@ -27,6 +27,12 @@ class RadioMeteors extends Topic
         return ['/radio-meteor/index'];
     }
 
+    public function getImage(): ?string
+    {
+        // the heatmap of a station's hourly counts with the daily totals above it
+        return '/pictures/discoveries/radio-meteors.jpg';
+    }
+
     public function getIcon(): string
     {
         return 'fa-signal';
