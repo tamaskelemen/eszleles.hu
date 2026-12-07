@@ -197,7 +197,10 @@
         return share * share;
     }
 
-    /** 1 inside the sector the transmitter beams to, fading outside it */
+    /**
+     * 1 inside the sector the transmitter beams to; outside it a phased array's beam falls off steeply: 1 dB per
+     * degree, down to -20 dB (side lobes)
+     */
     function sectorGain(sector, azimuth) {
         if (!sector) {
             return 1;
@@ -208,7 +211,7 @@
             return 1;
         }
         let outside = Math.min(offset - width, 360 - offset);
-        return Math.max(0.05, Math.pow(Math.cos(Math.min(outside, 90) * DEG), 2));
+        return Math.max(0.01, Math.pow(10, -outside / 10));
     }
 
     /** a broad lobe towards the antenna's azimuth (about ±60° to half power), 1 when the direction is unknown */
