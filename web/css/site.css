@@ -5748,21 +5748,12 @@ a.news-filters__link:focus {
     background: linear-gradient(to right, #0000c8, #0050ff, #00b4ff, #00e0c0, #40e040, #c8f000, #ffd000, #ff8000, #e00000);
 }
 
-.radio-heatmap__zero {
+.radio-heatmap__missing {
     width: 10px;
     height: 10px;
     margin-left: 12px;
     border-radius: 2px;
     background: #000;
-}
-
-.radio-heatmap__missing {
-    width: 10px;
-    height: 10px;
-    margin-left: 12px;
-    border: 1px solid #ced4da;
-    border-radius: 2px;
-    background: #fff;
 }
 
 .radio-heatmap__bar {
