@@ -83,7 +83,7 @@ $facts = array_filter([
     <h2 class="h4">Óránkénti meteorszámok</h2>
     <p>
         Fent az egyes napok összege, alatta minden oszlop egy nap, minden négyzet egy óra (világidő, UT): a kék kevés,
-        a piros sok meteort jelent, a fehér órákról nincs adat. A halványabb oszlopú napokról nincs meg mind a 24 óra,
+        a piros sok meteort jelent, a fekete 0-t, a fehér órákról nincs adat. A halványabb oszlopú napokról nincs meg mind a 24 óra,
         ezért az összegük kevesebb a valóságosnál.
     </p>
 

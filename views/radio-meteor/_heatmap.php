@@ -33,6 +33,7 @@ use yii\helpers\Html;
         <span data-legend-min></span>
         <span class="radio-heatmap__ramp"></span>
         <span data-legend-max></span>
+        <span class="radio-heatmap__zero"></span> 0
         <span class="radio-heatmap__missing"></span> nincs adat
         <span class="radio-heatmap__bar"></span> napi összeg
         <span class="radio-heatmap__bar radio-heatmap__bar--partial"></span> hiányos nap

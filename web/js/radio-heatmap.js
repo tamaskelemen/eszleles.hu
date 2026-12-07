@@ -28,6 +28,7 @@
     // rainbow, blue (few) to red (many)
     const RAMP = ['#0000c8', '#0050ff', '#00b4ff', '#00e0c0', '#40e040', '#c8f000', '#ffd000', '#ff8000', '#e00000'];
     const MISSING = '#ffffff';
+    const ZERO = '#000000';     // an hour with data but no meteor
 
     let url = root.dataset.url;
     let firstDay = toDay(root.dataset.first);
@@ -247,7 +248,7 @@
             let counts = days.get(day);
             for (let h = 0; h < 24; h++) {
                 let c = counts ? counts[h] : null;
-                ctx.fillStyle = c === null ? MISSING : colour(c);
+                ctx.fillStyle = c === null ? MISSING : (c === 0 ? ZERO : colour(c));
                 // a little wider when there is no gap, so no hairlines show between the columns
                 ctx.fillRect(x, HEAT + h * ROW, cell - gap + (gap ? 0 : 0.5), ROW - (ROW >= 8 ? 1 : 0));
             }
